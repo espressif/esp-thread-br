@@ -16,6 +16,8 @@
 #include <string.h>
 
 #include "border_router_launch.h"
+#include "ot_server.h"
+
 #include "esp_check.h"
 #include "esp_err.h"
 #include "esp_event.h"
@@ -36,7 +38,10 @@
 #include "driver/uart.h"
 #include "freertos/FreeRTOS.h"
 
+
 #define TAG "esp_ot_br"
+
+#define CONFIG_OPENTHREAD_BR_AUTO_START 1
 
 extern const uint8_t server_cert_pem_start[] asm("_binary_ca_cert_pem_start");
 extern const uint8_t server_cert_pem_end[] asm("_binary_ca_cert_pem_end");
@@ -47,6 +52,7 @@ static esp_err_t init_spiffs(void)
         .base_path = "/spiffs", .partition_label = NULL, .max_files = 10, .format_if_mount_failed = false};
     return esp_vfs_spiffs_register(&conf);
 }
+
 
 void app_main(void)
 {
@@ -78,8 +84,20 @@ void app_main(void)
     esp_ot_wifi_netif_init();
     esp_openthread_set_backbone_netif(esp_netif_get_handle_from_ifkey("WIFI_STA_DEF"));
 #endif
+    //openthread border router
     ESP_ERROR_CHECK(mdns_init());
     ESP_ERROR_CHECK(mdns_hostname_set("esp-ot-br"));
     esp_set_rcp_server_cert((char *)server_cert_pem_start);
     launch_openthread_border_router(&platform_config, &rcp_update_config);
+
+    //server
+    esp_netif_t *netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+    esp_netif_ip_info_t ip_info;
+    char ipv4_address[SERVER_IP_LEN]; 
+    esp_netif_get_ip_info(netif,&ip_info);
+    sprintf((char *)ipv4_address,IPSTR,IP2STR(&ip_info.ip));
+    launch_openthread_br_server(ipv4_address);
 }
+
+
+
