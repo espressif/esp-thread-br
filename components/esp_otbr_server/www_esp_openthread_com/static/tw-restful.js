@@ -1,5 +1,23 @@
 var TW_AGREEMENT_VERSION = "v1.0.0";
 
+
+
+$("document").ready(function () {
+    $("div ul li a").click(function () {
+      $("div ul li a").removeClass("active"); //firstly ,remove all actives
+      $(this).addClass("active");             //choose 'li' to add option 'active'
+  
+      var tabx = $(this).attr('id');
+      tabx = tabx.slice(5, 6);
+      console.log(tabx);
+      var panes = document.querySelectorAll(".tab-pane");
+      for (i = 0; i < panes.length; i++) {
+        panes[i].className = "tab-pane";
+      }
+      panes[tabx].className = "tab-pane active";
+    });
+  });
+
 function btn_join_available_network(arg)
 {
     var row = $(arg).parent().parent().find("td");;
@@ -21,11 +39,11 @@ function btn_join_available_network(arg)
     };
     $.ajax({
         url: '/thread/api/scan/join',                           //url
-        async:true,                                            //异步接收
-        contentType: 'application/json;charset=utf-8',         //请求头的数据类型为json
-        type:'POST',                                            //get形式
-        dataType: "json",                                      //服务器返回的数据类型
-        data: JSON.stringify(data),                            //传输的数据
+        async:true,                                            //asynchronous receive
+        contentType: 'application/json;charset=utf-8',         //set the request head's type to sjson
+        type:'POST',                                            //"get" type
+        dataType: "json",                                      //the return type of server's response
+        data: JSON.stringify(data),                            //transport json type
         success:function (arg) {
             console.log(arg);  
         },
@@ -97,12 +115,12 @@ function get_threadScan_httpServer(){
     // };
     // fill_avai_thread_network_table(data);  
     $.ajax({
-        url: '/thread/api/scan',                               //url
-        async:true,                                            //异步接收
-        contentType: 'application/json;charset=utf-8',         //请求头的数据类型为json
-        type:'GET',                                            //get形式
-        dataType: "json",                                      //服务器返回的数据类型
-        data: "",                            //传输的数据
+        url: '/thread/api/scan',                               
+        async:true,                                            
+        contentType: 'application/json;charset=utf-8',        
+        type:'GET',                                           
+        dataType: "json",                                      
+        data: "",                            
         success:function (arg) {
             console.log(arg);
             fill_avai_thread_network_table(arg);  
@@ -117,61 +135,63 @@ function decode_thread_status_package(package)
 {
     if(package.version==TW_AGREEMENT_VERSION)
     {
-        document.getElementById("ipv6-linkLocalAddress").innerHTML = package.content.ipv6.linkLocalAddress;
-        document.getElementById("ipv6-localAddress").innerHTML = package.content.ipv6.localAddress;
-        document.getElementById("ipv6-meshLocalAddress").innerHTML = package.content.ipv6.meshLocalAddress;
-        document.getElementById("ipv6-meshLocalPrefix").innerHTML = package.content.ipv6.meshLocalPrefix;
+        document.getElementById("ipv6-link_local_address").innerHTML = package.content.ipv6.link_local_address;
+        document.getElementById("ipv6-local_address").innerHTML = package.content.ipv6.local_address;
+        document.getElementById("ipv6-mesh_local_address").innerHTML = package.content.ipv6.mesh_local_address;
+        document.getElementById("ipv6-mesh_local_prefix").innerHTML = package.content.ipv6.mesh_local_prefix;
         
-        document.getElementById("network-Name").innerHTML = package.content.network.name;
-        document.getElementById("network-PANID").innerHTML = package.content.network.PANID;
-        document.getElementById("network-PartitionID").innerHTML = package.content.network.PartitionID;
-        document.getElementById("network-XPANID").innerHTML = package.content.network.XPANID;
+        document.getElementById("network-name").innerHTML = package.content.network.name;
+        document.getElementById("network-panid").innerHTML = package.content.network.panid;
+        document.getElementById("network-partition_id").innerHTML = package.content.network.partition_id;
+        document.getElementById("network-xpanid").innerHTML = package.content.network.xpanid;
 
-        document.getElementById("openThread-Version").innerHTML = package.content.ot_info.version;
-        document.getElementById("openThread-Version_api").innerHTML = package.content.ot_info.version_api;
-        document.getElementById("openThread-PSKc").innerHTML = package.content.ot_info.PSKc;
+        document.getElementById("openThread-version").innerHTML = package.content.information.version;
+        document.getElementById("openThread-version_api").innerHTML = package.content.information.version_api;
+        document.getElementById("openThread-PSKc").innerHTML = package.content.information.PSKc;
 
-        document.getElementById("rcp-Channel").innerHTML = package.content.ot_rcp.channel;
-        document.getElementById("rcp-State").innerHTML = package.content.ot_rcp.state;
-        document.getElementById("rcp-EUI64").innerHTML = package.content.ot_rcp.EUI64;
-        document.getElementById("rcp-txPower").innerHTML = package.content.ot_rcp.txPower;
-        document.getElementById("rcp-Version").innerHTML = package.content.ot_rcp.version;
+        document.getElementById("rcp-channel").innerHTML = package.content.rcp.channel;
+        document.getElementById("rcp-state").innerHTML = package.content.rcp.state;
+        document.getElementById("rcp-EUI64").innerHTML = package.content.rcp.EUI64;
+        document.getElementById("rcp-txPower").innerHTML = package.content.rcp.txPower;
+        document.getElementById("rcp-version").innerHTML = package.content.rcp.version;
         
-        document.getElementById("WPAN-Service").innerHTML = package.content.wpan.service;
+        document.getElementById("WPAN-service").innerHTML = package.content.wpan.service;
 
-        document.getElementById("t-ipv6-linkLocalAddress").innerHTML = package.content.ipv6.linkLocalAddress;
-        document.getElementById("t-ipv6-localAddress").innerHTML = package.content.ipv6.localAddress;
-        document.getElementById("t-ipv6-meshLocalAddress").innerHTML = package.content.ipv6.meshLocalAddress;
-        document.getElementById("t-ipv6-meshLocalPrefix").innerHTML = package.content.ipv6.meshLocalPrefix;
+        document.getElementById("t-ipv6-link_local_address").innerHTML = package.content.ipv6.link_local_address;
+        document.getElementById("t-ipv6-local_address").innerHTML = package.content.ipv6.local_address;
+        document.getElementById("t-ipv6-mesh_local_address").innerHTML = package.content.ipv6.mesh_local_address;
+        document.getElementById("t-ipv6-mesh_local_prefix").innerHTML = package.content.ipv6.mesh_local_prefix;
         
-        document.getElementById("t-network-Name").innerHTML = package.content.network.name;
-        document.getElementById("t-network-PANID").innerHTML = package.content.network.PANID;
-        document.getElementById("t-network-PartitionID").innerHTML = package.content.network.PartitionID;
-        document.getElementById("t-network-XPANID").innerHTML = package.content.network.XPANID;
+        document.getElementById("t-network-name").innerHTML = package.content.network.name;
+        document.getElementById("t-network-panid").innerHTML = package.content.network.panid;
+        document.getElementById("t-network-partition_id").innerHTML = package.content.network.partition_id;
+        document.getElementById("t-network-xpanid").innerHTML = package.content.network.xpanid;
 
-        document.getElementById("t-openThread-Version").innerHTML = package.content.ot_info.version;
-        document.getElementById("t-openThread-Version_api").innerHTML = package.content.ot_info.version_api;
-        document.getElementById("t-openThread-PSKc").innerHTML = package.content.ot_info.PSKc;
+        document.getElementById("t-openThread-version").innerHTML = package.content.information.version;
+        document.getElementById("t-openThread-version_api").innerHTML = package.content.information.version_api;
+        document.getElementById("t-openThread-PSKc").innerHTML = package.content.information.PSKc;
 
-        document.getElementById("t-rcp-Channel").innerHTML = package.content.ot_rcp.channel;
-        document.getElementById("t-rcp-State").innerHTML = package.content.ot_rcp.state;
-        document.getElementById("t-rcp-EUI64").innerHTML = package.content.ot_rcp.EUI64;
-        document.getElementById("t-rcp-txPower").innerHTML = package.content.ot_rcp.txPower;
-        document.getElementById("t-rcp-Version").innerHTML = package.content.ot_rcp.version;
+        document.getElementById("t-rcp-channel").innerHTML = package.content.rcp.channel;
+        document.getElementById("t-rcp-state").innerHTML = package.content.rcp.state;
+        document.getElementById("t-rcp-EUI64").innerHTML = package.content.rcp.EUI64;
+        document.getElementById("t-rcp-txPower").innerHTML = package.content.rcp.txPower;
+        document.getElementById("t-rcp-version").innerHTML = package.content.rcp.version;
         
-        document.getElementById("t-WPAN-Service").innerHTML = package.content.wpan.service;
+        document.getElementById("t-WPAN-service").innerHTML = package.content.wpan.service;
+
     }
     
 }
-function get_threadStatus_httpServer(){                                 //请求服务器资源
+
+function get_threadStatus_httpServer(){                                 
 
     $.ajax({
-        url: '/thread/api/status',                              //url
-        async:true,                                             //异步接收
-        contentType: 'application/json;charset=utf-8',          //请求头的数据类型为json
-        type:'GET',                                             //get形式
-        dataType: "json",                                       //服务器返回的数据类型
-        data: "",                                               //传输的数据
+        url: '/thread/api/status',                              
+        async:true,                                             
+        contentType: 'application/json;charset=utf-8',         
+        type:'GET',                                             
+        dataType: "json",                                      
+        data: "",                                               
         success:function (arg) {
             console.log(arg); 
             decode_thread_status_package(arg);
@@ -182,13 +202,13 @@ function get_threadStatus_httpServer(){                                 //请求
     })
 }
 
-function delete_msg_http_server(){                              //删除服务器资源
+function delete_msg_http_server(){                              
     $.ajax({
-        url: '/ajax_msg.html',                                  //url
-        async:true,                                             //异步接收
-        type:'GET',                                             //get形式
-        dataType: "json",                                       //服务器返回的数据类型
-        data: {'state':"connect"},                              //传输的数据
+        url: '/ajax_msg.html',                                  
+        async:true,                                             
+        type:'GET',                                             
+        dataType: "json",                                       
+        data: {'state':"connect"},                              
         complete:function(arg){
 
         },
@@ -202,13 +222,13 @@ function delete_msg_http_server(){                              //删除服务�
     })
 }
 
-function put_msg_http_server(){                                 //更新服务器资源
+function put_msg_http_server(){                                 
     $.ajax({
-        url: '/ajax_msg.html',                                  //url
-        async:true,                                                 //异步接收
-        type:'GET',                                             //get形式
-        dataType: "json",                                       //服务器返回的数据类型
-        data: {'state':"connect"},                              //传输的数据
+        url: '/ajax_msg.html',                                  
+        async:true,                                              
+        type:'GET',                                            
+        dataType: "json",                                      
+        data: {'state':"connect"},
         complete:function(arg){
 
         },

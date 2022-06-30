@@ -1,28 +1,30 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
   <title>ESP32-OpenThread-AIOT</title>
-  <!-- <script src="/static/tw-websocket.js" defer="true"></script> -->
+  <link href="/static/tw-gui.css" type="text/css" rel="stylesheet">
   <script src="/static/tw-restful.js" defer="true"></script>
-  <link href="/static/tw-gui.css" type="text/css" rel="stylesheet"> 
   <link href="/favicon.ico" rel="icon">
+
   <link href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" rel="stylesheet">
   <script src="https://cdn.staticfile.org/jquery/1.10.2/jquery.min.js"></script>
 
-<style>
+  <style>
 
-</style>
+  </style>
 
 </head>
+
 <body>
   <header id="header" class="header fixed-top sticked" data-scrollto-offset="0">
     <div class="container-fluid">
       <div class="row">
         <div class="col-lg-3">
-           <a href="index.html" class="logo">
-              <h1>ESPRESSIF-<span style="color: #0ea2bd">OpenThread.</span></h1>
+          <a href="index.html" class="logo">
+            <h1>ESPRESSIF-<span style="color: #0ea2bd">OpenThread.</span></h1>
           </a>
         </div>
         <div class="col-lg-7" style="padding-top: 10px;">
@@ -46,19 +48,25 @@
         <!-- <div class="col-lg-1" style="padding-top: 10px;">
           <button class="btn-getstarted" onclick="post_threadConfig_httpServer()" style="position: fixed;">Post</button>
         </div> -->
-      </div> 
+      </div>
     </div>
   </header>
   <section class="main-section">
     <div class="container text-center position-relative" data-aos="zoom-out">
       <br><br><br>
       <h2>Welcome to <span>Espressif</span></h2>
-      <p><br>Espressif Systems (688018.SH) is a public multinational, fabless semiconductor company established in 2008, with offices in China, 
-        the Czech Republic, India, Singapore and Brazil. We have a passionate team of engineers and scientists from all over the world, focused on 
-        developing cutting-edge wireless communication, low-power, AIoT solutions. We have created the popular ESP8266, ESP32, ESP32-S, ESP32-C and 
-        ESP32-H series of chips, modules and development boards. By leveraging wireless computing, we provide green, versatile and cost-effective chipsets. 
-        We are committed to offering solutions that are secure, robust and power-efficient. At the same time, by open-sourcing our technology and solutions, 
-        we aim to enable developers to use Espressif's solutions globally and build their own smart-connected devices.</p>
+      <p><br>Espressif Systems (688018.SH) is a public multinational, fabless semiconductor company established in 2008,
+        with offices in China,
+        the Czech Republic, India, Singapore and Brazil. We have a passionate team of engineers and scientists from all
+        over the world, focused on
+        developing cutting-edge wireless communication, low-power, AIoT solutions. We have created the popular ESP8266,
+        ESP32, ESP32-S, ESP32-C and
+        ESP32-H series of chips, modules and development boards. By leveraging wireless computing, we provide green,
+        versatile and cost-effective chipsets.
+        We are committed to offering solutions that are secure, robust and power-efficient. At the same time, by
+        open-sourcing our technology and solutions,
+        we aim to enable developers to use Espressif's solutions globally and build their own smart-connected devices.
+      </p>
     </div>
   </section>
   <main id="main">
@@ -69,14 +77,16 @@
           <div class="col-xl-3 col-md-6 d-flex" data-aos="zoom-out">
             <div class="service-item position-relative">
               <h4><a href="" class="stretched-link">What is AIOT?</a></h4>
-              <p>AIOT is the integration of artificial intelligence technology and Internet of things in practical application.</p>
+              <p>AIOT is the integration of artificial intelligence technology and Internet of things in practical
+                application.</p>
             </div>
           </div><!-- End Service Item -->
 
           <div class="col-xl-3 col-md-6 d-flex">
             <div class="service-item position-relative">
               <h4><a href="" class="stretched-link">What is Thread?</a></h4>
-              <p>OpenThread specification defines an IPv6-based reliable, secure, and low-power wireless communication protocol for home and commercial building applications.</p>
+              <p>OpenThread specification defines an IPv6-based reliable, secure, and low-power wireless communication
+                protocol for home and commercial building applications.</p>
             </div>
           </div><!-- End Service Item -->
 
@@ -90,7 +100,8 @@
           <div class="col-xl-3 col-md-6 d-flex">
             <div class="service-item position-relative">
               <h4><a href="" class="stretched-link">What is OTBR?</a></h4>
-              <p>The router at the edge or end of the network boundary provides basic security protection for the external network.</p>
+              <p>The router at the edge or end of the network boundary provides basic security protection for the
+                external network.</p>
             </div>
           </div>
         </div>
@@ -99,50 +110,51 @@
     <section id="Scan" class="sub-section">
       <div class="container">
         <div class="section-header">
-          <h2><span style="color: #0ea2bd">Scan</span> Thread Network</h2>
+          <h2><span style="color: #0ea2bd">Discover</span> Thread Network</h2>
           <p>the available thread network would be scan here, one of the networks can be opt-in.</p>
         </div>
         <div class="row">
-          <table  class="pure-table pure-table-horizontal">
-              <caption>Available thread networks</caption> 
-              <thead>
-                <tr>
-                  <th style="width: 100px;">No.</th>
-                  <th>Network Name</th>
-                  <th>Extended PAN ID</th>
-                  <th>PAN ID</th>
-                  <th>Mac Address</th>
-                  <th style="width: 120px;">Channel</th>
-                  <th style="width: 120px;">dBm</th>
-                  <th style="width: 120px;">LQI</th>
-                  <th style="width: 150px;">Action</th>
-                </tr>
-              </thead>
-              <tbody id = "table_available_networks">
-                  <tr>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                    <td><button class="btn-submit" onclick="">JOIN</button></td>
-                  </tr>
-              </tbody>
+          <table class="pure-table pure-table-horizontal">
+            <caption>Available thread networks</caption>
+            <thead>
+              <tr>
+                <th style="width: 100px;">No.</th>
+                <th>Network Name</th>
+                <th>Extended PAN ID</th>
+                <th>PAN ID</th>
+                <th>Mac Address</th>
+                <th style="width: 120px;">Channel</th>
+                <th style="width: 120px;">dBm</th>
+                <th style="width: 120px;">LQI</th>
+                <th style="width: 150px;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="table_available_networks">
+              <tr>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><button class="btn-submit" onclick="">JOIN</button></td>
+              </tr>
+            </tbody>
           </table>
         </div>
-        <div class="row">  
-          <button class="btn-submit" style="margin-top: 2%; margin-left: 90%; font-size: 15px; font-weight: 750;" onclick="get_threadScan_httpServer()">SCAN</button> 
+        <div class="row">
+          <button class="btn-submit" style="margin-top: 2%; margin-left: 90%; font-size: 15px; font-weight: 750;"
+            onclick="get_threadScan_httpServer()">SCAN</button>
         </div>
       </div>
     </section>
     <section id="Form" class="sub-section">
       <div class="container">
         <div class="section-header">
-          <h2>Form Thread Net</h2>
-          <p>Architecto nobis eos vel nam quidem vitae temporibus voluptates qui hic deserunt iusto omnis nam voluptas asperiores sequi tenetur dolores incidunt enim voluptatem magnam cumque fuga.</p>
+          <h2><span style="color: #0ea2bd">Form</span> Thread Network</h2>
+          <p>In this section, you can input some parameters to structure the thread network</p>
         </div>
       </div>
     </section>
@@ -151,102 +163,205 @@
       <div class="container">
 
         <div class="section-header">
-          <h2>Thread Network <span style="color: #0ea2bd" onclick = "get_threadStatus_httpServer()">Status</span> </h2>
+          <h2>Thread Network <span style="color: #0ea2bd" onclick="get_threadStatus_httpServer()">Status</span> </h2>
           <p>The ESP-OpenThread status can be check here, include ipv6, network, openthread, rcp and WPAN and so on.</p>
         </div>
         <div class="row g-4 g-lg-5">
           <ul class="nav nav-pills mb-3">
-            <li><a class="nav-link active" data-bs-toggle="pill" id="link_0" onclick = "get_threadStatus_httpServer()">OverView</a></li>
+            <li><a class="nav-link active" data-bs-toggle="pill" id="link_0"
+                onclick="get_threadStatus_httpServer()">OverView</a></li>
             <li><a class="nav-link" data-bs-toggle="pill" id="link_1">IPv6</a></li>
             <li><a class="nav-link" data-bs-toggle="pill" id="link_2">Network</a></li>
             <li><a class="nav-link" data-bs-toggle="pill" id="link_3">OpenThread</a></li>
             <li><a class="nav-link" data-bs-toggle="pill" id="link_4">RCP</a></li>
             <li><a class="nav-link" data-bs-toggle="pill" id="link_5">WPAN</a></li>
           </ul>
-          <div class="tab-content" id = "status-content">
+          <div class="tab-content" id="status-content">
             <div class="tab-pane active" id="tab0">
               <div class="row">
                 <div class="col-lg-3">
-                    <h4 class="tab-pane-elem" style="font-weight: bold; font-style:normal;"> IPv6 </h4>
-                    <div class="d-flex align-items-center mt-4"><h4>linkLocalAddress</h4></div><p id ="ipv6-linkLocalAddress" class="tab-elem-value">none</p>
-                    <div class="d-flex align-items-center mt-4"><h4>localAddress</h4></div><p id ="ipv6-localAddress" class="tab-elem-value">none</p>
-                    <div class="d-flex align-items-center mt-4"><h4>meshLocalAddress</h4></div><p id ="ipv6-meshLocalAddress" class="tab-elem-value">none</p>
-                    <div class="d-flex align-items-center mt-4"><h4>meshLocalPrefix</h4></div><p id ="ipv6-meshLocalPrefix"class="tab-elem-value">none</p>
+                  <h4 class="tab-pane-elem" style="font-weight: bold; font-style:normal;"> IPv6 </h4>
+                  <div class="d-flex align-items-center mt-4">
+                    <h4>linkLocalAddress</h4>
+                  </div>
+                  <p id="ipv6-link_local_address" class="tab-elem-value">none</p>
+                  <div class="d-flex align-items-center mt-4">
+                    <h4>localAddress</h4>
+                  </div>
+                  <p id="ipv6-local_address" class="tab-elem-value">none</p>
+                  <div class="d-flex align-items-center mt-4">
+                    <h4>meshLocalAddress</h4>
+                  </div>
+                  <p id="ipv6-mesh_local_address" class="tab-elem-value">none</p>
+                  <div class="d-flex align-items-center mt-4">
+                    <h4>meshLocalPrefix</h4>
+                  </div>
+                  <p id="ipv6-mesh_local_prefix" class="tab-elem-value">none</p>
                 </div>
                 <div class="col-lg-2">
                   <h4 class="tab-pane-elem" style="font-weight: bold; font-style:normal;"> Network </h4>
-                  <div class="d-flex align-items-center mt-4"><h4>Name</h4></div><p id ="network-Name" class="tab-elem-value">none</p>
-                  <div class="d-flex align-items-center mt-4"><h4>PANID</h4></div><p id ="network-PANID" class="tab-elem-value">none</p>
-                  <div class="d-flex align-items-center mt-4"><h4>PartitionID</h4></div><p id ="network-PartitionID" class="tab-elem-value">none</p>
-                  <div class="d-flex align-items-center mt-4"><h4>XPANID</h4></div><p id ="network-XPANID" class="tab-elem-value">none</p>
+                  <div class="d-flex align-items-center mt-4">
+                    <h4>Name</h4>
+                  </div>
+                  <p id="network-name" class="tab-elem-value">none</p>
+                  <div class="d-flex align-items-center mt-4">
+                    <h4>PANID</h4>
+                  </div>
+                  <p id="network-panid" class="tab-elem-value">none</p>
+                  <div class="d-flex align-items-center mt-4">
+                    <h4>PartitionID</h4>
+                  </div>
+                  <p id="network-partition_id" class="tab-elem-value">none</p>
+                  <div class="d-flex align-items-center mt-4">
+                    <h4>XPANID</h4>
+                  </div>
+                  <p id="network-xpanid" class="tab-elem-value">none</p>
                 </div>
                 <div class="col-lg-3">
                   <h4 class="tab-pane-elem" style="font-weight: bold; font-style:normal;"> OpenThread </h4>
-                  <div class="d-flex align-items-center mt-4"><h4>Version</h4></div><p id ="openThread-Version" class="tab-elem-value">none</p>
-                  <div class="d-flex align-items-center mt-4"><h4>Version_api</h4></div><p id ="openThread-Version_api" class="tab-elem-value">none</p>
-                  <div class="d-flex align-items-center mt-4"><h4>PSKc</h4></div><p id ="openThread-PSKc" class="tab-elem-value">none</p>
+                  <div class="d-flex align-items-center mt-4">
+                    <h4>Version</h4>
+                  </div>
+                  <p id="openThread-version" class="tab-elem-value">none</p>
+                  <div class="d-flex align-items-center mt-4">
+                    <h4>Version_api</h4>
+                  </div>
+                  <p id="openThread-version_api" class="tab-elem-value">none</p>
+                  <div class="d-flex align-items-center mt-4">
+                    <h4>PSKc</h4>
+                  </div>
+                  <p id="openThread-PSKc" class="tab-elem-value">none</p>
                 </div>
                 <div class="col-lg-3">
                   <h4 class="tab-pane-elem" style="font-weight: bold; font-style:normal;"> RCP </h4>
-                  <div class="d-flex align-items-center mt-4"><h4>Version</h4></div><p id ="rcp-Version" class="tab-elem-value">none</p>
-                  <div class="d-flex align-items-center mt-4"><h4>Channel</h4></div><p id ="rcp-Channel" class="tab-elem-value">none</p>
-                  <div class="d-flex align-items-center mt-4"><h4>State</h4></div><p  id ="rcp-State" class="tab-elem-value">none</p>
-                  <div class="d-flex align-items-center mt-4"><h4>EUI64</h4></div><p  id ="rcp-EUI64" class="tab-elem-value">none</p>
-                  <div class="d-flex align-items-center mt-4"><h4>txPower</h4></div><p id ="rcp-txPower" class="tab-elem-value">none</p>
+                  <div class="d-flex align-items-center mt-4">
+                    <h4>Version</h4>
+                  </div>
+                  <p id="rcp-version" class="tab-elem-value">none</p>
+                  <div class="d-flex align-items-center mt-4">
+                    <h4>Channel</h4>
+                  </div>
+                  <p id="rcp-channel" class="tab-elem-value">none</p>
+                  <div class="d-flex align-items-center mt-4">
+                    <h4>State</h4>
+                  </div>
+                  <p id="rcp-state" class="tab-elem-value">none</p>
+                  <div class="d-flex align-items-center mt-4">
+                    <h4>EUI64</h4>
+                  </div>
+                  <p id="rcp-EUI64" class="tab-elem-value">none</p>
+                  <div class="d-flex align-items-center mt-4">
+                    <h4>txPower</h4>
+                  </div>
+                  <p id="rcp-txPower" class="tab-elem-value">none</p>
                 </div>
                 <div class="col-lg-1">
                   <h4 class="tab-pane-elem" style="font-weight: bold; font-style:normal;"> WPAN </h4>
-                  <div class="d-flex align-items-center mt-4"><h4>Service</h4></div><p id ="WPAN-Service" class="tab-elem-value">none</p>
+                  <div class="d-flex align-items-center mt-4">
+                    <h4>Service</h4>
+                  </div>
+                  <p id="WPAN-service" class="tab-elem-value">none</p>
                 </div>
               </div>
             </div>
-            
+
             <div class="tab-pane" id="tab1">
               <div class="row">
-                <div class="d-flex align-items-center mt-4"><h4>linkLocalAddress</h4></div><p id ="t-ipv6-linkLocalAddress" class="tab-elem-value">none</p>
-                <div class="d-flex align-items-center mt-4"><h4>localAddress</h4></div><p id ="t-ipv6-localAddress" class="tab-elem-value">none</p>
-                <div class="d-flex align-items-center mt-4"><h4>meshLocalAddress</h4></div><p id ="t-ipv6-meshLocalAddress" class="tab-elem-value">none</p>
-                <div class="d-flex align-items-center mt-4"><h4>meshLocalPrefix</h4></div><p id ="t-ipv6-meshLocalPrefix"class="tab-elem-value">none</p>
-            </div>
+                <div class="d-flex align-items-center mt-4">
+                  <h4>linkLocalAddress</h4>
+                </div>
+                <p id="t-ipv6-link_local_address" class="tab-elem-value">none</p>
+                <div class="d-flex align-items-center mt-4">
+                  <h4>localAddress</h4>
+                </div>
+                <p id="t-ipv6-local_address" class="tab-elem-value">none</p>
+                <div class="d-flex align-items-center mt-4">
+                  <h4>meshLocalAddress</h4>
+                </div>
+                <p id="t-ipv6-mesh_local_address" class="tab-elem-value">none</p>
+                <div class="d-flex align-items-center mt-4">
+                  <h4>meshLocalPrefix</h4>
+                </div>
+                <p id="t-ipv6-mesh_local_prefix" class="tab-elem-value">none</p>
+              </div>
             </div>
             <div class="tab-pane" id="tab2">
               <div class="row">
-                <div class="d-flex align-items-center mt-4"><h4>Name</h4></div><p id ="t-network-Name" class="tab-elem-value">none</p>
-                <div class="d-flex align-items-center mt-4"><h4>PANID</h4></div><p id ="t-network-PANID" class="tab-elem-value">none</p>
-                <div class="d-flex align-items-center mt-4"><h4>PartitionID</h4></div><p id ="t-network-PartitionID" class="tab-elem-value">none</p>
-                <div class="d-flex align-items-center mt-4"><h4>XPANID</h4></div><p id ="t-network-XPANID" class="tab-elem-value">none</p>
+                <div class="d-flex align-items-center mt-4">
+                  <h4>Name</h4>
+                </div>
+                <p id="t-network-name" class="tab-elem-value">none</p>
+                <div class="d-flex align-items-center mt-4">
+                  <h4>PANID</h4>
+                </div>
+                <p id="t-network-panid" class="tab-elem-value">none</p>
+                <div class="d-flex align-items-center mt-4">
+                  <h4>PartitionID</h4>
+                </div>
+                <p id="t-network-partition_id" class="tab-elem-value">none</p>
+                <div class="d-flex align-items-center mt-4">
+                  <h4>XPANID</h4>
+                </div>
+                <p id="t-network-xpanid" class="tab-elem-value">none</p>
               </div>
             </div>
             <div class="tab-pane" id="tab3">
               <div class="row">
-                <div class="d-flex align-items-center mt-4"><h4>Version</h4></div><p id ="t-openThread-Version" class="tab-elem-value">none</p>
-                <div class="d-flex align-items-center mt-4"><h4>Version_api</h4></div><p id ="t-openThread-Version_api" class="tab-elem-value">none</p>
-                <div class="d-flex align-items-center mt-4"><h4>PSKc</h4></div><p id ="t-openThread-PSKc" class="tab-elem-value">none</p>
+                <div class="d-flex align-items-center mt-4">
+                  <h4>Version</h4>
+                </div>
+                <p id="t-openThread-version" class="tab-elem-value">none</p>
+                <div class="d-flex align-items-center mt-4">
+                  <h4>Version_api</h4>
+                </div>
+                <p id="t-openThread-version_api" class="tab-elem-value">none</p>
+                <div class="d-flex align-items-center mt-4">
+                  <h4>PSKc</h4>
+                </div>
+                <p id="t-openThread-PSKc" class="tab-elem-value">none</p>
               </div>
             </div>
             <div class="tab-pane" id="tab4">
               <div class="row">
-                <div class="d-flex align-items-center mt-4"><h4>Version</h4></div><p id ="t-rcp-Version" class="tab-elem-value">none</p>
-                <div class="d-flex align-items-center mt-4"><h4>Channel</h4></div><p id ="t-rcp-Channel" class="tab-elem-value">none</p>
-                <div class="d-flex align-items-center mt-4"><h4>State</h4></div><p  id ="t-rcp-State" class="tab-elem-value">none</p>
-                <div class="d-flex align-items-center mt-4"><h4>EUI64</h4></div><p  id ="t-rcp-EUI64" class="tab-elem-value">none</p>
-                <div class="d-flex align-items-center mt-4"><h4>txPower</h4></div><p id ="t-rcp-txPower" class="tab-elem-value">none</p>
+                <div class="d-flex align-items-center mt-4">
+                  <h4>Version</h4>
+                </div>
+                <p id="t-rcp-version" class="tab-elem-value">none</p>
+                <div class="d-flex align-items-center mt-4">
+                  <h4>Channel</h4>
+                </div>
+                <p id="t-rcp-channel" class="tab-elem-value">none</p>
+                <div class="d-flex align-items-center mt-4">
+                  <h4>State</h4>
+                </div>
+                <p id="t-rcp-state" class="tab-elem-value">none</p>
+                <div class="d-flex align-items-center mt-4">
+                  <h4>EUI64</h4>
+                </div>
+                <p id="t-rcp-EUI64" class="tab-elem-value">none</p>
+                <div class="d-flex align-items-center mt-4">
+                  <h4>txPower</h4>
+                </div>
+                <p id="t-rcp-txPower" class="tab-elem-value">none</p>
               </div>
             </div>
             <div class="tab-pane" id="tab5">
               <div class="row">
-                <div class="d-flex align-items-center mt-4"><h4>Service</h4></div><p id ="t-WPAN-Service" class="tab-elem-value">none</p>
+                <div class="d-flex align-items-center mt-4">
+                  <h4>Service</h4>
+                </div>
+                <p id="t-WPAN-service" class="tab-elem-value">none</p>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </section> 
+    </section>
     <section id="Settings" class="sub-section">
       <div class="container">
         <div class="section-header">
           <h2>Settings</h2>
-          <p>Architecto nobis eos vel nam quidem vitae temporibus voluptates qui hic deserunt iusto omnis nam voluptas asperiores sequi tenetur dolores incidunt enim voluptatem magnam cumque fuga.</p>
+          <p>some openthread sets or options can be done in here</p>
         </div>
       </div>
     </section>
@@ -254,15 +369,15 @@
       <div class="container">
         <div class="section-header">
           <h2>Commission</h2>
-          <p>Architecto nobis eos vel nam quidem vitae temporibus voluptates qui hic deserunt iusto omnis nam voluptas asperiores sequi tenetur dolores incidunt enim voluptatem magnam cumque fuga.</p>
+          <p>Thread commission would start a resolution accord to the joiner's PSKc which provided by you.</p>
         </div>
       </div>
     </section>
     <section id="Topology" class="sub-section">
       <div class="container">
         <div class="section-header">
-          <h2>Thread Net Topology</h2>
-          <p>Architecto nobis eos vel nam quidem vitae temporibus voluptates qui hic deserunt iusto omnis nam voluptas asperiores sequi tenetur dolores incidunt enim voluptatem magnam cumque fuga.</p>
+          <h2>Thread Network <span style="color: #0ea2bd">Topology</span></h2>
+          <p></p>
         </div>
       </div>
     </section>
@@ -270,7 +385,7 @@
       <div class="container">
         <div class="section-header">
           <h2>Connect</h2>
-          <p>Architecto nobis eos vel nam quidem vitae temporibus voluptates qui hic deserunt iusto omnis nam voluptas asperiores sequi tenetur dolores incidunt enim voluptatem magnam cumque fuga.</p>
+          <p>If you meet some questions or have a few advises for us, there is a way to connect us.</p>
         </div>
       </div>
     </section>
@@ -286,8 +401,8 @@
               <p>
                 Bibo Road, Pudong New Area, Shanghai <br>
                 NY 201203, China<br><br>
-                <strong>Phone:</strong> +15968161431<br>
-                <strong>Email:</strong> xieqinan@espressif.com<br>
+                <strong>Phone:</strong> +xxx.xxx.xxx.xxxx<br>
+                <strong>Email:</strong> xxx@espressif.com<br>
               </p>
             </div>
           </div>
@@ -296,10 +411,10 @@
             <h4>Useful Links</h4>
             <ul>
               <li><i></i> <a href="#">Home</a></li>
+              <li><i></i> <a href="#">OPenthread.io</a></li>
+              <li><i></i> <a href="#">Company</a></li>
               <li><i></i> <a href="#">About us</a></li>
-              <li><i></i> <a href="#">Services</a></li>
-              <li><i></i> <a href="#">Terms of service</a></li>
-              <li><i></i> <a href="#">Privacy policy</a></li>
+              <li><i></i> <a href="#">More</a></li>
             </ul>
           </div>
 
@@ -337,26 +452,6 @@
       </div>
     </div>
   </footer>
-
-  <script type="text/javascript">   
-    $("document").ready(function(){
-      $("div ul li a").click(function(){
-        $("div ul li a").removeClass("active"); //首先移除全部的active
-        $(this).addClass("active");             //选中的添加active
-        
-        var tabx = $(this).attr('id');
-        tabx = tabx.slice(5,6);
-        console.log(tabx);
-        var panes = document.querySelectorAll(".tab-pane");
-        for(i=0;i<panes.length;i++){
-          panes[i].className = "tab-pane";
-        }
-        panes[tabx].className = "tab-pane active";
-    });
-    });
-  </script>
-  
 </body>
+
 </html>
-
-

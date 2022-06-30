@@ -214,7 +214,9 @@ static void ot_task_worker(void *ctx)
     esp_netif_destroy(openthread_netif);
     esp_openthread_netif_glue_deinit();
     esp_vfs_eventfd_unregister();
+
     esp_rcp_update_deinit();
+
     vTaskDelete(NULL);
 }
 

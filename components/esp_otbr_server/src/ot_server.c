@@ -26,20 +26,20 @@
 #include "esp_http_server.h"
 
 #include "protocol_examples_common.h"
-#include "tw_agreement.h"
+#include "ot_server_factory.h"
 
 #define PRINT_LOG 1 
 
 const char *HTTP_SERVER_TAG="http_Server";
-const char *SPIFFS_TAG = "ws_Server";
+const char *SPIFFS_TAG = "spiffs";
 
 /**
  * @brief define struct for http server
  */
-typedef struct HTTP_SERVER
+typedef struct http_server
 {
     httpd_handle_t handle;                  /* Server handle, unique */
-    char ip[SERVER_IP_LEN];                 /* ip */
+    char ip[SERVER_IPV4_LEN];                 /* ip */
     uint16_t port;                          /* port */
 }http_server_t;
 http_server_t g_server={NULL,"",80};        /* the instance of server */
@@ -82,30 +82,25 @@ static esp_err_t favicon_get_handler(httpd_req_t *req)
 }
 
 /**
- * @brief get a row of file, copy to buf
+ * @brief get a chuck of file and copy to buf
  * @param fp a file pointer
- * @param buf save the data
- * @return ssize_t: the length of buf
+ * @param buf the contianer for saving the file data
+ * @param sz the max size of chunk
+ * @return ssize_t: if return 'EOF' ,the file geting complete, else the chunk is full.
  */
-ssize_t get_fileLine(FILE *fp, char *buf)
+ssize_t get_file_chunk(FILE *fp, char *buf , uint32_t sz)
 {      
-    ssize_t c = 0;
-    uint32_t n = 0;
-    while((c=fgetc(fp))!='\n')    
-    {
-        if(c == EOF)
-        {
-            if(n == 0)
-                return EOF;
-            else
-                return n;
-        }
-           
-        buf[n++]=c;
-    }
-    buf[n++]= '\n';
-    buf[n]= '\0';
-    return n;
+    ssize_t byte = 0;
+    uint32_t cnt = 0;
+    while(cnt < sz -1 && (byte =fgetc(fp)) != EOF )    
+        buf[cnt++] = byte;
+
+    buf[cnt]= '\0';
+
+    if(byte == EOF  && cnt == 0)
+        return EOF;
+        
+    return cnt;
 }
 
 /**
@@ -118,17 +113,16 @@ esp_err_t httpd_resp_send_spiffs_file(httpd_req_t *req, char *path)
 {
     ESP_LOGI(SPIFFS_TAG, "Reading %s",path);
 
-    // Open for reading file
-    FILE* f = fopen(path, "r");
+    FILE* f = fopen(path, "r");  // Open for reading file
     if (f == NULL) {
         ESP_LOGE(SPIFFS_TAG, "Failed to open file");
         return ESP_FAIL;
     }
     char buf[1024];    //the max bytes of the line
     int len = 0;
-    while((len = get_fileLine(f,buf)) != EOF)
+
+    while((len = get_file_chunk(f,buf,sizeof(buf)) != EOF))
     {
-        //printf("str:%s",buf);                 //print
         httpd_resp_sendstr_chunk(req, buf);
         memset(buf,0,sizeof(buf));
     }
@@ -145,13 +139,6 @@ esp_err_t index_html_get_handler(httpd_req_t *req,char *path)
 {
 
     esp_err_t ret = httpd_resp_send_spiffs_file(req,path);
-
-    char host_info[24];
-    httpd_resp_sendstr_chunk(req, "<div hidden=\"hidden\" id=\"host_info\">");
-    sprintf(host_info,"%s:%d",g_server.ip,g_server.port);
-    httpd_resp_sendstr_chunk(req, host_info);
-    httpd_resp_sendstr_chunk(req, "</div>");
-
     httpd_resp_sendstr_chunk(req, NULL);   //end
 
     return ret;
@@ -194,17 +181,13 @@ const char* get_path_from_uri(char *dest, const char *base_path, const char *uri
         pathlen = MIN(pathlen, hash - uri);
     }
 
-    if (base_pathlen + pathlen + 1 > destsize) {
-        /* Full path string won't fit into destination buffer */
-        return NULL;
-    }
-
-    /* Construct full path (base + path) */
-    strcpy(dest, base_path);
+    if (base_pathlen + pathlen + 1 > destsize)  /* Full path string won't fit into destination buffer */
+        return NULL; 
+    strcpy(dest, base_path);                    /* Construct full path (base + path) */
     strlcpy(dest + base_pathlen, uri, pathlen + 1);
 
-    /* Return pointer to path, skipping the base */
-    return dest + base_pathlen;
+    
+    return dest + base_pathlen;                 /* Return pointer to path, skipping the base */
 }
 /**
  * @brief the default enrty of URI and the router of URIS
@@ -214,14 +197,14 @@ const char* get_path_from_uri(char *dest, const char *base_path, const char *uri
  */
 esp_err_t default_urls_get_handler(httpd_req_t *req)
 {
-    char filepath[(ESP_VFS_PATH_MAX+1)*4];    //spiffs路径
+    char filepath[(ESP_VFS_PATH_MAX+1)*4];    //the path of spiffs
     const char *filename = get_path_from_uri(filepath, ((http_server_data_t *)req->user_ctx)->base_path,
                                              req->uri, sizeof(filepath));
 
     ESP_LOGI(HTTP_SERVER_TAG,"%s",filename);
-    if (!filename)  //判断文件名是否符合要求
+    if (!filename)  //check the filename.
     {
-        ESP_LOGE(HTTP_SERVER_TAG, "Filename is too long");/* Respond with 500 Internal Server Error */
+        ESP_LOGE(HTTP_SERVER_TAG, "Filename is too long");  /* Respond with 500 Internal Server Error */
         httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Filename too long");
         return ESP_FAIL;
     }
@@ -288,7 +271,7 @@ esp_err_t thread_scan_networks_get_handler(httpd_req_t *req)
 {
 
     httpd_resp_set_type(req, "application/json");
-    cJSON *json_ret = encode_avai_thread_networks_Package(); /* encode the package */
+    cJSON *json_ret = encode_avai_thread_networks_package(); /* encode the package */
     const char *send_msg = cJSON_Print(json_ret);
 
 #if PRINT_LOG == 1
@@ -323,7 +306,7 @@ esp_err_t thread_join_network_post_handler(httpd_req_t *req)
 esp_err_t thread_status_get_handler(httpd_req_t *req)
 {
     httpd_resp_set_type(req, "application/json");
-    cJSON * json_ret = encode_thread_status_Package();    /* encode json package */    
+    cJSON * json_ret = encode_thread_status_package();    /* encode json package */    
     const char *send_msg = cJSON_Print(json_ret);
 
 #if PRINT_LOG == 1
@@ -414,9 +397,9 @@ static esp_err_t start_http_server(const char *host_ip)
     httpd_register_uri_handler(g_server.handle, &thread_join_network_uris_post); 
     httpd_register_uri_handler(g_server.handle, &default_uris_get);
     //tip: login address
-    ESP_LOGI(HTTP_SERVER_TAG,"\r\n%s\r\n","<=======================server start========================>");
-    ESP_LOGI(HTTP_SERVER_TAG,"http://%s:%d/index.html",g_server.ip,g_server.port);
-    ESP_LOGI(HTTP_SERVER_TAG,"\r\n%s\r\n","<===========================================================>");
+    ESP_LOGI(HTTP_SERVER_TAG,"%s\r\n","<=======================server start========================>");
+    ESP_LOGI(HTTP_SERVER_TAG,"http://%s:%d/index.html\r\n",g_server.ip,g_server.port);
+    ESP_LOGI(HTTP_SERVER_TAG,"%s\r\n","<===========================================================>");
     return ESP_OK;
 }
 
@@ -435,8 +418,7 @@ void connect_handler(void* arg, esp_event_base_t event_base,
 -----------------------------------------------------*/
 void stop_httpserver(httpd_handle_t server)
 {
-    // Stop the httpd server
-    httpd_stop(server);
+    httpd_stop(server);  // Stop the httpd server
 }
 
 void disconnect_handler(void* arg, esp_event_base_t event_base,
@@ -453,13 +435,18 @@ void disconnect_handler(void* arg, esp_event_base_t event_base,
 /*-----------------------------------------------------
  Note：FreeRTOS task
 -----------------------------------------------------*/
-void ot_task_server(void *ipv4_address)
+void ot_task_server(void *arg)
 {
+    esp_netif_t *netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+    esp_netif_ip_info_t ip_info;
+    char ipv4_address[SERVER_IPV4_LEN]; 
+    esp_netif_get_ip_info(netif,&ip_info);
+    sprintf((char *)ipv4_address,IPSTR,IP2STR(&ip_info.ip));
     start_http_server((char *)ipv4_address);
     vTaskDelete(NULL);
 }
 
-void launch_openthread_br_server(char *ipv4_address)
+void launch_openthread_br_server(void)
 {
-    xTaskCreate(ot_task_server, "ot_br_server", 20480, (void * const)ipv4_address, 6, NULL);  
+    xTaskCreate(ot_task_server, "ot_br_server", 20480, NULL, 6, NULL);  
 }
