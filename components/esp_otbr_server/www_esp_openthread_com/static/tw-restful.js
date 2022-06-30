@@ -39,11 +39,11 @@ function btn_join_available_network(arg)
     };
     $.ajax({
         url: '/thread/api/scan/join',                           //url
-        async:true,                                            //asynchronous receive
-        contentType: 'application/json;charset=utf-8',         //set the request head's type to sjson
+        async:true,                                             //asynchronous receive
+        contentType: 'application/json;charset=utf-8',          //set the request head's type to sjson
         type:'POST',                                            //"get" type
-        dataType: "json",                                      //the return type of server's response
-        data: JSON.stringify(data),                            //transport json type
+        dataType: "json",                                       //the return type of server's response
+        data: JSON.stringify(data),                             //transport json type
         success:function (arg) {
             console.log(arg);  
         },

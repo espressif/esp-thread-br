@@ -30,8 +30,8 @@
 
 #define PRINT_LOG 1 
 
-const char *HTTP_SERVER_TAG="http_Server";
-const char *SPIFFS_TAG = "spiffs";
+#define HTTP_SERVER_TAG "http_Server"
+#define SPIFFS_TAG  "spiffs"
 
 /**
  * @brief define struct for http server
@@ -39,7 +39,7 @@ const char *SPIFFS_TAG = "spiffs";
 typedef struct http_server
 {
     httpd_handle_t handle;                  /* Server handle, unique */
-    char ip[SERVER_IPV4_LEN];                 /* ip */
+    char ip[SERVER_IPV4_LEN];               /* ip */
     uint16_t port;                          /* port */
 }http_server_t;
 http_server_t g_server={NULL,"",80};        /* the instance of server */
@@ -60,7 +60,7 @@ typedef struct http_server_data {
  * @param req the request from client's browser
  * @return ESP_OK: response is completed
  */
-esp_err_t blank_html_get_handler(httpd_req_t *req)
+static esp_err_t blank_html_get_handler(httpd_req_t *req)
 {
     httpd_resp_set_status(req, "307 Temporary Redirect");
     httpd_resp_set_hdr(req, "Location", "/");
@@ -88,7 +88,7 @@ static esp_err_t favicon_get_handler(httpd_req_t *req)
  * @param sz the max size of chunk
  * @return ssize_t: if return 'EOF' ,the file geting complete, else the chunk is full.
  */
-ssize_t get_file_chunk(FILE *fp, char *buf , uint32_t sz)
+static ssize_t get_file_chunk(FILE *fp, char *buf , uint32_t sz)
 {      
     ssize_t byte = 0;
     uint32_t cnt = 0;
@@ -109,7 +109,7 @@ ssize_t get_file_chunk(FILE *fp, char *buf , uint32_t sz)
  * @param path the path of file
  * @return Whether the message is sent or not
  */
-esp_err_t httpd_resp_send_spiffs_file(httpd_req_t *req, char *path)
+static esp_err_t httpd_resp_send_spiffs_file(httpd_req_t *req, char *path)
 {
     ESP_LOGI(SPIFFS_TAG, "Reading %s",path);
 
@@ -118,7 +118,7 @@ esp_err_t httpd_resp_send_spiffs_file(httpd_req_t *req, char *path)
         ESP_LOGE(SPIFFS_TAG, "Failed to open file");
         return ESP_FAIL;
     }
-    char buf[1024];    //the max bytes of the line
+    char buf[1024];             //the size of chunk
     int len = 0;
 
     while((len = get_file_chunk(f,buf,sizeof(buf)) != EOF))
@@ -135,7 +135,7 @@ esp_err_t httpd_resp_send_spiffs_file(httpd_req_t *req, char *path)
  * @param req the request from client's browser
  * @return ESP_OK: response is completed
  */
-esp_err_t index_html_get_handler(httpd_req_t *req,char *path)
+static esp_err_t index_html_get_handler(httpd_req_t *req,char *path)
 {
 
     esp_err_t ret = httpd_resp_send_spiffs_file(req,path);
@@ -144,14 +144,14 @@ esp_err_t index_html_get_handler(httpd_req_t *req,char *path)
     return ret;
 }
 
-esp_err_t style_css_get_handler(httpd_req_t *req,char *path)
+static esp_err_t style_css_get_handler(httpd_req_t *req,char *path)
 {
     httpd_resp_set_type(req, "text/css");                   //send content-type："text/css" in http-header
     esp_err_t ret = httpd_resp_send_spiffs_file(req,path);
     httpd_resp_sendstr_chunk(req, NULL); 
     return ret;
 }
-esp_err_t script_js_get_handler(httpd_req_t *req,char *path)
+static esp_err_t script_js_get_handler(httpd_req_t *req,char *path)
 {
     httpd_resp_set_type(req, "application/javascript");     //send content-type："application/javascript" in http-header
     esp_err_t ret = httpd_resp_send_spiffs_file(req,path);
@@ -195,14 +195,14 @@ const char* get_path_from_uri(char *dest, const char *base_path, const char *uri
  * @return ESP_OK: the uri is right 
  * @return ESP_FAIL: the uri is error
  */
-esp_err_t default_urls_get_handler(httpd_req_t *req)
+static esp_err_t default_urls_get_handler(httpd_req_t *req)
 {
-    char filepath[(ESP_VFS_PATH_MAX+1)*4];    //the path of spiffs
+    char filepath[(ESP_VFS_PATH_MAX+1)*4];              //the path of spiffs
     const char *filename = get_path_from_uri(filepath, ((http_server_data_t *)req->user_ctx)->base_path,
                                              req->uri, sizeof(filepath));
 
     ESP_LOGI(HTTP_SERVER_TAG,"%s",filename);
-    if (!filename)  //check the filename.
+    if (!filename)                                          //check the filename.
     {
         ESP_LOGE(HTTP_SERVER_TAG, "Filename is too long");  /* Respond with 500 Internal Server Error */
         httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Filename too long");
@@ -236,7 +236,7 @@ esp_err_t default_urls_get_handler(httpd_req_t *req)
  * @param req the request for http_client
  * @return the json message 
  */
-cJSON *extract_post_json_message(httpd_req_t *req)
+static cJSON *extract_post_json_message(httpd_req_t *req)
 {
     int total_len = req->content_len;
     int cur_len = 0;
@@ -267,7 +267,7 @@ cJSON *extract_post_json_message(httpd_req_t *req)
  * @return ESP_OK: type is right 
  * @return ESP_FAIL: type is error
  */
-esp_err_t thread_scan_networks_get_handler(httpd_req_t *req)
+static esp_err_t thread_scan_networks_get_handler(httpd_req_t *req)
 {
 
     httpd_resp_set_type(req, "application/json");
@@ -291,7 +291,7 @@ esp_err_t thread_scan_networks_get_handler(httpd_req_t *req)
  * @return ESP_OK: type is right 
  * @return ESP_FAIL: type is error
  */
-esp_err_t thread_join_network_post_handler(httpd_req_t *req)
+static esp_err_t thread_join_network_post_handler(httpd_req_t *req)
 {
     cJSON *msg = extract_post_json_message(req);        /* obtain the json for network which client wants to join */
     ESP_LOGI(HTTP_SERVER_TAG,"%s",cJSON_Print(msg));
@@ -303,7 +303,7 @@ esp_err_t thread_join_network_post_handler(httpd_req_t *req)
  * @return ESP_OK: response is right 
  * @return ESP_FAIL: response is error
  */
-esp_err_t thread_status_get_handler(httpd_req_t *req)
+static esp_err_t thread_status_get_handler(httpd_req_t *req)
 {
     httpd_resp_set_type(req, "application/json");
     cJSON * json_ret = encode_thread_status_package();    /* encode json package */    
@@ -346,21 +346,20 @@ static esp_err_t start_http_server(const char *host_ip)
         ESP_LOGE(HTTP_SERVER_TAG, "Http server already started!");
         return ESP_ERR_INVALID_STATE;
     }
-    //malloc the buffer of server
-    server_data = calloc(1, sizeof(http_server_data_t));
+    
+    server_data = calloc(1, sizeof(http_server_data_t));   //malloc the buffer of server
     if (!server_data) {
         ESP_LOGE(HTTP_SERVER_TAG, "Failed to allocate memory for server data");
         return ESP_ERR_NO_MEM;
     }
-    //take the path of spiffs in flash as the root directory of the server
-    strlcpy(server_data->base_path, base_path,sizeof(server_data->base_path));
+    strlcpy(server_data->base_path, base_path,sizeof(server_data->base_path)); //take the path of spiffs in flash as the root directory of the server
     
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
 
     //Use the URI wildcard matching function to allow the same handler to respond to multiple different target URIs that match the wildcard scheme
     config.uri_match_fn = httpd_uri_match_wildcard;
     ESP_LOGI(HTTP_SERVER_TAG, "task priority size: %d", config.task_priority);
-    config.stack_size = 10240;                                  //expand the stack size to fit file transmission
+    config.stack_size = 10240;                                          //expand the stack size to fit file transmission
     g_server.port=config.server_port;
     //start http_server
     if (httpd_start(&g_server.handle, &config) != ESP_OK) {

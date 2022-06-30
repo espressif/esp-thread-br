@@ -90,7 +90,7 @@ void app_main(void)
     esp_set_rcp_server_cert((char *)server_cert_pem_start);
     launch_openthread_border_router(&platform_config, &rcp_update_config);
 
-#if CONFIG_OPENTHREAD_BR_START_SERVER
+#if CONFIG_OPENTHREAD_BR_START_SERVER     //Enable the option in menuconfig   
     //server
     launch_openthread_br_server();
 #endif 

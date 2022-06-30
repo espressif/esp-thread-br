@@ -8,20 +8,19 @@
 // define number of server function
 typedef enum
 {
-    TW_Scan,
-    TW_Status,
-    TW_Search,
-    TW_Form,
-    TW_Settings,
-    TW_Topology
+    DP_Scan,
+    DP_Status,
+    DP_Search,
+    DP_Form,
+    DP_Settings,
+    DP_Topology
 }content_function_t;
 
-// define tw_agrement struct
+// a data package for swap data between server and client. 
 typedef struct data_package
 {
     char version[7];
     char *content;
-
 }data_package_t;  
 
 esp_err_t init_ot_server_package(openthread_status_t *status,thread_network_list_t* list);

@@ -9,15 +9,20 @@
 #include "esp_check.h"
 #include "esp_err.h"
 
-const char *LIBRARY_TAG="ot_server_library";
+#define LIBRARY_TAG "ot_server_library"
 
 // convert variable name to string
 #define VARIABLE_NAME(name) (#name)
 
 /* ----------------------------------------------------- */
-/*---------------------------------------------
+/*--------------------------------------------------------
                 usual method
------------------------------------------------*/
+---------------------------------------------------------*/
+/**
+ * @brief convert uint8_t m[8] to string
+ * @param m8  [input]
+ * @param str [output]
+ */
 void m8type_to_string(uint8_t m8[],char str[])
 {
     for(int i=0,j=0;i<16;i+=2,j++)
@@ -37,6 +42,11 @@ void m8type_to_string(uint8_t m8[],char str[])
     str[16]='\0';
 }
 
+/**
+ * @brief convert char str[16] to uint8_t m[8]
+ * @param str [input]
+ * @param m8  [ouput]
+ */
 esp_err_t string_to_m8type(char str[],uint8_t m8[])
 {
     for(int i=0,j=0;j<8;i+=2,j++)
@@ -176,17 +186,17 @@ void free_ot_status(openthread_status_t* status)
         Scan Thread netWork
 -----------------------------------------------*/
 /* an instance of thread_avai_network_t*/
-thread_network_information_t default_avai_network=
-{
-    .id                     =   1,
-    .NetworkName.m8         =   "openthread-1",
-    .ExtendedPanId.m8       =   "12345678",
-    .PanId                  =   1234,
-    .ExtAddress.m8          =   "12345678",
-    .Channel                =   12,
-    .Rssi                   =   -26,
-    .LQI                    =   0,
-};
+// thread_network_information_t default_avai_network=
+// {
+//     .id                     =   1,
+//     .NetworkName.m8         =   "openthread-1",
+//     .ExtendedPanId.m8       =   "12345678",
+//     .PanId                  =   1234,
+//     .ExtAddress.m8          =   "12345678",
+//     .Channel                =   12,
+//     .Rssi                   =   -26,
+//     .LQI                    =   0,
+// };
 /**
  * @brief convert the struct of openthread availabel network to json type
  * @param network a pointer of thread_avai_network_t, whichi points to the address of a availabel network's instance 
