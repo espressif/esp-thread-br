@@ -12,6 +12,12 @@
 #include "openthread/netdata.h"
 
 /*---------------------------------------------
+        Usual Method
+-----------------------------------------------*/
+void hex8_to_string(uint8_t m8[],char str[]);
+esp_err_t string_to_hex8(char str[],uint8_t hex8[]);
+esp_err_t string_to_hex16(char str[],uint8_t hex16[]);
+/*---------------------------------------------
         Thread netWork Status
 -----------------------------------------------*/
 typedef struct thread_ipv6_status {
@@ -22,9 +28,9 @@ typedef struct thread_ipv6_status {
 }thread_ipv6_status_t;
 
 typedef struct thread_network_status {
-    char* name;
-    otPanId panid;
-    uint32_t partition_id;
+    otNetworkName   name;
+    otPanId         panid;
+    uint32_t        partition_id;
     otExtendedPanId xpanid;
 }thread_network_status_t;
 
@@ -38,12 +44,14 @@ typedef struct thread_rcp_status {
     uint8_t         channel;
     otDeviceRole    state;
     otExtAddress    EUI64;
-    int8_t          txPower;
+    int8_t          txpower;
     char*           version;
 }thread_rcp_status_t;
 
+#define WPAN_STATUS_ASSOCIATED      "associated"
+#define WPAN_STATUS_ASSICIATING     "associating"
 typedef struct thread_wpan_status {
-    char* service;
+    char service[12];
 }thread_wpan_status_t;
 
 typedef struct openthread_status {
@@ -66,13 +74,13 @@ void free_ot_status(openthread_status_t* status);
 -----------------------------------------------*/
 typedef struct thread_network_informaiton {
     uint16_t        id;
-    otNetworkName   NetworkName;
-    otExtendedPanId ExtendedPanId;
-    uint16_t        PanId;
-    otExtAddress    ExtAddress;
-    uint8_t         Channel;
-    int8_t          Rssi;
-    uint8_t         LQI;
+    otNetworkName   network_name;
+    otExtendedPanId extended_panid;
+    uint16_t        panid;
+    otExtAddress    extended_address;
+    uint8_t         channel;
+    int8_t          rssi;
+    uint8_t         lqi;
 
 }thread_network_information_t;
 
@@ -90,6 +98,31 @@ esp_err_t append_available_thread_networks_list(thread_network_list_t* list, thr
 void destroy_available_thread_networks_list(thread_network_list_t* list);
 void free_available_network(thread_network_information_t *network);
 
+/*---------------------------------------------
+        Form Thread Network
+-----------------------------------------------*/
+typedef enum
+{
+    FORM_ERROR_NONE,
+    FORM_ERROR_TYPE,
+    FORM_ERROR_NETWORK_NAME,
+    FORM_ERROR_NETWORK_CHANNEL,
+    FORM_ERROR_NETWORK_PANID,
+    FORM_ERROR_NETWORK_EXTPANID,
+    FORM_ERROR_NETWORK_KEY,
+}check_form_param_t;
 
-void m8type_to_string(uint8_t m8[],char str[]);
-esp_err_t string_to_m8type(char str[],uint8_t m8[]);
+typedef struct thread_network_form_param{
+    otNetworkName       network_name;
+    uint16_t            channel;
+    otPanId             panid;
+    otExtendedPanId     extended_panid;
+    otNetworkKey        key;
+    char *              on_mesh_prefix;
+    char *              passphrase;
+    bool                default_route;
+    check_form_param_t  check;
+}thread_network_form_param_t;
+
+thread_network_form_param_t form_param_json_convert2_struct(cJSON *root);
+void free_network_form_param(thread_network_form_param_t *param);

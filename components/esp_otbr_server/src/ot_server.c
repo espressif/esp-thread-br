@@ -1,4 +1,5 @@
 #include "ot_server.h"
+#include "ot_server_package.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -24,28 +25,33 @@
 #include "esp_vfs.h"
 #include "esp_spiffs.h"
 #include "esp_http_server.h"
-
 #include "protocol_examples_common.h"
-#include "ot_server_factory.h"
 
-#define PRINT_LOG 1 
 
-#define HTTP_SERVER_TAG "http_Server"
-#define SPIFFS_TAG  "spiffs"
 
+
+#define MAX_FILE_SIZE       (200*1024)          // 200 KB
+#define MAX_FILE_SIZE_STR   "200KB"
+#define SCRATCH_BUFSIZE     8192               /* Scratch buffer size */
+#define VFS_PATH_MAXNUM     15
+#define MAX_WS_QUEUE_SIZE   5
+#define SERVER_IPV4_LEN     16
+#define FILE_CHUNK_SIZE     1024
+#define HTTP_SERVER_TAG     "http_Server"
+#define SPIFFS_TAG          "spiffs"
+#define PRINT_LOG           1 
 /**
- * @brief define struct for http server
+ * @brief some information for http_server 
  */
 typedef struct http_server
 {
-    httpd_handle_t handle;                  /* Server handle, unique */
-    char ip[SERVER_IPV4_LEN];               /* ip */
-    uint16_t port;                          /* port */
+    httpd_handle_t handle;                          /* Server handle, unique */
+    char ip[SERVER_IPV4_LEN];                       /* ip */
+    uint16_t port;                                  /* port */
 }http_server_t;
-http_server_t g_server={NULL,"",80};        /* the instance of server */
-
+static http_server_t g_server={NULL,"",80};         /* the instance of server */
 /**
- * @brief HTTP_Server Configure
+ * @brief some configure for http_server 
  */
 typedef struct http_server_data {
     char base_path[ESP_VFS_PATH_MAX+1];    /* Base path of file storage */
@@ -81,6 +87,7 @@ static esp_err_t favicon_get_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
+
 /**
  * @brief get a chuck of file and copy to buf
  * @param fp a file pointer
@@ -113,20 +120,25 @@ static esp_err_t httpd_resp_send_spiffs_file(httpd_req_t *req, char *path)
 {
     ESP_LOGI(SPIFFS_TAG, "Reading %s",path);
 
-    FILE* f = fopen(path, "r");  // Open for reading file
-    if (f == NULL) {
+    FILE* fp = fopen(path, "r");            // Open for reading file
+    if (fp == NULL) {
         ESP_LOGE(SPIFFS_TAG, "Failed to open file");
         return ESP_FAIL;
     }
-    char buf[1024];             //the size of chunk
-    int len = 0;
-
-    while((len = get_file_chunk(f,buf,sizeof(buf)) != EOF))
+    char buf[FILE_CHUNK_SIZE];             //the size of chunk
+    ssize_t len = 0;
+    // while((len = get_file_chunk(fp,buf,sizeof(buf)) != EOF))
+    // {
+    //     httpd_resp_sendstr_chunk(req, buf);
+    //     memset(buf,0,sizeof(buf));
+    // }
+    while(!feof(fp) && !ferror(fp))
     {
+        fread(buf,FILE_CHUNK_SIZE,1,fp);
         httpd_resp_sendstr_chunk(req, buf);
         memset(buf,0,sizeof(buf));
     }
-    fclose(f);
+    fclose(fp);
     return ESP_OK;
 }
 
@@ -236,7 +248,7 @@ static esp_err_t default_urls_get_handler(httpd_req_t *req)
  * @param req the request for http_client
  * @return the json message 
  */
-static cJSON *extract_post_json_message(httpd_req_t *req)
+static cJSON *handle_request_message(httpd_req_t *req)
 {
     int total_len = req->content_len;
     int cur_len = 0;
@@ -258,9 +270,14 @@ static cJSON *extract_post_json_message(httpd_req_t *req)
     }
     buf[total_len] = '\0';
     cJSON * root = cJSON_Parse(buf);
-   return root;
+    if(verify_ot_server_package(root) == ESP_OK)
+        return cJSON_GetObjectItem(root,"content");
+    else
+        return NULL;
 }
-
+/*-----------------------------------------------------
+ Note：Openthread Discover
+-----------------------------------------------------*/
 /**
  * @brief a handler of client requests the available thread networks by http_get way
  * @param req the request for http_client
@@ -271,11 +288,11 @@ static esp_err_t thread_scan_networks_get_handler(httpd_req_t *req)
 {
 
     httpd_resp_set_type(req, "application/json");
-    cJSON *json_ret = encode_avai_thread_networks_package(); /* encode the package */
+    cJSON *json_ret = encode_available_thread_networks_package(); /* encode the package */
     const char *send_msg = cJSON_Print(json_ret);
 
 #if PRINT_LOG == 1
-     ESP_LOGI(HTTP_SERVER_TAG,"output:%s\r\n",send_msg);
+     ESP_LOGI(HTTP_SERVER_TAG,"send: %s\r\n",send_msg);
 #endif 
     httpd_resp_sendstr(req, send_msg);
 
@@ -285,6 +302,9 @@ static esp_err_t thread_scan_networks_get_handler(httpd_req_t *req)
         
 }
 
+/*-----------------------------------------------------
+ Note：Openthread Jion
+-----------------------------------------------------*/
 /**
  * @brief a handler of client requests to join the thread network by http_post way
  * @param req the request for http_client
@@ -293,10 +313,45 @@ static esp_err_t thread_scan_networks_get_handler(httpd_req_t *req)
  */
 static esp_err_t thread_join_network_post_handler(httpd_req_t *req)
 {
-    cJSON *msg = extract_post_json_message(req);        /* obtain the json for network which client wants to join */
-    ESP_LOGI(HTTP_SERVER_TAG,"%s",cJSON_Print(msg));
+    cJSON *root = handle_request_message(req);        /* obtain the json for network which client wants to join */
+    if(!root)
+    {
+        ESP_LOGW(HTTP_SERVER_TAG,"parsing package error.");
+        return ESP_FAIL;
+    }
+    ESP_LOGI(HTTP_SERVER_TAG,"%s",cJSON_Print(root));
     return ESP_OK;
 }
+/*-----------------------------------------------------
+ Note：Openthread Form
+-----------------------------------------------------*/
+static esp_err_t thread_form_network_post_handler(httpd_req_t *req)
+{
+    cJSON * root = handle_request_message(req);
+    if(!root)
+    {
+        ESP_LOGW(HTTP_SERVER_TAG,"parsing package error.");
+        return ESP_FAIL;
+    }
+       
+#if PRINT_LOG == 1
+    ESP_LOGI(HTTP_SERVER_TAG,"receive: %s",cJSON_Print(root));
+#endif
+    cJSON *resp = form_openthread_network(root);
+    const char *send_msg = cJSON_Print(resp);
+    httpd_resp_sendstr(req, send_msg);
+
+#if PRINT_LOG == 1
+    ESP_LOGI(HTTP_SERVER_TAG,"send: %s",send_msg);
+#endif
+    free((void *)send_msg);
+    cJSON_Delete(resp);
+    cJSON_Delete(root);
+    return ESP_OK;
+}   
+/*-----------------------------------------------------
+ Note：Openthread Status
+-----------------------------------------------------*/
 /**
  * @brief response the thread status to client by get
  * @param req the request for http_client
@@ -310,7 +365,7 @@ static esp_err_t thread_status_get_handler(httpd_req_t *req)
     const char *send_msg = cJSON_Print(json_ret);
 
 #if PRINT_LOG == 1
-    ESP_LOGI(HTTP_SERVER_TAG,"output:%s\r\n",send_msg);
+    ESP_LOGI(HTTP_SERVER_TAG,"send: %s\r\n",send_msg);
 #endif 
     httpd_resp_sendstr(req, send_msg);
 
@@ -390,10 +445,17 @@ static esp_err_t start_http_server(const char *host_ip)
         .handler    = thread_join_network_post_handler,
         .user_ctx   = server_data
     };
+    httpd_uri_t thread_form_network_uris_post = {
+        .uri        = "/thread/api/form",
+        .method     = HTTP_POST,
+        .handler    = thread_form_network_post_handler,
+        .user_ctx   = server_data
+    };
     //httpd_register_uri_handler(g_server.handle, &webSocket);            //care for the order
     httpd_register_uri_handler(g_server.handle, &thread_status_uris_get); 
     httpd_register_uri_handler(g_server.handle, &thread_scan_network_uris_get); 
     httpd_register_uri_handler(g_server.handle, &thread_join_network_uris_post); 
+    httpd_register_uri_handler(g_server.handle, &thread_form_network_uris_post); 
     httpd_register_uri_handler(g_server.handle, &default_uris_get);
     //tip: login address
     ESP_LOGI(HTTP_SERVER_TAG,"%s\r\n","<=======================server start========================>");
@@ -410,6 +472,7 @@ void connect_handler(void* arg, esp_event_base_t event_base,
         ESP_LOGI(HTTP_SERVER_TAG, "Starting webserver");
         *server = (httpd_handle_t*) start_http_server(g_server.ip);
     }
+   
 }
 
 /*-----------------------------------------------------
@@ -417,7 +480,7 @@ void connect_handler(void* arg, esp_event_base_t event_base,
 -----------------------------------------------------*/
 void stop_httpserver(httpd_handle_t server)
 {
-    httpd_stop(server);  // Stop the httpd server
+    httpd_stop(server);                     // Stop the httpd server
 }
 
 void disconnect_handler(void* arg, esp_event_base_t event_base,
@@ -434,7 +497,7 @@ void disconnect_handler(void* arg, esp_event_base_t event_base,
 /*-----------------------------------------------------
  Note：FreeRTOS task
 -----------------------------------------------------*/
-void ot_task_server(void *arg)
+static void ot_task_server(void *arg)
 {
     esp_netif_t *netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
     esp_netif_ip_info_t ip_info;
@@ -445,7 +508,7 @@ void ot_task_server(void *arg)
     vTaskDelete(NULL);
 }
 
-void launch_openthread_br_server(void)
+void esp_otbr_start_server(void)
 {
-    xTaskCreate(ot_task_server, "ot_br_server", 20480, NULL, 6, NULL);  
+    xTaskCreate(ot_task_server, "ot_br_server", 20480, NULL, 4, NULL);  
 }

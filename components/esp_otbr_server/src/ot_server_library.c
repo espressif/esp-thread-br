@@ -14,26 +14,26 @@
 // convert variable name to string
 #define VARIABLE_NAME(name) (#name)
 
-/* ----------------------------------------------------- */
-/*--------------------------------------------------------
-                usual method
----------------------------------------------------------*/
+
+/*---------------------------------------------------------------------------------
+                                usual method
+---------------------------------------------------------------------------------*/
 /**
  * @brief convert uint8_t m[8] to string
- * @param m8  [input]
- * @param str [output]
+ * @param hex8  [input]
+ * @param str   [output]
  */
-void m8type_to_string(uint8_t m8[],char str[])
+void hex8_to_string(uint8_t hex8[],char str[])
 {
     for(int i=0,j=0;i<16;i+=2,j++)
     {
-        str[i] = (m8[j]&(0xf0)) >> 4;
+        str[i] = (hex8[j]&(0xf0)) >> 4;
         if(str[i] <= 9 )
             str[i] = str[i] + '0';
         else
             str[i] = str[i] -10 + 'a';
 
-        str[i+1] = (m8[j]&(0x0f));
+        str[i+1] = (hex8[j]&(0x0f));
         if(str[i+1] <= 9 )
             str[i+1] = str[i+1] + '0';
         else
@@ -44,34 +44,59 @@ void m8type_to_string(uint8_t m8[],char str[])
 
 /**
  * @brief convert char str[16] to uint8_t m[8]
- * @param str [input]
- * @param m8  [ouput]
+ * @param str   [input]
+ * @param hex8  [ouput]
  */
-esp_err_t string_to_m8type(char str[],uint8_t m8[])
+esp_err_t string_to_hex8(char str[],uint8_t hex8[])
 {
     for(int i=0,j=0;j<8;i+=2,j++)
     {
-        m8[j] = 0;
+        hex8[j] = 0;
         if(str[i] >= '0' && str[i]<= '9')
-            m8[j] = (str[i] - '0') << 4;
+            hex8[j] = (str[i] - '0') << 4;
         else if(str[i] >= 'a' && str[i] <= 'f')
-            m8[j] = (str[i] - 'a' + 10) << 4;
+            hex8[j] = (str[i] - 'a' + 10) << 4;
         else if(str[i] >= 'A' && str[i] <= 'F')
-            m8[j] = (str[i] - 'A' + 10) << 4;
+            hex8[j] = (str[i] - 'A' + 10) << 4;
         else return ESP_FAIL;
         
         if(str[i+1] >= '0' && str[i+1]<= '9')
-            m8[j] = (m8[j]&0xf0) | ((str[i+1] -'0')&0x0f);
+            hex8[j] = (hex8[j]&0xf0) | ((str[i+1] -'0')&0x0f);
         else if(str[i+1] >= 'a' && str[i+1] <= 'f')
-             m8[j] = (m8[j]&0xf0) | ((str[i+1] +10 -'0')&0x0f);
+            hex8[j] = (hex8[j]&0xf0) | ((str[i+1] +10 -'0')&0x0f);
         else if(str[i+1] >= 'A' && str[i+1] <= 'F')
-             m8[j] = (m8[j]&0xf0) | ((str[i+1] +10 -'A')&0x0f);
+            hex8[j] = (hex8[j]&0xf0) | ((str[i+1] +10 -'A')&0x0f);
         else return ESP_FAIL;
-        
     }
     return ESP_OK;
 }
 
+esp_err_t string_to_hex16(char str[],uint8_t hex16[])
+{
+    for(int i=0,j=0;j<16;i+=2,j++)
+    {
+        hex16[j] = 0;
+        if(str[i] >= '0' && str[i]<= '9')
+            hex16[j] = (str[i] - '0') << 4;
+        else if(str[i] >= 'a' && str[i] <= 'f')
+            hex16[j] = (str[i] - 'a' + 10) << 4;
+        else if(str[i] >= 'A' && str[i] <= 'F')
+            hex16[j] = (str[i] - 'A' + 10) << 4;
+        else return ESP_FAIL;
+        
+        if(str[i+1] >= '0' && str[i+1]<= '9')
+            hex16[j] = (hex16[j]&0xf0) | ((str[i+1] -'0')&0x0f);
+        else if(str[i+1] >= 'a' && str[i+1] <= 'f')
+            hex16[j] = (hex16[j]&0xf0) | ((str[i+1] +10 -'0')&0x0f);
+        else if(str[i+1] >= 'A' && str[i+1] <= 'F')
+            hex16[j] = (hex16[j]&0xf0) | ((str[i+1] +10 -'A')&0x0f);
+        else return ESP_FAIL;
+    }
+    return ESP_OK;
+}
+/*---------------------------------------------------------------------------------
+                               thread_status
+---------------------------------------------------------------------------------*/
 /**
  * @brief initialize openthread's stutus message, user can openthread's stutus by 
  *        modifying the instance of openthread's the ipv6, network, ot_info, ot_rcp and wpan
@@ -94,17 +119,41 @@ esp_err_t init_default_ot_status(openthread_status_t* thread_status)
     return ESP_OK;
 }
 
-
-esp_err_t update_ot_status(openthread_status_t* thread_status)
-{
-    return ESP_OK;
-}
-
 /**
  * @brief convert the struct of openthread status to json type
  * @param status a pointer of thread_avai_network_t, whichi points to the address of a status's instance 
  * @return thread_avai_network_t struct  for @param root
- * @note the @param status  is created by malloc , which requires to fee  
+ * @note return such as:
+ * { 
+      "ipv6": { 
+        "link_local_address":	"fe80:0:0:0:78a1:d169:3527:868e", 
+        "local_address":		"fd3e:a1:664a:1:f495:113e:f919:d4e3", 
+        "mesh_local_address":	"fdee:c9fa:497b:93f4:72c:703b:d2d5:f53b", 
+        "mesh_local_prefix":	"fdee:c9fa:497b:93f4::/64" 
+
+        }, 
+      "network":{ 
+         "name": 			"OpenThread-b91e", 
+         "panid": 			"0xb91e", 
+         "partition_id": 	"337494241", 
+         "xpanid":		"487f:73e0::/25" 
+        }, 
+      "information":{ 
+          "version":     		 "3", 
+          "version_api":  	"29", 
+          "PSKc": 			"2226:bea9:8819:102e:bac2:4b16:776b:3189" 
+        }, 
+      "rcp":{ 
+            "channel":      "23", 
+            "state":        "leader", 
+            "EUI64":        "84f7:3a0:65:7a14:7f2a:840:7cc6:fd3f", 
+            "txpower":    "127", 
+         "version":"openthread-esp32/20f5e180ee-; esp32h2;  2022-0W (1262285) OPENTHREAD: Dropping unsupported mldv2 record of type 6 6-14 06:24:58 UTC" 
+        }, 
+      "wpan": { 
+            "service":      "associated" 
+            } 
+        } 
  */
 
 #define CREATE_JSON_CHILD_TIEM(child_json, to_json, from_struct, type, element)                     \
@@ -132,7 +181,7 @@ cJSON * ot_status_struct_convert2_json(openthread_status_t *status)
 
     char format[64];
     CREATE_JSON_CHILD_TIEM(json_network, root, status, thread_network_status_t, network);
-    cJSON_AddStringToObject(json_network,"name",status->network.name);
+    sprintf(format,"%s",status->network.name.m8);cJSON_AddStringToObject(json_network,"name",format);
     sprintf(format,"0x%x",status->network.panid);cJSON_AddStringToObject(json_network,"panid",format);
     sprintf(format,"%d",status->network.partition_id);cJSON_AddStringToObject(json_network,"partition_id",format);
     otIp6PrefixToString((const otIp6Prefix *)&status->network.xpanid,prefix,OT_IP6_PREFIX_STRING_SIZE);
@@ -149,7 +198,7 @@ cJSON * ot_status_struct_convert2_json(openthread_status_t *status)
     cJSON_AddStringToObject(json_rcp,"state", otThreadDeviceRoleToString(status->rcp.state));
     otIp6AddressToString((const otIp6Address *)&status->rcp.EUI64,address,OT_IP6_ADDRESS_STRING_SIZE);
     cJSON_AddStringToObject(json_rcp,"EUI64",address);
-    sprintf(format,"%d",status->rcp.txPower);cJSON_AddStringToObject(json_rcp,"txPower",format);
+    sprintf(format,"%d",status->rcp.txpower);cJSON_AddStringToObject(json_rcp,"txpower",format);
     cJSON_AddStringToObject(json_rcp,"version",status->rcp.version);
 
     CREATE_JSON_CHILD_TIEM(json_wpan, root, status, thread_wpan_status_t, wpan);
@@ -177,31 +226,29 @@ openthread_status_t *ot_status_json_convert2_struct(cJSON* root)
  */
 void free_ot_status(openthread_status_t* status)
 {
-    free(status->network.name);    //malloc
-    free(status->rcp.version);
-    free(status->wpan.service);
+    if(status->rcp.version != NULL) 
+        free(status->rcp.version);
 }
 
-/*---------------------------------------------
-        Scan Thread netWork
------------------------------------------------*/
-/* an instance of thread_avai_network_t*/
-// thread_network_information_t default_avai_network=
-// {
-//     .id                     =   1,
-//     .NetworkName.m8         =   "openthread-1",
-//     .ExtendedPanId.m8       =   "12345678",
-//     .PanId                  =   1234,
-//     .ExtAddress.m8          =   "12345678",
-//     .Channel                =   12,
-//     .Rssi                   =   -26,
-//     .LQI                    =   0,
-// };
+ /*----------------------------------------------------------------------
+                        Scan Thread netWork
+ -----------------------------------------------------------------------*/
 /**
  * @brief convert the struct of openthread availabel network to json type
  * @param network a pointer of thread_avai_network_t, whichi points to the address of a availabel network's instance 
  * @return thread_avai_network_t struct  for @param root
- * @note the @param network  is created by malloc , which requires to fee  
+ * @note return json:
+ * { 
+    "id":           "1", 
+    "NetworkName":  "OpenThread-73e0", 
+    "ExtendedPanId": "dead00beef00cafe", 
+    "PanId":        "0x1234", 
+    "ExtAddress":   "3ac7652ac0c19d21", 
+    "Channel":      "21", 
+    "Rssi":         "-61", 
+    "LQI":          "0" 
+    }
+ * 
  */
 cJSON * network_struct_convert2_json(thread_network_information_t *network)
 {
@@ -210,24 +257,24 @@ cJSON * network_struct_convert2_json(thread_network_information_t *network)
     char format[64];
     sprintf(format,"%d",network->id);
     cJSON_AddStringToObject(root,"id",format);
-    cJSON_AddStringToObject(root,"NetworkName",network->NetworkName.m8);
+    cJSON_AddStringToObject(root,"NetworkName",network->network_name.m8);
 
-    m8type_to_string(network->ExtendedPanId.m8,format);
+    hex8_to_string(network->extended_panid.m8,format);
     cJSON_AddStringToObject(root,"ExtendedPanId",format);
 
-    sprintf(format,"0x%04x",network->PanId);
+    sprintf(format,"0x%04x",network->panid);
     cJSON_AddStringToObject(root,"PanId",format);
 
-    m8type_to_string(network->ExtAddress.m8,format);
+    hex8_to_string(network->extended_address.m8,format);
     cJSON_AddStringToObject(root,"ExtAddress",format);
 
-    sprintf(format,"%d",network->Channel);
+    sprintf(format,"%d",network->channel);
     cJSON_AddStringToObject(root,"Channel",format);
 
-    sprintf(format,"%d",network->Rssi);
+    sprintf(format,"%d",network->rssi);
     cJSON_AddStringToObject(root,"Rssi",format);
 
-    sprintf(format,"%d",network->LQI);
+    sprintf(format,"%d",network->lqi);
     cJSON_AddStringToObject(root,"LQI",format);
 
     return root;
@@ -248,33 +295,33 @@ thread_network_information_t network_json_convert2_struct(cJSON* root)
     cJSON *temp = cJSON_GetObjectItem(root, "id");
     network.id = temp->valueint;
 
-    temp = cJSON_GetObjectItem(root, "NetworkName");
-    memcpy(network.NetworkName.m8,temp->valuestring,strlen(temp->valuestring)+1);
+    temp = cJSON_GetObjectItem(root, "network_name");
+    memcpy(network.network_name.m8,temp->valuestring,strlen(temp->valuestring));
 
-    temp = cJSON_GetObjectItem(root, "ExtendedPanId");
-    esp_err_t err = string_to_m8type(temp->valuestring, network.ExtendedPanId.m8);
+    temp = cJSON_GetObjectItem(root, "extended_panid");
+    esp_err_t err = string_to_hex8(temp->valuestring, network.extended_panid.m8);
     if(err != ESP_OK) {
-        ESP_LOGI(LIBRARY_TAG,"fail to convert ExtendedPanId!");
+        ESP_LOGI(LIBRARY_TAG,"fail to convert extended_panid!");
         return network;
     }
-    temp = cJSON_GetObjectItem(root, "ExtAddress");
-    err = string_to_m8type(temp->valuestring, network.ExtAddress.m8);
+    temp = cJSON_GetObjectItem(root, "extended_address");
+    err = string_to_hex8(temp->valuestring, network.extended_address.m8);
     if(err != ESP_OK) {
-        ESP_LOGI(LIBRARY_TAG,"fail to convert ExtAddress!");
+        ESP_LOGI(LIBRARY_TAG,"fail to convert extended_address!");
         return network;
     }
 
-    temp = cJSON_GetObjectItem(root, "PanId");
-    network.PanId = temp->valueint;
+    temp = cJSON_GetObjectItem(root, "panid");
+    network.panid = temp->valueint;
 
-    temp = cJSON_GetObjectItem(root, "Channel");
-    network.Channel = temp->valueint;
+    temp = cJSON_GetObjectItem(root, "channel");
+    network.channel = temp->valueint;
 
-    temp = cJSON_GetObjectItem(root, "Rssi");
-    network.Rssi = temp->valueint;
+    temp = cJSON_GetObjectItem(root, "rssi");
+    network.rssi = temp->valueint;
 
-    temp = cJSON_GetObjectItem(root, "LQI");
-    network.LQI = temp->valueint;
+    temp = cJSON_GetObjectItem(root, "lqi");
+    network.lqi = temp->valueint;
     
     return network;
 }
@@ -360,6 +407,102 @@ void free_available_network(thread_network_information_t *network)
 {
     free(network);
 }
+
+
+ /*----------------------------------------------------------------------
+                        Form Thread netWork
+ -----------------------------------------------------------------------*/
+/**
+ * @brief convert to json type of network form parameter to struct.
+ * @param root the json type of network's paramter, 
+ *  such as,
+ *  {"form":
+ *      {   "network_name":"OpenThread-0x99",
+ *          "extended_panid":"1111111122222222",
+ *          "panid":"0x1234",
+ *          "passphrase":"j01Nme",
+ *          "key":"00112233445566778899aabbccddeeff",
+ *          "channel":"15", 
+ *          "on_mesh_prefix":"fd11:22::",
+ *          "default_route":"on"
+ *      }
+ *  }
+ * @return stuuct of thread network form parameter
+ */
+thread_network_form_param_t form_param_json_convert2_struct(cJSON *root)
+{
+    thread_network_form_param_t param;
+    param.check = FORM_ERROR_NONE;
+    root = cJSON_GetObjectItem(root, "form");
+    if(root == NULL)
+    {
+        param.check = FORM_ERROR_TYPE;
+        goto exit; 
+    }
+
+    cJSON *temp = cJSON_GetObjectItem(root, "network_name");
+    if(strlen(temp->valuestring)>sizeof(otNetworkName))
+    {
+        param.check = FORM_ERROR_NETWORK_NAME;
+        goto exit; 
+    }
+    else
+        memcpy(param.network_name.m8,temp->valuestring,sizeof(otNetworkName)<strlen(temp->valuestring)+1?sizeof(otNetworkName):strlen(temp->valuestring)+1);
+
+    temp = cJSON_GetObjectItem(root, "channel");
+    param.channel = 0;
+    while(*temp->valuestring != '\0')
+        param.channel = param.channel *10 + *(temp->valuestring++)-'0';
+    if(param.channel < 11 && param.channel  > 32)
+    {
+        param.check = FORM_ERROR_NETWORK_CHANNEL;
+        goto exit;
+    }
+
+    temp = cJSON_GetObjectItem(root, "panid");    
+    if(sscanf(temp->valuestring,"0x%hx",&param.panid) != 1)
+    {
+        param.check = FORM_ERROR_NETWORK_PANID;
+        goto exit;
+    } 
+
+    temp = cJSON_GetObjectItem(root, "extended_panid");
+    if(strlen(temp->valuestring) != 16 || string_to_hex8(temp->valuestring,param.extended_panid.m8) == ESP_FAIL)
+    {
+        param.check = FORM_ERROR_NETWORK_EXTPANID;
+        goto exit;
+    }
+
+    temp = cJSON_GetObjectItem(root, "on_mesh_prefix");
+    param.on_mesh_prefix = (char *)malloc(strlen(temp->valuestring)+4);
+    memcpy(param.on_mesh_prefix,temp->valuestring,strlen(temp->valuestring)+1);
+
+    temp = cJSON_GetObjectItem(root, "key");
+    if(strlen(temp->valuestring) != 32 || string_to_hex16(temp->valuestring,param.key.m8)== ESP_FAIL)
+    {
+        param.check = FORM_ERROR_NETWORK_KEY;
+        goto exit;
+    }
+    temp = cJSON_GetObjectItem(root, "passphrase");
+    param.passphrase = (char *)malloc(strlen(temp->valuestring)+1);
+    memcpy(param.passphrase,temp->valuestring,strlen(temp->valuestring)+1);
+
+    temp = cJSON_GetObjectItem(root, "default_route");
+    if(temp == NULL || temp->type == cJSON_NULL)
+        param.default_route = false;
+    else
+        param.default_route = true;
+
+exit: 
+    return param;
+
+}
+
+void free_network_form_param(thread_network_form_param_t *param)
+{
+    free(param->on_mesh_prefix);
+    free(param->passphrase);
+}   
 
 
 

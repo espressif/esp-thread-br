@@ -13,7 +13,9 @@
   <script src="https://cdn.staticfile.org/jquery/1.10.2/jquery.min.js"></script>
 
   <style>
-
+    .container {
+      width: 1500px;
+    }
   </style>
 
 </head>
@@ -142,7 +144,7 @@
           </table>
         </div>
         <div class="row">
-          <button class="btn-submit" style="margin-top: 2%; margin-left: 90%; font-size: 15px; font-weight: 750;"
+          <button class="btn-submit" style="margin-top: 2%; margin-left: 85%; font-size: 15px; font-weight: 750;"
             onclick="get_threadScan_httpServer()">SCAN</button>
         </div>
       </div>
@@ -153,9 +155,83 @@
           <h2><span style="color: #0ea2bd">Form</span> Thread Network</h2>
           <p>In this section, you can input some parameters to structure the thread network</p>
         </div>
+        <div class="part">
+          <div class="submit-form">
+            <div class="row">
+              <div class="col-md-4">
+                <h4>Inputing Relating Value in Form.</h4>
+              </div>
+              <div class="col-md-4 col-md-offset-4">
+                <h4 id="form_tip"
+                  style="color: green; font-weight: 200; font-family: 'Times New Roman', Times, serif; display: none;">
+                  upload...</h4>
+              </div>
+            </div>
+            <p>note: the table which marks * must be filled.</p>
+            <form action="" enctype='application/json' method="post" id="network_form">
+              <div class="row">
+                <div class="col-md-6 form-group">
+                  <span>
+                    <p style="font-size: 16px; font-weight:700;">Network Name *</p>
+                  </span>
+                  <input name="network_name" type="text" class="form-control" value="OpenThread-0x99">
+                </div>
+                <div class="col-md-6 form-group">
+                  <span>
+                    <p style="font-size: 16px; font-weight:700;">Network Extended PANID *</p>
+                  </span>
+                  <input name="extended_panid" type="text" class="form-control" value="1111111122222222">
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-6 form-group">
+                  <span>
+                    <p style="font-size: 16px; font-weight:700;">PANID *</p>
+                  </span>
+                  <input name="panid" type="text" class="form-control" value="0x1234">
+                </div>
+                <div class="col-md-6 form-group">
+                  <span>
+                    <p style="font-size: 16px; font-weight:700;">Passphrase/Commissioner Credential *</p>
+                  </span>
+                  <input name="passphrase" type="text" class="form-control" value="j01Nme">
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-6 form-group">
+                  <span>
+                    <p style="font-size: 16px; font-weight:700;">Network Key *</p>
+                  </span>
+                  <input name="key" type="text" class="form-control" value="00112233445566778899aabbccddeeff">
+                </div>
+                <div class="col-md-6 form-group">
+                  <span>
+                    <p style="font-size: 16px; font-weight:700;">Network Channel *</p>
+                  </span>
+                  <input name="channel" type="number" class="form-control" value="15">
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-12 form-group">
+                  <p style="font-size: 16px; font-weight:700;">On-mesh Prefix *</p>
+                  <input name="on_mesh_prefix" type="text" class="form-control" value="fd11:22::">
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-3 form-checkbox">
+                  <input type="checkbox" checked="check" name="default_route" />
+                  <span style="font-size: 16px;">Default Route</span>
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary" onclick="upload_form_network_param_package()">Upload
+                Message</button>
+            </form>
+          </div><!-- End blog comments -->
+        </div>
+      </div>
+      </div>
       </div>
     </section>
-
     <section id="Status" class="sub-section">
       <div class="container">
 
@@ -250,7 +326,7 @@
                   <div class="d-flex align-items-center mt-4">
                     <h4>txPower</h4>
                   </div>
-                  <p id="rcp-txPower" class="tab-elem-value">none</p>
+                  <p id="rcp-txpower" class="tab-elem-value">none</p>
                 </div>
                 <div class="col-lg-1">
                   <h4 class="tab-pane-elem" style="font-weight: bold; font-style:normal;"> WPAN </h4>
@@ -339,7 +415,7 @@
                 <div class="d-flex align-items-center mt-4">
                   <h4>txPower</h4>
                 </div>
-                <p id="t-rcp-txPower" class="tab-elem-value">none</p>
+                <p id="t-rcp-txpower" class="tab-elem-value">none</p>
               </div>
             </div>
             <div class="tab-pane" id="tab5">

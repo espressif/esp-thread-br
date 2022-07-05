@@ -1,7 +1,9 @@
-var TW_AGREEMENT_VERSION = "v1.0.0";
+var OT_SERVER_PACKAGE_VERSION = "v1.0.0";
 
 
-
+/* -------------------------------------------------------------------- 
+                            discover
+-------------------------------------------------------------------- */
 $("document").ready(function () {
     $("div ul li a").click(function () {
       $("div ul li a").removeClass("active"); //firstly ,remove all actives
@@ -23,7 +25,7 @@ function btn_join_available_network(arg)
     var row = $(arg).parent().parent().find("td");;
     var data = 
     {
-        vsersion : "v1.0.0",
+        version : OT_SERVER_PACKAGE_VERSION,
         content:{
         threadNetworks: [{
             id :row.eq(0).text(),
@@ -130,10 +132,83 @@ function get_threadScan_httpServer(){
         }
     })
 }
+/* -------------------------------------------------------------------- 
+                            form
+-------------------------------------------------------------------- */
+/* convert form's input to json type */
+$.fn.serializeJson=function(){  
+    var serializeObj={};  
+    var array=this.serializeArray();  
+    var str=this.serialize();  
+    $(array).each(function(){  
+        if(serializeObj[this.name]){  
+            if($.isArray(serializeObj[this.name])){  
+                serializeObj[this.name].push(this.value);  
+            }else{  
+                serializeObj[this.name]=[serializeObj[this.name],this.value];  
+            }  
+        }else{  
+            serializeObj[this.name]=this.value;   
+        }  
+    });  
+    return serializeObj;  
+}
+function handle_form_response_message(arg){
+    item = document.getElementById("form_tip");
+    if(arg.hasOwnProperty("content"))
+    {
+        if(arg.content.hasOwnProperty("fail")){
+            item.style.color = "red";
+            item.innerHTML = arg.content.fail;
+        }
+        else{
+            item.style.color = "green";
+            item.innerHTML = arg.content.success;
+        }
+    }
+    else{
+        item.style.color = "red";
+        item.innerHTML = "Try against.";
+    }
+}
+function upload_form_network_param_package(){
 
+    item = document.getElementById("form_tip");
+    item.style.color = "green";
+    item.style.display = 'block';
+
+    var root = 
+    {
+        version : OT_SERVER_PACKAGE_VERSION,
+        content:{
+        form: $("#network_form").serializeJson(),
+        }
+    };                     
+
+    $.ajax({
+        url: '/thread/api/form',                              
+        async:true,                                             
+        contentType: 'application/json;charset=utf-8',         
+        type:'POST',                                             
+        dataType: "json",                                      
+        data: JSON.stringify(root),                                               
+        success:function (arg) {
+            console.log(arg);
+            if(arg != {})
+                handle_form_response_message(arg);
+        },
+        error:function (arg) {
+            console.log(arg)
+        }
+    })
+}
+
+/* -------------------------------------------------------------------- 
+                            Status
+-------------------------------------------------------------------- */
 function decode_thread_status_package(package)
 {
-    if(package.version==TW_AGREEMENT_VERSION)
+    if(package.version==OT_SERVER_PACKAGE_VERSION)
     {
         document.getElementById("ipv6-link_local_address").innerHTML = package.content.ipv6.link_local_address;
         document.getElementById("ipv6-local_address").innerHTML = package.content.ipv6.local_address;
@@ -152,7 +227,7 @@ function decode_thread_status_package(package)
         document.getElementById("rcp-channel").innerHTML = package.content.rcp.channel;
         document.getElementById("rcp-state").innerHTML = package.content.rcp.state;
         document.getElementById("rcp-EUI64").innerHTML = package.content.rcp.EUI64;
-        document.getElementById("rcp-txPower").innerHTML = package.content.rcp.txPower;
+        document.getElementById("rcp-txpower").innerHTML = package.content.rcp.txpower;
         document.getElementById("rcp-version").innerHTML = package.content.rcp.version;
         
         document.getElementById("WPAN-service").innerHTML = package.content.wpan.service;
@@ -174,7 +249,7 @@ function decode_thread_status_package(package)
         document.getElementById("t-rcp-channel").innerHTML = package.content.rcp.channel;
         document.getElementById("t-rcp-state").innerHTML = package.content.rcp.state;
         document.getElementById("t-rcp-EUI64").innerHTML = package.content.rcp.EUI64;
-        document.getElementById("t-rcp-txPower").innerHTML = package.content.rcp.txPower;
+        document.getElementById("t-rcp-txpower").innerHTML = package.content.rcp.txpower;
         document.getElementById("t-rcp-version").innerHTML = package.content.rcp.version;
         
         document.getElementById("t-WPAN-service").innerHTML = package.content.wpan.service;
@@ -182,7 +257,6 @@ function decode_thread_status_package(package)
     }
     
 }
-
 function get_threadStatus_httpServer(){                                 
 
     $.ajax({

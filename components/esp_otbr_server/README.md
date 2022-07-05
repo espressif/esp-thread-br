@@ -17,7 +17,7 @@ The following SoCs are required to run this example:
 * Another ESP32-H2 SoC loaded with [ot_cli](../ot_cli) example. Enable `OPENTHREAD_JOINER` option in menuconfig before compiling the example.
 
 Connect the two SoCs via UART, below is an example setup with ESP32 DevKitC and ESP32-H2 DevKitC:
-![thread_br](../doc/images/thread-border-router-esp32-esp32h2.jpg)
+![thread_br](../../doc/images/thread-border-router-esp32-esp32h2.jpg)
 
 ESP32 pin | ESP32-H2 pin
 ----------|-------------
@@ -75,14 +75,14 @@ I(9281) esp_ot_br: Already has network, skip configuring OpenThread network.
 
 you can click the `url` to open the server web in your browser.
 If you connect to Internet, the gui will be like this,
-![thread_br](../doc/images/thread-border-router-gui.jpg)
+![thread_br](../../doc/images/thread-border-router-gui.jpg)
 
 - available thread network.
 you can click the button of `scan` to get the available network and click the button of `join` to join the network.
-![thread_br](../doc/images/thread-border-router-scan.jpg)
+![thread_br](../../doc/images/thread-border-router-scan.jpg)
 
 - thread network status.
 you can click the navigation bar of thread network status, openthread status will be obtain from openthread border router.
-![thread_br](../doc/images/thread-border-router-status.jpg)
+![thread_br](../../doc/images/thread-border-router-status.jpg)
 
 more function wounld be add in future.

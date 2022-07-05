@@ -92,7 +92,7 @@ void app_main(void)
 
 #if CONFIG_OPENTHREAD_BR_START_SERVER     //Enable the option in menuconfig   
     //server
-    launch_openthread_br_server();
+    esp_otbr_start_server();
 #endif 
 }
 
