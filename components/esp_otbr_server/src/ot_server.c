@@ -317,6 +317,7 @@ static esp_err_t thread_form_network_post_handler(httpd_req_t *req)
     ESP_LOGI(HTTP_SERVER_TAG,"%s",output);
     cJSON_free(output);
 #endif
+
     cJSON *response = form_openthread_network(content);
     const char *send_msg = cJSON_Print(response);
     httpd_resp_sendstr(req, send_msg);

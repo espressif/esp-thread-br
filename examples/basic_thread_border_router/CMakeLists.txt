@@ -10,10 +10,8 @@ set(EXTRA_COMPONENT_DIRS
     $ENV{IDF_PATH}/examples/common_components/iperf
     $ENV{IDF_PATH}/examples/openthread/extension_command
     $ENV{IDF_PATH}/examples/common_components/protocol_examples_common
-    $ENV{ESP_OPENTHREAD_PATH}/components/
     ${CMAKE_CURRENT_SOURCE_DIR}/../../components/esp_otbr_server
-    )
-
+)
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(esp_ot_br)
