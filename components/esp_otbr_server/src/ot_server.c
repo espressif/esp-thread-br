@@ -87,29 +87,6 @@ static esp_err_t favicon_get_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
-
-/**
- * @brief get a chuck of file and copy to buf
- * @param fp a file pointer
- * @param buf the contianer for saving the file data
- * @param sz the max size of chunk
- * @return ssize_t: if return 'EOF' ,the file geting complete, else the chunk is full.
- */
-static ssize_t get_file_chunk(FILE *fp, char *buf , uint32_t sz)
-{      
-    ssize_t byte = 0;
-    uint32_t cnt = 0;
-    while(cnt < sz -1 && (byte =fgetc(fp)) != EOF )    
-        buf[cnt++] = byte;
-
-    buf[cnt]= '\0';
-
-    if(byte == EOF  && cnt == 0)
-        return EOF;
-        
-    return cnt;
-}
-
 /**
  * @brief send msg to client accord to the path of file 
  * @param req the request from the client
@@ -127,14 +104,10 @@ static esp_err_t httpd_resp_send_spiffs_file(httpd_req_t *req, char *path)
     }
     char buf[FILE_CHUNK_SIZE];             //the size of chunk
     ssize_t len = 0;
-    // while((len = get_file_chunk(fp,buf,sizeof(buf)) != EOF))
-    // {
-    //     httpd_resp_sendstr_chunk(req, buf);
-    //     memset(buf,0,sizeof(buf));
-    // }
     while(!feof(fp) && !ferror(fp))
     {
-        fread(buf,FILE_CHUNK_SIZE,1,fp);
+        fread(buf,FILE_CHUNK_SIZE-1,1,fp);
+        buf[FILE_CHUNK_SIZE-1] = '\0';
         httpd_resp_sendstr_chunk(req, buf);
         memset(buf,0,sizeof(buf));
     }
@@ -271,7 +244,7 @@ static cJSON *handle_request_message(httpd_req_t *req)
     buf[total_len] = '\0';
     cJSON * root = cJSON_Parse(buf);
     if(verify_ot_server_package(root) == ESP_OK)
-        return cJSON_GetObjectItem(root,"content");
+        return root;
     else
         return NULL;
 }
@@ -319,7 +292,10 @@ static esp_err_t thread_join_network_post_handler(httpd_req_t *req)
         ESP_LOGW(HTTP_SERVER_TAG,"parsing package error.");
         return ESP_FAIL;
     }
-    ESP_LOGI(HTTP_SERVER_TAG,"%s",cJSON_Print(root));
+    char * output = cJSON_Print(root);
+    ESP_LOGI(HTTP_SERVER_TAG,"%s",output);
+    cJSON_Delete(root);
+    cJSON_free(output);
     return ESP_OK;
 }
 /*-----------------------------------------------------
@@ -328,25 +304,30 @@ static esp_err_t thread_join_network_post_handler(httpd_req_t *req)
 static esp_err_t thread_form_network_post_handler(httpd_req_t *req)
 {
     cJSON * root = handle_request_message(req);
-    if(!root)
+    cJSON * content = cJSON_GetObjectItem(root,"content");
+   
+    if(!content)
     {
         ESP_LOGW(HTTP_SERVER_TAG,"parsing package error.");
         return ESP_FAIL;
     }
        
 #if PRINT_LOG == 1
-    ESP_LOGI(HTTP_SERVER_TAG,"receive: %s",cJSON_Print(root));
+    char * output = cJSON_Print(root);
+    ESP_LOGI(HTTP_SERVER_TAG,"%s",output);
+    cJSON_free(output);
 #endif
-    cJSON *resp = form_openthread_network(root);
-    const char *send_msg = cJSON_Print(resp);
+    cJSON *response = form_openthread_network(content);
+    const char *send_msg = cJSON_Print(response);
     httpd_resp_sendstr(req, send_msg);
 
 #if PRINT_LOG == 1
     ESP_LOGI(HTTP_SERVER_TAG,"send: %s",send_msg);
 #endif
-    free((void *)send_msg);
-    cJSON_Delete(resp);
-    cJSON_Delete(root);
+
+    cJSON_free(root);
+    cJSON_free((void *)send_msg);
+    cJSON_Delete(response);
     return ESP_OK;
 }   
 /*-----------------------------------------------------

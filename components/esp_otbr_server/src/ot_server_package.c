@@ -415,9 +415,9 @@ void add_prefix_field(char * prefix)
  * @param root the json type of etwork's parameter
  * @return the json type of responsing to client.
  */
-cJSON *form_openthread_network(cJSON *root)
+cJSON *form_openthread_network(cJSON *content)
 {
-    thread_network_form_param_t param = form_param_json_convert2_struct(root);
+    thread_network_form_param_t param = form_param_json_convert2_struct(content);
     cJSON *ret = NULL;
     if(param.check != FORM_ERROR_NONE)
     {

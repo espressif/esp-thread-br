@@ -124,5 +124,5 @@ typedef struct thread_network_form_param{
     check_form_param_t  check;
 }thread_network_form_param_t;
 
-thread_network_form_param_t form_param_json_convert2_struct(cJSON *root);
+thread_network_form_param_t form_param_json_convert2_struct(cJSON *content);
 void free_network_form_param(thread_network_form_param_t *param);

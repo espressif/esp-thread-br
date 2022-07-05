@@ -414,7 +414,7 @@ void free_available_network(thread_network_information_t *network)
  -----------------------------------------------------------------------*/
 /**
  * @brief convert to json type of network form parameter to struct.
- * @param root the json type of network's paramter, 
+ * @param content the json type of network's paramter, 
  *  such as,
  *  {"form":
  *      {   "network_name":"OpenThread-0x99",
@@ -429,18 +429,18 @@ void free_available_network(thread_network_information_t *network)
  *  }
  * @return stuuct of thread network form parameter
  */
-thread_network_form_param_t form_param_json_convert2_struct(cJSON *root)
+thread_network_form_param_t form_param_json_convert2_struct(cJSON *content)
 {
     thread_network_form_param_t param;
     param.check = FORM_ERROR_NONE;
-    root = cJSON_GetObjectItem(root, "form");
-    if(root == NULL)
+    cJSON *form = cJSON_GetObjectItem(content, "form");
+    if(form == NULL)
     {
         param.check = FORM_ERROR_TYPE;
         goto exit; 
     }
 
-    cJSON *temp = cJSON_GetObjectItem(root, "network_name");
+    cJSON *temp = cJSON_GetObjectItem(form, "network_name");
     if(strlen(temp->valuestring)>sizeof(otNetworkName))
     {
         param.check = FORM_ERROR_NETWORK_NAME;
@@ -449,7 +449,7 @@ thread_network_form_param_t form_param_json_convert2_struct(cJSON *root)
     else
         memcpy(param.network_name.m8,temp->valuestring,sizeof(otNetworkName)<strlen(temp->valuestring)+1?sizeof(otNetworkName):strlen(temp->valuestring)+1);
 
-    temp = cJSON_GetObjectItem(root, "channel");
+    temp = cJSON_GetObjectItem(form, "channel");
     param.channel = 0;
     while(*temp->valuestring != '\0')
         param.channel = param.channel *10 + *(temp->valuestring++)-'0';
@@ -459,35 +459,35 @@ thread_network_form_param_t form_param_json_convert2_struct(cJSON *root)
         goto exit;
     }
 
-    temp = cJSON_GetObjectItem(root, "panid");    
+    temp = cJSON_GetObjectItem(form, "panid");    
     if(sscanf(temp->valuestring,"0x%hx",&param.panid) != 1)
     {
         param.check = FORM_ERROR_NETWORK_PANID;
         goto exit;
     } 
 
-    temp = cJSON_GetObjectItem(root, "extended_panid");
+    temp = cJSON_GetObjectItem(form, "extended_panid");
     if(strlen(temp->valuestring) != 16 || string_to_hex8(temp->valuestring,param.extended_panid.m8) == ESP_FAIL)
     {
         param.check = FORM_ERROR_NETWORK_EXTPANID;
         goto exit;
     }
 
-    temp = cJSON_GetObjectItem(root, "on_mesh_prefix");
+    temp = cJSON_GetObjectItem(form, "on_mesh_prefix");
     param.on_mesh_prefix = (char *)malloc(strlen(temp->valuestring)+4);
     memcpy(param.on_mesh_prefix,temp->valuestring,strlen(temp->valuestring)+1);
 
-    temp = cJSON_GetObjectItem(root, "key");
+    temp = cJSON_GetObjectItem(form, "key");
     if(strlen(temp->valuestring) != 32 || string_to_hex16(temp->valuestring,param.key.m8)== ESP_FAIL)
     {
         param.check = FORM_ERROR_NETWORK_KEY;
         goto exit;
     }
-    temp = cJSON_GetObjectItem(root, "passphrase");
+    temp = cJSON_GetObjectItem(form, "passphrase");
     param.passphrase = (char *)malloc(strlen(temp->valuestring)+1);
     memcpy(param.passphrase,temp->valuestring,strlen(temp->valuestring)+1);
 
-    temp = cJSON_GetObjectItem(root, "default_route");
+    temp = cJSON_GetObjectItem(form, "default_route");
     if(temp == NULL || temp->type == cJSON_NULL)
         param.default_route = false;
     else
