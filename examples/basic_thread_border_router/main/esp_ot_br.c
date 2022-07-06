@@ -35,9 +35,8 @@
 #include "driver/uart.h"
 #include "freertos/FreeRTOS.h"
 
-#include "ot_server.h"
 #include "border_router_launch.h"
-
+#include "ot_server.h"
 
 #define TAG "esp_ot_br"
 
@@ -50,7 +49,6 @@ static esp_err_t init_spiffs(void)
         .base_path = "/spiffs", .partition_label = NULL, .max_files = 10, .format_if_mount_failed = false};
     return esp_vfs_spiffs_register(&conf);
 }
-
 
 void app_main(void)
 {
@@ -84,17 +82,14 @@ void app_main(void)
     esp_openthread_set_backbone_netif(esp_netif_get_handle_from_ifkey("WIFI_STA_DEF"));
 #endif
 
-    //openthread border router
+    // openthread border router
     ESP_ERROR_CHECK(mdns_init());
     ESP_ERROR_CHECK(mdns_hostname_set("esp-ot-br"));
     esp_set_rcp_server_cert((char *)server_cert_pem_start);
     launch_openthread_border_router(&platform_config, &rcp_update_config);
 
-#if CONFIG_OPENTHREAD_BR_START_SERVER     //Enable the option in menuconfig   
-    //server
+#if CONFIG_OPENTHREAD_BR_START_SERVER // Enable the option in menuconfig
+    // server
     esp_otbr_start_server();
-#endif 
+#endif
 }
-
-
-

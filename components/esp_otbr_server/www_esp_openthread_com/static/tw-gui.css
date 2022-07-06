@@ -1435,6 +1435,18 @@ section {
 }
 
 
+.sub-section .part button[type=submit] {
+  background: var(--color-primary);
+  border: 0;
+  padding: 13px 50px;
+  color: var(--color-white);
+  transition: 0.4s;
+  border-radius: 4px;
+}
+
+.sub-section .part button[type=submit]:hover {
+  background: rgba(var(--color-primary-rgb), 0.85);
+}
 /*--------------------------------------------------------------
     # connect
 --------------------------------------------------------------*/
