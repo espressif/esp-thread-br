@@ -106,6 +106,8 @@ typedef enum {
     FORM_ERROR_NETWORK_PANID,
     FORM_ERROR_NETWORK_EXTPANID,
     FORM_ERROR_NETWORK_KEY,
+    FORM_ERROR_NETWORK_PREFIX,
+    FORM_ERROR_PASSPHRASE,
 } check_form_param_t;
 
 typedef struct thread_network_form_param {

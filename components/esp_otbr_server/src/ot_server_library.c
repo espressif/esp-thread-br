@@ -466,7 +466,7 @@ thread_network_form_param_t form_param_json_convert2_struct(cJSON *content)
     }
 
     if ((temp = cJSON_GetObjectItem(form, "on_mesh_prefix"))) {
-        param.on_mesh_prefix = (char *)malloc(strlen(temp->valuestring) + 4);
+        param.on_mesh_prefix = (char *)malloc(strlen(temp->valuestring) + 5);
         memcpy(param.on_mesh_prefix, temp->valuestring, strlen(temp->valuestring) + 1);
     }
 

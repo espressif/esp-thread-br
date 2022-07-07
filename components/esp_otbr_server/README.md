@@ -32,15 +32,18 @@ idf.py menuconfig
 ```
 Two ways are provided to setup the Thread Border Router in this example:
 
-- Auto Start
+- Auto Start:
 Enable `OPENTHREAD_BR_AUTO_START`, configure the `CONFIG_EXAMPLE_WIFI_SSID` and `CONFIG_EXAMPLE_WIFI_PASSWORD` with your access point's ssid and psk.
 The device will connect to Wi-Fi and form a Thread network automatically after bootup.
 
-- Manual mode
+- Manual mode:
 Disable `OPENTHREAD_BR_AUTO_START` and enable `OPENTHREAD_CLI_ESP_EXTENSION`. `wifi` command will be added for connecting the device to the Wi-Fi network.
 
-- setting flash size
+- Set flash size:
 Jump to `Serial flasher config`, choose the `Flash size` which size is greater than 4MB
+
+- Start Server:
+Enable `OPENTHREAD_BR_START_SERVER`, web server function would be started up.
 
 
 ### Build, Flash, and Run
@@ -57,7 +60,9 @@ I (8831) example_connect: Connected to example_connect: sta
 I (8831) example_connect: - IPv4 address: 192.168.203.238
 I (8841) example_connect: - IPv6 address: fe80:0000:0000:0000:3694:54ff:feb8:35c0, type: ESP_IPI (8861) http_Server: task priority size: 5
 I (8861) http_Server: =======================server start========================
+
 I (8871) http_Server: http://192.168.203.238:80/index.html
+
 I (8871) http_Server: ===========================================================
 ```
 
@@ -74,15 +79,53 @@ I(9281) esp_ot_br: Already has network, skip configuring OpenThread network.
 ```
 
 you can click the `url` to open the server web in your browser.
-If you connect to Internet, the gui will be like this,
-![thread_br](../../doc/images/thread-border-router-gui.jpg)
+```
+I (11044) http_Server: -------------------------------------------
+I (11044) http_Server: /index.html
+I (11054) http_Server: -------------------------------------------
+I (11064) spiffs: Reading /spiffs/index.html
+I (11354) http_Server: -------------------------------------------
+I (11354) http_Server: /static/tw-gui.css
+I (11354) http_Server: -------------------------------------------
+I (11364) spiffs: Reading /spiffs/static/tw-gui.css
+I (11604) http_Server: -------------------------------------------
+I (11604) http_Server: /static/tw-restful.js
+I (11604) http_Server: -------------------------------------------
+I (11624) spiffs: Reading /spiffs/static/tw-restful.js
+I (11804) http_Server: -------------------------------------------
+I (11814) http_Server: /favicon.ico
 
-- available thread network.
-you can click the button of `scan` to get the available network and click the button of `join` to join the network.
-![thread_br](../../doc/images/thread-border-router-scan.jpg)
+```
+## Web Server
 
-- thread network status.
-you can click the navigation bar of thread network status, openthread status will be obtain from openthread border router.
+### Main Page
+- Here, you can see a brief introduction for Espressif, AIoT and openthread in this page.
+![thread_br](../../doc/images/thread-border-router-main-page.jpg)
+
+### Discover
+- Here, you can scan some available thread networks which will be show in the table by clicking 'scan' button.
+![thread_br](../../doc/images/thread-border-router-discover.jpg)
+
+### Form
+- You can form a thread network in this section, on the hand, you should fill network's parameters in following table. on the other hand, you should click 'upload message' button to submit message. if these parameters provided by you are correct, the server will execute command and callback.
+![thread_br](../../doc/images/thread-border-router-form.jpg)
+
+### Status
+- You can click the navigation bar of thread network status, openthread status will be obtained from openthread border router.
 ![thread_br](../../doc/images/thread-border-router-status.jpg)
 
-more function wounld be add in future.
+### Setting
+- Setting function would be add in future.
+![thread_br](../../doc/images/thread-border-router-setting.jpg)
+
+### Commission
+- Commission function would be add in future.
+![thread_br](../../doc/images/thread-border-router-commission.jpg)
+
+### Topology
+- Topology function would be add in future.
+![thread_br](../../doc/images/thread-border-router-topology.jpg)
+
+### Contact
+- Contact function would be add in future.
+![thread_br](../../doc/images/thread-border-router-Contact.jpg)

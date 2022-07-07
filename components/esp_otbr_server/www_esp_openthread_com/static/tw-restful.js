@@ -1,6 +1,5 @@
 var OT_SERVER_PACKAGE_VERSION = "v1.0.0";
 
-
 /* -------------------------------------------------------------------- 
                             discover
 -------------------------------------------------------------------- */
@@ -77,45 +76,7 @@ function fill_avai_thread_network_table(data){
     document.getElementById("table_available_networks").innerHTML=rows;
 }
 function get_threadScan_httpServer(){
-    // var data = 
-    // {
-    //     vsersion : "v1.0.0",
-    //     content:
-    //     {
-    //     threadNetworks:[
-    //         {
-    //             id :"1",
-    //             network_name:"openthread-1",
-    //             extended_PANID:"0x8998",
-    //             PANID:"0x1234",
-    //             mac_address:"F58912273A4C0341",
-    //             channel:"17",
-    //             dBm:"-26",
-    //             LQI:"0"
-    //         },
-    //         {
-    //             id :"2",
-    //             network_name:"openthread-2",
-    //             extended_PANID:"0x8998",
-    //             PANID:"0x1234",
-    //             mac_address:"F58912273A4C0341",
-    //             channel:"17",
-    //             dBm:"-26",
-    //             LQI:"0"
-    //         },
-    //         {
-    //             id :"3",
-    //             network_name:"openthread-3",
-    //             extended_PANID:"0x8998",
-    //             PANID:"0x1234",
-    //             mac_address:"F58912273A4C0341",
-    //             channel:"17",
-    //             dBm:"-26",
-    //             LQI:"0"
-    //         },
-    //     ]}
-    // };
-    // fill_avai_thread_network_table(data);  
+
     $.ajax({
         url: '/thread/api/scan',                               
         async:true,                                            
@@ -135,6 +96,26 @@ function get_threadScan_httpServer(){
 /* -------------------------------------------------------------------- 
                             form
 -------------------------------------------------------------------- */
+function handle_form_response_message(arg, form_id){
+    item = document.getElementById(form_id);
+    if(arg.hasOwnProperty("content"))
+    {
+        if(arg.content.hasOwnProperty("fail")){
+            item.style.color = "red";
+            item.innerHTML = arg.content.fail;
+        }
+        else{
+            item.style.color = "green";
+            item.innerHTML = arg.content.success;
+        }
+    }
+    else{
+        item.style.color = "red";
+        item.innerHTML = "Try against.";
+    }
+}
+
+
 /* convert form's input to json type */
 $.fn.serializeJson=function(){  
     var serializeObj={};  
@@ -153,24 +134,7 @@ $.fn.serializeJson=function(){
     });  
     return serializeObj;  
 }
-function handle_form_response_message(arg){
-    item = document.getElementById("form_tip");
-    if(arg.hasOwnProperty("content"))
-    {
-        if(arg.content.hasOwnProperty("fail")){
-            item.style.color = "red";
-            item.innerHTML = arg.content.fail;
-        }
-        else{
-            item.style.color = "green";
-            item.innerHTML = arg.content.success;
-        }
-    }
-    else{
-        item.style.color = "red";
-        item.innerHTML = "Try against.";
-    }
-}
+
 function upload_form_network_param_package(){
 
     item = document.getElementById("form_tip");
@@ -195,7 +159,7 @@ function upload_form_network_param_package(){
         success:function (arg) {
             console.log(arg);
             if(arg != {})
-                handle_form_response_message(arg);
+                handle_form_response_message(arg,"form_tip");
         },
         error:function (arg) {
             console.log(arg)
@@ -276,42 +240,103 @@ function get_threadStatus_httpServer(){
     })
 }
 
-function delete_msg_http_server(){                              
-    $.ajax({
-        url: '/ajax_msg.html',                                  
-        async:true,                                             
-        type:'GET',                                             
-        dataType: "json",                                       
-        data: {'state':"connect"},                              
-        complete:function(arg){
+/* -------------------------------------------------------------------- 
+                            Setting
+-------------------------------------------------------------------- */
+function upload_add_mesh_prefix_package(){    
 
-        },
-        success:function (arg) {
-            alert("response is ok")
-    
-        },
-        error:function () {
-            alert("fail!")
+    item = document.getElementById("setting_tip");
+    item.style.color = "green";
+    item.style.display = 'block';
+
+    var root = 
+    {
+        version : OT_SERVER_PACKAGE_VERSION,
+        content:{
+        add_prefix: $("#setting_form").serializeJson(),
         }
-    })
+    };                     
+
+    // $.ajax({
+    //     url: '/thread/api/add_prefix',                              
+    //     async:true,                                             
+    //     contentType: 'application/json;charset=utf-8',         
+    //     type:'POST',                                             
+    //     dataType: "json",                                      
+    //     data: JSON.stringify(root),                                               
+    //     success:function (arg) {
+    //         console.log(arg);
+    //         if(arg != {})
+    //             handle_form_response_message(arg,"setting_form");
+    //     },
+    //     error:function (arg) {
+    //         console.log(arg)
+    //     }
+    // })
+}
+function upload_delete_mesh_prefix_package(){    
+
+    item = document.getElementById("setting_tip");
+    item.style.color = "green";
+    item.style.display = 'block';
+
+    var root = 
+    {
+        version : OT_SERVER_PACKAGE_VERSION,
+        content:{
+        delete_prefix: $("#setting_form").serializeJson(),
+        }
+    };                     
+
+    // $.ajax({
+    //     url: '/thread/api/delete_prefix',                              
+    //     async:true,                                             
+    //     contentType: 'application/json;charset=utf-8',         
+    //     type:'POST',                                             
+    //     dataType: "json",                                      
+    //     data: JSON.stringify(root),                                               
+    //     success:function (arg) {
+    //         console.log(arg);
+    //         if(arg != {})
+    //             handle_form_response_message(arg,"setting_form");
+    //     },
+    //     error:function (arg) {
+    //         console.log(arg)
+    //     }
+    // })
 }
 
-function put_msg_http_server(){                                 
-    $.ajax({
-        url: '/ajax_msg.html',                                  
-        async:true,                                              
-        type:'GET',                                            
-        dataType: "json",                                      
-        data: {'state':"connect"},
-        complete:function(arg){
+/* -------------------------------------------------------------------- 
+                            commission
+-------------------------------------------------------------------- */
+function upload_joiner_pskd_package(){    
 
-        },
-        success:function (arg) {
-            alert("response is ok")
-    
-        },
-        error:function () {
-            alert("fail!")
+    item = document.getElementById("commission_tip");
+    item.style.color = "green";
+    item.style.display = 'block';
+
+    var root = 
+    {
+        version : OT_SERVER_PACKAGE_VERSION,
+        content:{
+        add_prefix: $("#commission_form").serializeJson(),
         }
-    })
+    };                     
+
+    // $.ajax({
+    //     url: '/thread/api/commission',                              
+    //     async:true,                                             
+    //     contentType: 'application/json;charset=utf-8',         
+    //     type:'POST',                                             
+    //     dataType: "json",                                      
+    //     data: JSON.stringify(root),                                               
+    //     success:function (arg) {
+    //         console.log(arg);
+    //         if(arg != {})
+    //             handle_form_response_message(arg,"commission_form");
+    //     },
+    //     error:function (arg) {
+    //         console.log(arg)
+    //     }
+    // })
 }

@@ -356,17 +356,10 @@ esp_err_t decode_available_thread_networks_package(data_package_t *agr)
  */
 void add_prefix_field(char *prefix)
 {
-    if (prefix == NULL)
+    if (prefix == NULL || strstr(prefix, "/"))
         return;
-    while (*prefix != '\0') {
-        if (*prefix == '/')
-            return;
-        prefix++;
-    }
-    *(prefix++) = '/';
-    *(prefix++) = '6';
-    *(prefix++) = '4';
-    *(prefix) = '\0';
+    strcat(prefix, "/64");
+    printf("prefix:%s \r\n", prefix);
     return;
 }
 
@@ -451,6 +444,97 @@ cJSON *form_openthread_network(cJSON *content)
     ret = encode_response_client_package(RESPONSE_RESULT_SUCCESS, "Succeed in forming network!");
 
     free_network_form_param(&param);
+    return ret;
+}
 
+cJSON *thread_network_add_on_mesh_prefix(cJSON *content)
+{
+    cJSON *add_prefix = cJSON_GetObjectItem(content, "add_prefix");
+    cJSON *ret = NULL;
+    cJSON *temp = NULL;
+
+    char *on_mesh_prefix = NULL;
+    if (!(add_prefix)) {
+        ret = encode_response_client_package(RESPONSE_RESULT_FAIL, "Package type is error.");
+        return ret;
+    }
+
+    if ((temp = cJSON_GetObjectItem(add_prefix, "on_mesh_prefix"))) {
+        on_mesh_prefix = (char *)malloc(strlen(temp->valuestring) + 5);
+        memcpy(on_mesh_prefix, temp->valuestring, strlen(temp->valuestring) + 1);
+    }
+
+    add_prefix_field(on_mesh_prefix); /*the prefix need to point the length of field*/
+    /* core
+    otInstance *ins = esp_openthread_get_instance();
+    ---- */
+    ESP_LOGI(PACKAGE_TAG, "<================= Thread Add Prefix ======================>");
+    ESP_LOGD(PACKAGE_TAG, "on mesh prefix:%s", on_mesh_prefix);
+    ESP_LOGI(PACKAGE_TAG, "Succeed in add prefix!"); /* successfully */
+    ESP_LOGI(PACKAGE_TAG, "<==========================================================>");
+    ret = encode_response_client_package(RESPONSE_RESULT_SUCCESS, "Succeed in add prefix!");
+
+    free(on_mesh_prefix);
+    return ret;
+}
+
+cJSON *thread_network_delete_on_mesh_prefix(cJSON *content)
+{
+    cJSON *delete_prefix = cJSON_GetObjectItem(content, "delete_prefix");
+    cJSON *ret = NULL;
+    cJSON *temp = NULL;
+
+    char *on_mesh_prefix = NULL;
+    if (!(delete_prefix)) {
+        ret = encode_response_client_package(RESPONSE_RESULT_FAIL, "Package type is error.");
+        return ret;
+    }
+
+    if ((temp = cJSON_GetObjectItem(delete_prefix, "on_mesh_prefix"))) {
+        on_mesh_prefix = (char *)malloc(strlen(temp->valuestring) + 1);
+        memcpy(on_mesh_prefix, temp->valuestring, strlen(temp->valuestring) + 1);
+    }
+
+    add_prefix_field(on_mesh_prefix); /*the prefix need to point the length of field*/
+    /* core
+    otInstance *ins = esp_openthread_get_instance();
+    ---- */
+    ESP_LOGI(PACKAGE_TAG, "<================= Thread Delete Prefix ======================>");
+    ESP_LOGD(PACKAGE_TAG, "on mesh prefix:%s", on_mesh_prefix);
+    ESP_LOGI(PACKAGE_TAG, "Succeed in delete prefix!"); /* successfully */
+    ESP_LOGI(PACKAGE_TAG, "<==========================================================>");
+    ret = encode_response_client_package(RESPONSE_RESULT_SUCCESS, "Succeed in delete prefix!");
+
+    free(on_mesh_prefix);
+    return ret;
+}
+
+cJSON *thread_network_joiner_pskc(cJSON *content)
+{
+    cJSON *commission = cJSON_GetObjectItem(content, "commission");
+    cJSON *ret = NULL;
+    cJSON *temp = NULL;
+    char *pskc = NULL;
+
+    if (!(commission)) {
+        ret = encode_response_client_package(RESPONSE_RESULT_FAIL, "Package type is error.");
+        return ret;
+    }
+
+    if ((temp = cJSON_GetObjectItem(commission, "pskc"))) {
+        pskc = (char *)malloc(strlen(temp->valuestring) + 1);
+        memcpy(pskc, temp->valuestring, strlen(temp->valuestring) + 1);
+    }
+
+    /* core
+    otInstance *ins = esp_openthread_get_instance();
+    ---- */
+    ESP_LOGI(PACKAGE_TAG, "<================= Thread Delete Prefix ======================>");
+    ESP_LOGD(PACKAGE_TAG, "on mesh prefix:%s", pskc);
+    ESP_LOGI(PACKAGE_TAG, "Succeed in joiner PSKc!"); /* successfully */
+    ESP_LOGI(PACKAGE_TAG, "<==========================================================>");
+    ret = encode_response_client_package(RESPONSE_RESULT_SUCCESS, "Succeed in joiner PSKc!");
+
+    free(pskc);
     return ret;
 }
