@@ -359,7 +359,6 @@ void add_prefix_field(char *prefix)
     if (prefix == NULL || strstr(prefix, "/"))
         return;
     strcat(prefix, "/64");
-    printf("prefix:%s \r\n", prefix);
     return;
 }
 

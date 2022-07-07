@@ -100,32 +100,32 @@ I (11814) http_Server: /favicon.ico
 
 ### Main Page
 - Here, you can see a brief introduction for Espressif, AIoT and openthread in this page.
-![thread_br](../../doc/images/thread-border-router-main-page.jpg)
+![thread_br](../../docs/images/thread-border-router-main-page.png)
 
 ### Discover
 - Here, you can scan some available thread networks which will be show in the table by clicking 'scan' button.
-![thread_br](../../doc/images/thread-border-router-discover.jpg)
+![thread_br](../../docs/images/thread-border-router-discover.png)
 
 ### Form
 - You can form a thread network in this section, on the hand, you should fill network's parameters in following table. on the other hand, you should click 'upload message' button to submit message. if these parameters provided by you are correct, the server will execute command and callback.
-![thread_br](../../doc/images/thread-border-router-form.jpg)
+![thread_br](../../docs/images/thread-border-router-form.png)
 
 ### Status
 - You can click the navigation bar of thread network status, openthread status will be obtained from openthread border router.
-![thread_br](../../doc/images/thread-border-router-status.jpg)
+![thread_br](../../docs/images/thread-border-router-status.png)
 
 ### Setting
 - Setting function would be add in future.
-![thread_br](../../doc/images/thread-border-router-setting.jpg)
+![thread_br](../../docs/images/thread-border-router-setting.png)
 
 ### Commission
 - Commission function would be add in future.
-![thread_br](../../doc/images/thread-border-router-commission.jpg)
+![thread_br](../../docs/images/thread-border-router-commission.png)
 
 ### Topology
 - Topology function would be add in future.
-![thread_br](../../doc/images/thread-border-router-topology.jpg)
+![thread_br](../../docs/images/thread-border-router-topology.png)
 
 ### Contact
 - Contact function would be add in future.
-![thread_br](../../doc/images/thread-border-router-Contact.jpg)
+![thread_br](../../docs/images/thread-border-router-contact.png)
