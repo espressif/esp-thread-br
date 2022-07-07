@@ -3,7 +3,7 @@
 nvs,        data, nvs,      0x9000,  0x6000,
 phy_init,   data, phy,      0xf000,  0x1000,
 factory,    app,  factory,  0x10000, 2M,
-web_storage,data, spiffs, 0x210000 ,100K,
-ot_storage, data, 0x3a,            , 0x2000,
+web_storage,data, spiffs, 0x210000 ,120K,
+ot_storage, data, 0x3a,            , 0x3000,
 rcp_fw,     data, spiffs,          , 800K,
 

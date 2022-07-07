@@ -1,13 +1,12 @@
 #include "ot_server_library.h"
+#include "esp_check.h"
+#include "esp_err.h"
+#include "esp_log.h"
 #include "malloc.h"
 #include "stdint.h"
 #include "stdio.h"
 #include "stdlib.h"
 #include "string.h"
-
-#include "esp_check.h"
-#include "esp_err.h"
-#include "esp_log.h"
 
 #define LIBRARY_TAG "ot_server_library"
 
@@ -54,7 +53,7 @@ esp_err_t hex_to_string(uint8_t hex[], char str[], size_t size)
  */
 esp_err_t string_to_hex(char str[], uint8_t hex[], size_t size)
 {
-    if (str == NULL)
+    if (strlen(str) != size * 2)
         return ESP_FAIL;
     for (int i = 0, j = 0; j < size; i += 2, j++) {
         hex[j] = 0;
@@ -78,6 +77,7 @@ esp_err_t string_to_hex(char str[], uint8_t hex[], size_t size)
     }
     return ESP_OK;
 }
+
 /*---------------------------------------------------------------------------------
                                thread_status
 ---------------------------------------------------------------------------------*/
@@ -285,41 +285,42 @@ cJSON *network_struct_convert2_json(thread_network_information_t *network)
  * @return thread_avai_network_t struct  for @param root
  * @note the return value is created by malloc , which requires to fee
  */
-
 thread_network_information_t network_json_convert2_struct(cJSON *root)
 {
     thread_network_information_t network;
 
     cJSON *temp = cJSON_GetObjectItem(root, "id");
-    network.id = temp->valueint;
+    if ((temp))
+        network.id = temp->valueint;
 
-    temp = cJSON_GetObjectItem(root, "network_name");
-    memcpy(network.network_name.m8, temp->valuestring, strlen(temp->valuestring));
+    if ((temp = cJSON_GetObjectItem(root, "network_name")))
+        memcpy(network.network_name.m8, temp->valuestring, strlen(temp->valuestring));
 
-    temp = cJSON_GetObjectItem(root, "extended_panid");
-    esp_err_t err = string_to_hex(temp->valuestring, network.extended_panid.m8, sizeof(network.extended_panid.m8));
-    if (err != ESP_OK) {
-        ESP_LOGW(LIBRARY_TAG, "Fail to convert extended_panid!");
-        return network;
-    }
-    temp = cJSON_GetObjectItem(root, "extended_address");
-    err = string_to_hex(temp->valuestring, network.extended_address.m8, sizeof(network.extended_address.m8));
-    if (err != ESP_OK) {
-        ESP_LOGW(LIBRARY_TAG, "Fail to convert extended_address!");
-        return network;
+    if (!(temp = cJSON_GetObjectItem(root, "extended_panid"))) {
+        if (string_to_hex(temp->valuestring, network.extended_panid.m8, OT_EXT_PAN_ID_SIZE)) {
+            ESP_LOGW(LIBRARY_TAG, "Fail to convert extended_panid!");
+            return network;
+        }
     }
 
-    temp = cJSON_GetObjectItem(root, "panid");
-    network.panid = temp->valueint;
+    if (!(temp = cJSON_GetObjectItem(root, "extended_address"))) {
+        if (string_to_hex(temp->valuestring, network.extended_address.m8, OT_EXT_ADDRESS_SIZE)) {
+            ESP_LOGW(LIBRARY_TAG, "Fail to convert extended_address!");
+            return network;
+        }
+    }
 
-    temp = cJSON_GetObjectItem(root, "channel");
-    network.channel = temp->valueint;
+    if ((temp = cJSON_GetObjectItem(root, "panid")))
+        network.panid = temp->valueint;
 
-    temp = cJSON_GetObjectItem(root, "rssi");
-    network.rssi = temp->valueint;
+    if ((temp = cJSON_GetObjectItem(root, "channel")))
+        network.channel = temp->valueint;
 
-    temp = cJSON_GetObjectItem(root, "lqi");
-    network.lqi = temp->valueint;
+    if ((temp = cJSON_GetObjectItem(root, "rssi")))
+        network.rssi = temp->valueint;
+
+    if ((temp = cJSON_GetObjectItem(root, "lqi")))
+        network.lqi = temp->valueint;
 
     return network;
 }
@@ -339,6 +340,7 @@ esp_err_t init_available_thread_networks_list(thread_network_list_t *list)
         return ESP_FAIL;
     return ESP_OK;
 }
+
 /**
  * @brief append  available thread network to networksList
  * @param list is a ptr of network_list_t, which record the avai_networks
@@ -361,7 +363,7 @@ esp_err_t append_available_thread_networks_list(thread_network_list_t *list, thr
         node->next = NULL;
         node->network = (thread_network_information_t *)malloc(sizeof(thread_network_information_t));
         if (node->network != NULL)
-            memcpy(node->network, &network, sizeof(network));
+            memcpy(node->network, &network, sizeof(network)); /* need to free */
         else {
             ESP_LOGW(LIBRARY_TAG, "Fail to create network node!");
             return ESP_FAIL;
@@ -374,6 +376,7 @@ esp_err_t append_available_thread_networks_list(thread_network_list_t *list, thr
 
     return ESP_OK;
 }
+
 /**
  * @brief destroy  available thread network to networksList, free memory
  * @param list is a ptr of network_list_t, which record the avai_networks
@@ -426,13 +429,13 @@ thread_network_form_param_t form_param_json_convert2_struct(cJSON *content)
     thread_network_form_param_t param;
     param.check = FORM_ERROR_NONE;
     cJSON *form = cJSON_GetObjectItem(content, "form");
-    if (form == NULL) {
+    if (!(form)) {
         param.check = FORM_ERROR_TYPE;
         return param;
     }
 
     cJSON *temp = cJSON_GetObjectItem(form, "network_name");
-    if (strlen(temp->valuestring) > sizeof(otNetworkName)) {
+    if (!(temp) || strlen(temp->valuestring) > sizeof(otNetworkName)) {
         param.check = FORM_ERROR_NETWORK_NAME;
         return param;
     } else
@@ -440,40 +443,43 @@ thread_network_form_param_t form_param_json_convert2_struct(cJSON *content)
                sizeof(otNetworkName) < strlen(temp->valuestring) + 1 ? sizeof(otNetworkName)
                                                                      : strlen(temp->valuestring) + 1);
 
-    temp = cJSON_GetObjectItem(form, "channel");
+    if (!(temp = cJSON_GetObjectItem(form, "channel"))) {
+        param.check = FORM_ERROR_NETWORK_CHANNEL;
+        return param;
+    }
     param.channel = 0;
     while (*temp->valuestring != '\0') param.channel = param.channel * 10 + *(temp->valuestring++) - '0';
-    if (param.channel < 11 && param.channel > 32) {
+    if (param.channel < 11 || param.channel > 26) {
         param.check = FORM_ERROR_NETWORK_CHANNEL;
         return param;
     }
 
-    temp = cJSON_GetObjectItem(form, "panid");
-    if (sscanf(temp->valuestring, "0x%hx", &param.panid) != 1) {
+    if (!(temp = cJSON_GetObjectItem(form, "panid")) || sscanf(temp->valuestring, "0x%hx", &param.panid) != 1) {
         param.check = FORM_ERROR_NETWORK_PANID;
         return param;
     }
 
-    temp = cJSON_GetObjectItem(form, "extended_panid");
-    if (strlen(temp->valuestring) != 16 ||
-        string_to_hex(temp->valuestring, param.extended_panid.m8, sizeof(param.extended_panid.m8)) == ESP_FAIL) {
+    if (!(temp = cJSON_GetObjectItem(form, "extended_panid")) || strlen(temp->valuestring) != OT_EXT_PAN_ID_SIZE * 2 ||
+        string_to_hex(temp->valuestring, param.extended_panid.m8, OT_EXT_PAN_ID_SIZE)) {
         param.check = FORM_ERROR_NETWORK_EXTPANID;
         return param;
     }
 
-    temp = cJSON_GetObjectItem(form, "on_mesh_prefix");
-    param.on_mesh_prefix = (char *)malloc(strlen(temp->valuestring) + 4);
-    memcpy(param.on_mesh_prefix, temp->valuestring, strlen(temp->valuestring) + 1);
+    if ((temp = cJSON_GetObjectItem(form, "on_mesh_prefix"))) {
+        param.on_mesh_prefix = (char *)malloc(strlen(temp->valuestring) + 4);
+        memcpy(param.on_mesh_prefix, temp->valuestring, strlen(temp->valuestring) + 1);
+    }
 
-    temp = cJSON_GetObjectItem(form, "key");
-    if (strlen(temp->valuestring) != 32 ||
-        string_to_hex(temp->valuestring, param.key.m8, sizeof(param.key.m8)) == ESP_FAIL) {
+    if (!(temp = cJSON_GetObjectItem(form, "key")) || strlen(temp->valuestring) != OT_NETWORK_KEY_SIZE * 2 ||
+        string_to_hex(temp->valuestring, param.key.m8, OT_NETWORK_KEY_SIZE)) {
         param.check = FORM_ERROR_NETWORK_KEY;
         return param;
     }
-    temp = cJSON_GetObjectItem(form, "passphrase");
-    param.passphrase = (char *)malloc(strlen(temp->valuestring) + 1);
-    memcpy(param.passphrase, temp->valuestring, strlen(temp->valuestring) + 1);
+
+    if ((temp = cJSON_GetObjectItem(form, "passphrase"))) {
+        param.passphrase = (char *)malloc(strlen(temp->valuestring) + 1);
+        memcpy(param.passphrase, temp->valuestring, strlen(temp->valuestring) + 1);
+    }
 
     temp = cJSON_GetObjectItem(form, "default_route");
     if (temp == NULL || temp->type == cJSON_NULL)

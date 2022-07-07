@@ -38,11 +38,11 @@
 esp_err_t verify_ot_server_package(cJSON *root)
 {
     cJSON *temp = cJSON_GetObjectItem(root, "version");
-    if (temp == NULL) {
-        ESP_LOGW(PACKAGE_TAG, "fail to parse package.");
+    if (!(temp)) {
+        ESP_LOGW(PACKAGE_TAG, "Fail to parse package.");
         return ESP_FAIL;
     } else {
-        if (strcmp(temp->valuestring, OT_SERVER_PACKAGE_VERSION_NUMBER)) // incorrect
+        if (strcmp(temp->valuestring, OT_SERVER_PACKAGE_VERSION_NUMBER)) // mismatch
         {
             ESP_LOGW(PACKAGE_TAG, "version number is mismatch.");
             return ESP_FAIL;
@@ -98,6 +98,7 @@ static esp_err_t get_openthread_ipv6(otInstance *ins, thread_ipv6_status_t *ipv6
 
     return ESP_OK;
 }
+
 static esp_err_t get_openthread_network(otInstance *ins, thread_network_status_t *network)
 {
     char output[64] = "";
@@ -112,6 +113,7 @@ static esp_err_t get_openthread_network(otInstance *ins, thread_network_status_t
     memcpy(&network->xpanid, otThreadGetExtendedPanId(ins), sizeof(otExtendedPanId)); /*4. XPANID */
     return ESP_OK;
 }
+
 static esp_err_t get_openthread_information(otInstance *ins, thread_information_status_t *ot_info)
 {
     ot_info->version = otThreadGetVersion();         /* 1. version */
@@ -119,6 +121,7 @@ static esp_err_t get_openthread_information(otInstance *ins, thread_information_
     otThreadGetPskc(ins, &ot_info->PSKc);            /* 3. PSKc */
     return ESP_OK;
 }
+
 static esp_err_t get_openthread_rcp(otInstance *ins, thread_rcp_status_t *rcp)
 {
     char output[64] = "";
@@ -136,6 +139,7 @@ static esp_err_t get_openthread_rcp(otInstance *ins, thread_rcp_status_t *rcp)
     }
     return ESP_OK;
 }
+
 static esp_err_t get_openthread_wpan(otInstance *ins, thread_wpan_status_t *wpan)
 {
     if (strcmp(otThreadDeviceRoleToString(otThreadGetDeviceRole(ins)), "detached"))
@@ -257,7 +261,7 @@ static void build_availableNetworks_list(otActiveScanResult *aResult)
  * @param aResult the callback of function otThreadDiscover
  * @param aContext the callback of function otThreadDiscover, not used.
  */
-static void HandleActiveScanEvent(otActiveScanResult *aResult, void *aContext)
+static void handle_active_scan_event(otActiveScanResult *aResult, void *aContext)
 {
     if ((aResult) == NULL) {
         xSemaphoreGive(semaphore_discover_done);
@@ -278,13 +282,14 @@ otError get_openthread_available_networks(void)
     uint32_t scanChannels = 0;
     esp_openthread_lock_acquire(portMAX_DELAY);
     ESP_GOTO_ON_ERROR(error = otThreadDiscover(esp_openthread_get_instance(), scanChannels, OT_PANID_BROADCAST, false,
-                                               false, &HandleActiveScanEvent, NULL),
+                                               false, &handle_active_scan_event, NULL),
                       exit, PACKAGE_TAG, "Fail to discover network.");
     esp_openthread_lock_release();
     error = OT_ERROR_PENDING;
 exit:
     return error;
 }
+
 /**
  * @brief pack the thread networks list to the json style
  * @param nklist the ptr of network_list_t, which record the available thread network
@@ -364,6 +369,7 @@ void add_prefix_field(char *prefix)
     *(prefix) = '\0';
     return;
 }
+
 /**
  * @brief check the network's parameter, create new network, config network and start it
  * @param root the json type of etwork's parameter
@@ -384,7 +390,7 @@ cJSON *form_openthread_network(cJSON *content)
             ret = encode_response_client_package(RESPONSE_RESULT_FAIL, "Network Name is empty or too long.");
             break;
         case FORM_ERROR_NETWORK_CHANNEL:
-            ESP_LOGW(PACKAGE_TAG, "Channel ranges 11 to 32.");
+            ESP_LOGW(PACKAGE_TAG, "Channel ranges 11 to 26.");
             ret = encode_response_client_package(RESPONSE_RESULT_FAIL, "Channel ranges 11 to 32.");
             break;
         case FORM_ERROR_NETWORK_PANID:

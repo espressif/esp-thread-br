@@ -80,7 +80,6 @@ typedef struct thread_network_informaiton {
     uint8_t channel;
     int8_t rssi;
     uint8_t lqi;
-
 } thread_network_information_t;
 
 typedef struct thread_network_list {

@@ -7,26 +7,12 @@
 #include "esp_event.h"
 #include "esp_http_server.h"
 #include "esp_log.h"
-#include "esp_netif.h"
 #include "esp_spiffs.h"
-#include "esp_system.h"
 #include "esp_vfs.h"
-#include "esp_vfs_fat.h"
-#include "esp_wifi.h"
 #include "http_parser.h"
-#include "nvs_flash.h"
 #include "protocol_examples_common.h"
-#include "sdkconfig.h"
-#include "sdmmc_cmd.h"
 #include <stdio.h>
 #include <string.h>
-#include <sys/param.h>
-#include <sys/stat.h>
-#include <sys/unistd.h>
-#include "driver/sdmmc_host.h"
-#include "driver/sdspi_host.h"
-#include "driver/spi_common.h"
-#include "soc/soc_caps.h"
 
 #define MAX_FILE_SIZE (200 * 1024) // 200 KB
 #define MAX_FILE_SIZE_STR "200KB"
@@ -55,6 +41,9 @@ typedef struct http_server_data {
     char scratch[SCRATCH_BUFSIZE];        /* Scratch buffer for temporary storage during file transfer */
 } http_server_data_t;
 
+/**
+ * @brief some parameter for parsing url
+ */
 #define PROTLOCOL_MAX_SIZE 12
 #define FILENAME_MAX_SIZE 64
 #define FILEPATH_MAX_SIZE (FILENAME_MAX_SIZE + ESP_VFS_PATH_MAX)
@@ -101,6 +90,7 @@ static cJSON *http_request_convert2_json(httpd_req_t *req)
     else
         return NULL;
 }
+
 /*-----------------------------------------------------
  Note：Openthread Discover
 -----------------------------------------------------*/
@@ -145,6 +135,7 @@ static esp_err_t thread_join_network_post_handler(httpd_req_t *req)
     cJSON_free(output);
     return ESP_OK;
 }
+
 /*-----------------------------------------------------
  Note：Openthread Form
 -----------------------------------------------------*/
@@ -158,14 +149,14 @@ static esp_err_t thread_form_network_post_handler(httpd_req_t *req)
     cJSON *root = http_request_convert2_json(req);
     cJSON *content = cJSON_GetObjectItem(root, "content");
 
+    char *output = cJSON_Print(root);
+    ESP_LOGD(HTTP_SERVER_TAG, "received: %s", output);
+    cJSON_free(output);
+
     if (!content) {
         ESP_LOGW(HTTP_SERVER_TAG, "parsing package error.");
         return ESP_FAIL;
     }
-
-    char *output = cJSON_Print(root);
-    ESP_LOGD(HTTP_SERVER_TAG, "received: %s", output);
-    cJSON_free(output);
 
     cJSON *response = form_openthread_network(content);
     const char *send_msg = cJSON_Print(response);
@@ -178,6 +169,7 @@ static esp_err_t thread_form_network_post_handler(httpd_req_t *req)
     cJSON_Delete(response);
     return ESP_OK;
 }
+
 /*-----------------------------------------------------
  Note：Openthread Status
 -----------------------------------------------------*/
@@ -216,6 +208,7 @@ static esp_err_t blank_html_get_handler(httpd_req_t *req)
     httpd_resp_set_hdr(req, "Location", "/");
     return httpd_resp_send(req, NULL, 0); /* Response body can be empty */
 }
+
 /**
  * @brief provide the favicon for GUI
  * @param req the request from client's browser
@@ -270,6 +263,7 @@ static esp_err_t index_html_get_handler(httpd_req_t *req, char *path)
 
     return ret;
 }
+
 static esp_err_t style_css_get_handler(httpd_req_t *req, char *path)
 {
     httpd_resp_set_type(req, "text/css"); // send content-type："text/css" in http-header
@@ -277,6 +271,7 @@ static esp_err_t style_css_get_handler(httpd_req_t *req, char *path)
     httpd_resp_sendstr_chunk(req, NULL);
     return ret;
 }
+
 static esp_err_t script_js_get_handler(httpd_req_t *req, char *path)
 {
     httpd_resp_set_type(req,
@@ -303,14 +298,14 @@ static reqeust_url_t parse_request_url_information(const char *uri, const struct
         .file_path = "",
     };
     ret.port = parse_url->port;
-    if ((parse_url->field_set & (1 << 0)) != 0 && PROTLOCOL_MAX_SIZE > parse_url->field_data[0].len) {
-        memcpy(ret.protocol, uri + parse_url->field_data[0].off, parse_url->field_data[0].len);
-        ret.protocol[parse_url->field_data[0].len] = '\0';
+    if ((parse_url->field_set & (1 << UF_SCHEMA)) != 0 && PROTLOCOL_MAX_SIZE > parse_url->field_data[UF_SCHEMA].len) {
+        memcpy(ret.protocol, uri + parse_url->field_data[UF_SCHEMA].off, parse_url->field_data[UF_SCHEMA].len);
+        ret.protocol[parse_url->field_data[UF_SCHEMA].len] = '\0';
     }
 
-    if ((parse_url->field_set & (1 << 3)) != 0 && FILENAME_MAX_SIZE > parse_url->field_data[3].len) {
-        memcpy(ret.file_name, uri + parse_url->field_data[3].off, parse_url->field_data[3].len);
-        ret.file_name[parse_url->field_data[3].len] = '\0';
+    if ((parse_url->field_set & (1 << UF_PATH)) != 0 && FILENAME_MAX_SIZE > parse_url->field_data[UF_PATH].len) {
+        memcpy(ret.file_name, uri + parse_url->field_data[UF_PATH].off, parse_url->field_data[UF_PATH].len);
+        ret.file_name[parse_url->field_data[UF_PATH].len] = '\0';
         memcpy(ret.file_path, base_path, strlen(base_path));
         strcat(ret.file_path, ret.file_name);
     }

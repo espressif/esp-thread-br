@@ -66,7 +66,6 @@ static esp_loader_error_t connect_to_target(target_chip_t target_chip, uint32_t 
         return err;
     }
     if (esp_loader_get_target() != target_chip) {
-        
         return ESP_LOADER_ERROR_UNSUPPORTED_CHIP;
     }
 
