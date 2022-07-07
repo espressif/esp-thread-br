@@ -467,11 +467,11 @@ cJSON *thread_network_add_on_mesh_prefix(cJSON *content)
     /* core
     otInstance *ins = esp_openthread_get_instance();
     ---- */
-    ESP_LOGI(PACKAGE_TAG, "<================= Thread Add Prefix ======================>");
+    ESP_LOGI(PACKAGE_TAG, "<================= Add Thread Prefix ======================>");
     ESP_LOGD(PACKAGE_TAG, "on mesh prefix:%s", on_mesh_prefix);
-    ESP_LOGI(PACKAGE_TAG, "Succeed in add prefix!"); /* successfully */
+    ESP_LOGI(PACKAGE_TAG, "Succeed in adding prefix!"); /* successfully */
     ESP_LOGI(PACKAGE_TAG, "<==========================================================>");
-    ret = encode_response_client_package(RESPONSE_RESULT_SUCCESS, "Succeed in add prefix!");
+    ret = encode_response_client_package(RESPONSE_RESULT_SUCCESS, "Succeed in adding prefix!");
 
     free(on_mesh_prefix);
     return ret;
@@ -498,11 +498,11 @@ cJSON *thread_network_delete_on_mesh_prefix(cJSON *content)
     /* core
     otInstance *ins = esp_openthread_get_instance();
     ---- */
-    ESP_LOGI(PACKAGE_TAG, "<================= Thread Delete Prefix ======================>");
+    ESP_LOGI(PACKAGE_TAG, "<================= Delete Thread Prefix ======================>");
     ESP_LOGD(PACKAGE_TAG, "on mesh prefix:%s", on_mesh_prefix);
-    ESP_LOGI(PACKAGE_TAG, "Succeed in delete prefix!"); /* successfully */
+    ESP_LOGI(PACKAGE_TAG, "Succeed in deleting prefix!"); /* successfully */
     ESP_LOGI(PACKAGE_TAG, "<==========================================================>");
-    ret = encode_response_client_package(RESPONSE_RESULT_SUCCESS, "Succeed in delete prefix!");
+    ret = encode_response_client_package(RESPONSE_RESULT_SUCCESS, "Succeed in deleting prefix!");
 
     free(on_mesh_prefix);
     return ret;
@@ -528,11 +528,11 @@ cJSON *thread_network_joiner_pskc(cJSON *content)
     /* core
     otInstance *ins = esp_openthread_get_instance();
     ---- */
-    ESP_LOGI(PACKAGE_TAG, "<================= Thread Delete Prefix ======================>");
+    ESP_LOGI(PACKAGE_TAG, "<================= Thread Commission ======================>");
     ESP_LOGD(PACKAGE_TAG, "on mesh prefix:%s", pskc);
-    ESP_LOGI(PACKAGE_TAG, "Succeed in joiner PSKc!"); /* successfully */
+    ESP_LOGI(PACKAGE_TAG, "Succeed in PSKc!"); /* successfully */
     ESP_LOGI(PACKAGE_TAG, "<==========================================================>");
-    ret = encode_response_client_package(RESPONSE_RESULT_SUCCESS, "Succeed in joiner PSKc!");
+    ret = encode_response_client_package(RESPONSE_RESULT_SUCCESS, "Succeed in PSKc!");
 
     free(pskc);
     return ret;
