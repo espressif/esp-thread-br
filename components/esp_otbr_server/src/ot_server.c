@@ -336,11 +336,9 @@ static esp_err_t default_urls_get_handler(httpd_req_t *req)
         return blank_html_get_handler(req);
     else if (strcmp(info.file_name, "/index.html") == 0)
         return index_html_get_handler(req, info.file_path);
-    else if (strcmp(info.file_name, "/static/tw-gui.css") == 0)
+    else if (strcmp(info.file_name, "/static/style.css") == 0)
         return style_css_get_handler(req, info.file_path);
-    else if (strcmp(info.file_name, "/static/tw-websocket.js") == 0)
-        return script_js_get_handler(req, info.file_path);
-    else if (strcmp(info.file_name, "/static/tw-restful.js") == 0)
+    else if (strcmp(info.file_name, "/static/restful.js") == 0)
         return script_js_get_handler(req, info.file_path);
     else if (strcmp(info.file_name, "/favicon.ico") == 0)
         return favicon_get_handler(req);

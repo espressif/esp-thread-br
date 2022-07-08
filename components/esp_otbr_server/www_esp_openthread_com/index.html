@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-US">
 
 <head>
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
   <title>ESP32-OpenThread-AIOT</title>
-  <link href="/static/tw-gui.css" type="text/css" rel="stylesheet">
-  <script src="/static/tw-restful.js" defer="true"></script>
+  <link href="/static/style.css" type="text/css" rel="stylesheet">
+  <script src="/static/restful.js" defer="true"></script>
   <link href="/favicon.ico" rel="icon">
 
   <link href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" rel="stylesheet">
@@ -24,83 +24,60 @@
   <header id="header" class="header fixed-top sticked" data-scrollto-offset="0">
     <div class="container-fluid">
       <div class="row">
-        <div class="col-lg-3">
-          <a href="index.html" class="logo">
+        <div class="col-md-4">
+          <a href="https://www.espressif.com/en" class="logo">
             <h1>ESPRESSIF-<span style="color: #0ea2bd">OpenThread.</span></h1>
           </a>
         </div>
-        <div class="col-lg-7" style="padding-top: 10px;">
+        <div class="col-md-6 menu">
           <nav id="navbar" class="navbar">
             <ul>
-              <li class="nav-link"><a href="https://www.espressif.com/zh-hans"><span>Home</span></a>
+              <li class="nav-link"><a href="index.html#Main-Section"><span>Home</span></a>
               </li>
               <li><a class="nav-link" href="index.html#Scan">Scan</a></li>
               <li><a class="nav-link" href="index.html#Form">Form</a></li>
               <li><a class="nav-link" href="index.html#Status">Status</a></li>
-              <li><a class="nav-link" href="index.html#Settings">Settings</a></li>
-              <li><a class="nav-link" href="index.html#Commission">Commission</a></li>
-              <li><a class="nav-link" href="index.html#Topology">Topology</a></li>
               <li><a class="nav-link" href="index.html#Contact">Contact</a></li>
             </ul>
           </nav>
         </div>
-        <div class="col-lg-1" style="padding-top: 10px;">
-          <button class="btn-getstarted" onclick="" style="position: fixed;">Get Start</button>
-        </div>
+        <div class="col-md-2"></div>
       </div>
     </div>
   </header>
-  <section class="main-section">
-    <div class="container text-center position-relative" data-aos="zoom-out">
-      <br><br><br>
-      <h2>Welcome to <span>Espressif</span></h2>
-      <p><br>Espressif Systems (688018.SH) is a public multinational, fabless semiconductor company established in 2008,
-        with offices in China,
-        the Czech Republic, India, Singapore and Brazil. We have a passionate team of engineers and scientists from all
-        over the world, focused on
-        developing cutting-edge wireless communication, low-power, AIoT solutions. We have created the popular ESP8266,
-        ESP32, ESP32-S, ESP32-C and
-        ESP32-H series of chips, modules and development boards. By leveraging wireless computing, we provide green,
-        versatile and cost-effective chipsets.
-        We are committed to offering solutions that are secure, robust and power-efficient. At the same time, by
-        open-sourcing our technology and solutions,
-        we aim to enable developers to use Espressif's solutions globally and build their own smart-connected devices.
-      </p>
+  <section class="main-section" id="Main-Section">
+    <div class="container text-center position-relative default-margin">
+      <h2>Espressif Thread Border Router <span>WEB-GUI</span></h2>
+      <div class="text-left" style="margin-top: 50px;">
+        <p>
+        &nbsp &nbsp  &nbsp &nbsp Espressif Systems (688018.SH) is a public multinational, fabless semiconductor company established in 2008, 
+        with offices in China, the Czech Republic, India, Singapore and Brazil. 
+        We have a passionate team of engineers and scientists from all over the world, focused on developing cutting-edge wireless communication, low-power, AIoT solutions. 
+        We have created the popular ESP8266, ESP32, ESP32-S, ESP32-C and ESP32-H series of chips, modules and development boards. 
+        By leveraging wireless computing, we provide green, versatile and cost-effective chipsets. 
+        We are committed to offering solutions that are secure, robust and power-efficient. 
+        At the same time, by open-sourcing our technology and solutions, we aim to enable developers to use Espressif's solutions globally and build their own smart-connected devices.
+        </p>
+      </div>
     </div>
   </section>
   <main id="main">
     <section id="notice-section" class="notice-section">
       <div class="container">
-        <div class="row gy-4">
-
-          <div class="col-xl-3 col-md-6 d-flex" data-aos="zoom-out">
-            <div class="service-item position-relative">
-              <h4><a href="" class="stretched-link">What is AIOT?</a></h4>
-              <p>AIOT is the integration of artificial intelligence technology and Internet of things in practical
-                application.</p>
+        <div class="row">
+          <div class="col-md-5">
+            <div class="service-item">
+              <h4 class="text-center"><a href="https://github.com/espressif/esp-idf" >Espressif IoT Development Framework.</a></h4>
+              <p> &nbsp &nbsp  &nbsp &nbsp ESP-IDF is the development framework for Espressif SoCs supported on Windows, Linux and macOS.
+                Espressif provides basic hardware and software resources to help application developers realize their ideas using the ESP32 series hardware. 
+               </p>
             </div>
-          </div><!-- End Service Item -->
-
-          <div class="col-xl-3 col-md-6 d-flex">
-            <div class="service-item position-relative">
-              <h4><a href="" class="stretched-link">What is Thread?</a></h4>
-              <p>OpenThread specification defines an IPv6-based reliable, secure, and low-power wireless communication
-                protocol for home and commercial building applications.</p>
-            </div>
-          </div><!-- End Service Item -->
-
-          <div class="col-xl-3 col-md-6 d-flex">
-            <div class="service-item position-relative">
-              <h4><a href="" class="stretched-link">What is ESP32?</a></h4>
-              <p>ESP32 is a single chip solution integrating 2.4GHz Wi-Fi,Bluetooth,Thread,Zigbee and Matter.</p>
-            </div>
-          </div><!-- End Service Item -->
-
-          <div class="col-xl-3 col-md-6 d-flex">
-            <div class="service-item position-relative">
-              <h4><a href="" class="stretched-link">What is OTBR?</a></h4>
-              <p>The router at the edge or end of the network boundary provides basic security protection for the
-                external network.</p>
+          </div>
+          <div class="col-md-5 col-md-offset-2">
+            <div class="service-item">
+              <h4 class="text-center"><a href="https://github.com/espressif/esp-thread-br">ESP Thread Border Router SDK.</a></h4>
+              <p>  &nbsp &nbsp  &nbsp &nbsp ESP-Thread-BR is the official ESP Thread Border Router SDK. 
+                It supports all fundamental network features to build a Thread Border Router and integrates rich product level features for quick productization.</p>
             </div>
           </div>
         </div>
@@ -108,7 +85,7 @@
     </section>
     <section id="Scan" class="sub-section">
       <div class="container">
-        <div class="section-header">
+        <div class="section-header default-margin">
           <h2><span style="color: #0ea2bd">Discover</span> Thread Network</h2>
           <p>the available thread network would be scan here, one of the networks can be opt-in.</p>
         </div>
@@ -138,20 +115,20 @@
                 <td></td>
                 <td></td>
                 <td></td>
-                <td><button class="btn-submit" onclick="">JOIN</button></td>
+                <td><button class="btn-submit" onclick="click_copy_network_info_to_form(this)">FILL</button></td>
               </tr>
             </tbody>
           </table>
         </div>
         <div class="row">
-          <button class="btn-submit" style="margin-top: 2%; margin-left: 85%; font-size: 15px; font-weight: 750;"
+          <button class="btn-submit" style="margin-top: 1%; margin-left: 1275px;"
             onclick="get_threadScan_httpServer()">SCAN</button>
         </div>
       </div>
     </section>
     <section id="Form" class="sub-section">
       <div class="container">
-        <div class="section-header">
+        <div class="section-header default-margin">
           <h2><span style="color: #0ea2bd">Form</span> Thread Network</h2>
           <p>In this section, you can input some parameters to structure the thread network</p>
         </div>
@@ -172,13 +149,13 @@
               <div class="row">
                 <div class="col-md-6 form-group">
                   <span>
-                    <p style="font-size: 16px; font-weight:700;">Network Name *</p>
+                    <p style="font-size: 16px; font-weight:700;">Network Name <span style="color: red;">*</span></p>
                   </span>
                   <input name="network_name" type="text" class="form-control" value="OpenThread-0x99">
                 </div>
                 <div class="col-md-6 form-group">
                   <span>
-                    <p style="font-size: 16px; font-weight:700;">Network Extended PANID *</p>
+                    <p style="font-size: 16px; font-weight:700;">Network Extended PANID <span style="color: red;">*</span></p>
                   </span>
                   <input name="extended_panid" type="text" class="form-control" value="1111111122222222">
                 </div>
@@ -186,42 +163,48 @@
               <div class="row">
                 <div class="col-md-6 form-group">
                   <span>
-                    <p style="font-size: 16px; font-weight:700;">PANID *</p>
+                    <p style="font-size: 16px; font-weight:700;">PANID <span style="color: red;">*</span></p>
                   </span>
                   <input name="panid" type="text" class="form-control" value="0x1234">
                 </div>
                 <div class="col-md-6 form-group">
                   <span>
-                    <p style="font-size: 16px; font-weight:700;">Passphrase/Commissioner Credential *</p>
-                  </span>
-                  <input name="passphrase" type="text" class="form-control" value="j01Nme">
-                </div>
-              </div>
-              <div class="row">
-                <div class="col-md-6 form-group">
-                  <span>
-                    <p style="font-size: 16px; font-weight:700;">Network Key *</p>
-                  </span>
-                  <input name="key" type="text" class="form-control" value="00112233445566778899aabbccddeeff">
-                </div>
-                <div class="col-md-6 form-group">
-                  <span>
-                    <p style="font-size: 16px; font-weight:700;">Network Channel *</p>
+                    <p style="font-size: 16px; font-weight:700;">Network Channel <span style="color: red;">*</span></p>
                   </span>
                   <input name="channel" type="number" class="form-control" value="15">
                 </div>
               </div>
-              <div class="row">
-                <div class="col-md-12 form-group">
-                  <p style="font-size: 16px; font-weight:700;">On-mesh Prefix *</p>
-                  <input name="on_mesh_prefix" type="text" class="form-control" value="fd11:22::">
+              
+              <div id="form-more-param" style="display:none">
+                <div class="row">
+                  <div class="col-md-6 form-group">
+                    <span>
+                      <p style="font-size: 16px; font-weight:700;">Network Key</p>
+                    </span>
+                    <input name="key" type="text" class="form-control" value="00112233445566778899aabbccddeeff">
+                  </div>
+                  <div class="col-md-6 form-group">
+                    <span>
+                      <p style="font-size: 16px; font-weight:700;">Passphrase/Commissioner Credential</p>
+                    </span>
+                    <input name="passphrase" type="text" class="form-control" value="j01Nme">
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="col-md-12 form-group">
+                    <p style="font-size: 16px; font-weight:700;">On-mesh Prefix</p>
+                    <input name="on_mesh_prefix" type="text" class="form-control" value="fd11:22::">
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="col-md-3 form-checkbox">
+                    <input type="checkbox" checked="check" name="default_route" />
+                    <span style="font-size: 16px;">Default Route</span>
+                  </div>
                 </div>
               </div>
-              <div class="row">
-                <div class="col-md-3 form-checkbox">
-                  <input type="checkbox" checked="check" name="default_route" />
-                  <span style="font-size: 16px;">Default Route</span>
-                </div>
+              <div class="row" style="float: right;">
+                <a id="form-more-tip" style="font-size:16px" onclick="click_for_more_form_param()">for more &#x21B5;</a>
               </div>
               <button type="button" class="btn btn-primary" onclick="upload_form_network_param_package()">Form</button>
             </form>
@@ -231,8 +214,7 @@
     </section>
     <section id="Status" class="sub-section">
       <div class="container">
-
-        <div class="section-header">
+        <div class="section-header default-margin">
           <h2>Thread Network <span style="color: #0ea2bd" onclick="get_threadStatus_httpServer()">Status</span> </h2>
           <p>The ESP-OpenThread status can be check here, include ipv6, network, openthread, rcp and WPAN and so on.</p>
         </div>
@@ -427,167 +409,26 @@
         </div>
       </div>
     </section>
-    <section id="Settings" class="sub-section">
-      <div class="container">
-        <div class="section-header">
-          <h2>Settings</h2>
-          <p>some openthread sets or options can be done, here</p>
-        </div>
-        <div class="part">
-          <div class="submit-form">
-            <div class="row">
-              <div class="col-md-4">
-                <h4>Inputing Mesh Prefix Value in Form.</h4>
-              </div>
-              <div class="col-md-4 col-md-offset-4">
-                <h4 id="setting_tip"
-                  style="color: green; font-weight: 200; font-family: 'Times New Roman', Times, serif; display: none;">
-                  upload...</h4>
-              </div>
-            </div>
-            <p>note: the table which marks * must be filled.</p>
-            <form action="" enctype='application/json' method="post" id="setting_form">
-              <div class="row">
-                <div class="col-md-12 form-group">
-                  <p style="font-size: 16px; font-weight:700;">On-mesh Prefix *</p>
-                  <input name="on_mesh_prefix" type="text" class="form-control" value="fd11:22::">
-                </div>
-              </div>
-              <div class="row">
-                <div class="col-md-3 form-checkbox">
-                  <input type="checkbox" checked="check" name="default_route" />
-                  <span style="font-size: 16px;">Default Route</span>
-                </div>
-              </div>
-              <button type="button" class="btn btn-primary" onclick="upload_add_mesh_prefix_package()">ADD</button>
-              <button type="button" class="btn btn-primary" onclick="upload_delete_mesh_prefix_package()">DELETE</button>
-            </form>
-          </div><!-- End blog comments -->
-        </div>
-      </div>
-    </section>
-    <section id="Commission" class="sub-section">
-      <div class="container">
-        <div class="section-header">
-          <h2>Commission</h2>
-          <p>Thread commission would start a resolution accord to the joiner's PSKc which provided by you.</p>
-        </div>
-        <div class="part">
-          <div class="submit-form">
-            <div class="row">
-              <div class="col-md-4">
-                <h4>Inputing Joiner PSKd in Form.</h4>
-              </div>
-              <div class="col-md-4 col-md-offset-4">
-                <h4 id="commission_tip"
-                  style="color: green; font-weight: 200; font-family: 'Times New Roman', Times, serif; display: none;">
-                  upload...</h4>
-              </div>
-            </div>
-            <p>note: the table which marks * must be filled.</p>
-            <form action="" enctype='application/json' method="post" id="commission_form">
-              <div class="row">
-                <div class="col-md-12 form-group">
-                  <p style="font-size: 16px; font-weight:700;">Joiner PSKd *</p>
-                  <input name="joiner_pskd" type="text" class="form-control" value="Joiner PSKd ">
-                </div>
-              </div>
-              <button type="button" class="btn btn-primary" style="border:none; border-bottom:2px solid #eee" onclick="upload_joiner_pskd_package()">START COMMISSION</button>
-            </form>
-          </div><!-- End blog comments -->
-        </div>
-      </div>
-    </section>
-    <section id="Topology" class="sub-section">
-      <div class="container">
-        <div class="section-header">
-          <h2>Thread Network <span style="color: #0ea2bd">Topology</span></h2>
-          <p>The network structure of thread will be more intuitive and detailed, here.</p>
-        </div>
-        <div class="part">
-          <hr/>
-          <div class="row">
-            <div class="col-md-3 col-md-offset-1">
-              <h4 style="font-weight:800">Network Name:</h4><h4 style="color: gray;">unknown</h4>
-            </div>
-            <div class="col-md-3">
-              <h4 style="font-weight:800">Leader:</h4><h4 style="color: gray;">unknown</h4>
-            </div>
-            <div class="col-md-3">
-              <h4 style="font-weight:800">Router:</h4><h4 style="color: gray;">unknown</h4>
-            </div>
-            <div class="col-md-2">
-              <button type="submit">Reload</button>
-            </div>
-          </div>
-          <hr/>
-          <canvas id="tolology_canvas" width="1350px" height="500px" style="border:3px solid #eee;">
-            HTML5 canvas label is not supported by your browser.
-          </canvas>
-        </div>
-      </div>
-    </section>
     <section id="Contact" class="contact">
       <div class="container">
-        <div class="section-header">
+        <div class="section-header default-margin">
           <h2>Contact <span style="color: #0ea2bd">Us</span></h2>
           <p>If you meet some questions or have a few advises for us, there is a way to contact us.</p>
         </div>
         <div class="row">
-          <div class="col-lg-4">
+          <div class="col-md-11">
             <div class="info">
-              <h3>Get in touch</h3>
-              <p>Our Address, Email and Phone number as follow, you can contact us in time.</p>
-              <div class="info-item d-flex">
-                <i class="bi bi-geo-alt flex-shrink-0"></i>
+              <h3>Get in Touch</h3>
+              <p>There are some contact information maybe help to you, include Sales Questions, Technical Inquiries, Get-Samples and Comments & Suggestions.</p>
+              <div class="info-item">
                 <div>
-                  <h4>Location:</h4>
-                  <p>Pu Dong Bibo Street, China Shanghai</p>
+                  <h4>Technical Inquiries:</h4>
+                  <a href="https://www.espressif.com/en/contact-us/technical-inquiries">
+                    Do you have any technical questions about our products?</a>
                 </div>
-              </div><!-- End Info Item -->
-
-              <div class="info-item d-flex">
-                <i class="bi bi-envelope flex-shrink-0"></i>
-                <div>
-                  <h4>Email:</h4>
-                  <p>info@espressif.com</p>
-                </div>
-              </div><!-- End Info Item -->
-
-              <div class="info-item d-flex">
-                <i class="bi bi-phone flex-shrink-0"></i>
-                <div>
-                  <h4>Phone:</h4>
-                  <p>+86 xxx xxxx xxxx</p>
-                </div>
-              </div><!-- End Info Item -->
+              </div>
             </div>
           </div>
-          <div class="col-lg-7">
-            <form action="forms" method="post" role="form" class="php-email-form">
-              <div class="row">
-                <div class="col-md-6 form-group">
-                  <input type="text" name="name" class="form-control" id="name" placeholder="Your Name" required>
-                </div>
-                <div class="col-md-6 form-group mt-3 mt-md-0">
-                  <input type="email" class="form-control" name="email" id="email" placeholder="Your Email" required>
-                </div>
-              </div>
-              <div class="form-group mt-3">
-                <input type="text" class="form-control" name="subject" id="subject" placeholder="Subject" required>
-              </div>
-              <div class="form-group mt-3">
-                <textarea class="form-control" name="message" placeholder="Message" required></textarea>
-              </div>
-              <div class="my-3">
-                <div class="loading">Loading</div>
-                <div class="error-message"></div>
-                <div class="sent-message">Your message has been sent. Thank you!</div>
-              </div>
-              <div class="text-center"><button type="submit">Send Message</button></div>
-            </form>
-          </div>
-          <div class="clo-lg-1"></div>
         </div>
       </div>
     </section>
@@ -603,31 +444,27 @@
               <p>
                 Bibo Road, Pudong New Area, Shanghai <br>
                 NY 201203, China<br><br>
-                <strong>Phone:</strong> +xxx.xxx.xxx.xxxx<br>
-                <strong>Email:</strong> xxx@espressif.com<br>
+                <strong>SHARE::CONNECT::INNOVATE</strong><br>
               </p>
             </div>
           </div>
 
           <div class="col-lg-2 col-md-6 footer-links">
-            <h4>Useful Links</h4>
+            <h4>Products</h4>
             <ul>
-              <li><i></i> <a href="#">Home</a></li>
-              <li><i></i> <a href="#">OPenthread.io</a></li>
-              <li><i></i> <a href="#">Company</a></li>
-              <li><i></i> <a href="#">About us</a></li>
-              <li><i></i> <a href="#">More</a></li>
+              <li><i></i> <a href="https://www.espressif.com/en/products/socs">SoCs</a></li>
+              <li><i></i> <a href="https://www.espressif.com/en/products/modules">Modules</a></li>
+              <li><i></i> <a href="https://www.espressif.com/en/products/devKits">DeKits</a></li>
             </ul>
           </div>
 
           <div class="col-lg-3 col-md-6 footer-links">
-            <h4>Internet of Thing</h4>
+            <h4>Documents</h4>
             <ul>
-              <li> <a href="#">Matter</a></li>
-              <li> <a href="#">Thread</a></li>
-              <li> <a href="#">Zigbee</a></li>
-              <li> <a href="#">WiFi</a></li>
-              <li> <a href="#">Bluetooth</a></li>
+              <li> <a href="https://www.espressif.com/en/support/documents/technical-documents">Technical Documents</a></li>
+              <li> <a href="https://www.espressif.com/en/support/documents/certificates">Certificates</a></li>
+              <li> <a href="https://www.espressif.com/en/support/documents/pcns">PCNs</a></li>
+              <li> <a href="https://www.espressif.com/en/support/documents/advisories">Advisories</a></li>
             </ul>
           </div>
 
@@ -635,7 +472,7 @@
             <h4>Some Advice</h4>
             <p>Join us to create an interconnection of all things world</p>
             <form action="" method="post">
-              <input type="email" name="email"><input type="submit" value="Subscribe">
+              <a href="https://www.espressif.com/en/subscribe"><input type="email" name="email"><input type="button" value="Subscribe"></a>
             </form>
           </div>
         </div>
@@ -645,10 +482,10 @@
       <div class="container flex-lg-row justify-content-center justify-content-lg-between align-items-center">
         <div class="align-items-center align-items-lg-start">
           <div class="copyright">
-            &copy; Copyright <strong><span>Espressif</span></strong>. All Rights Reserved
+            &copy; Copyright <strong><span>@2022 ESPRESSIF SYSTEMS (SHANGHAI) CO., LTD.</span></strong>. All Rights Reserved
           </div>
           <div class="credits">
-            Designed by Espressif_15.4Group
+            Designed by ESPRESSIF's 15.4 Group
           </div>
         </div>
       </div>

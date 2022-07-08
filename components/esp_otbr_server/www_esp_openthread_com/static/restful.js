@@ -1,5 +1,49 @@
 var OT_SERVER_PACKAGE_VERSION = "v1.0.0";
+/* -------------------------------------------------------------------- 
+                            action
+-------------------------------------------------------------------- */
+function click_for_more_form_param()
+{
+    elem = document.getElementById("form-more-param");
+    if(elem.style.display == 'block')
+    {
+        elem.style.display = 'none';
+        document.getElementById('form-more-tip').innerHTML = "for more &#x21B5;";
+    }
+    else
+    {
+        elem.style.display = 'block';
+        document.getElementById('form-more-tip').innerHTML = "for less &#x21B5;";
+    }
+}
 
+function click_copy_network_info_to_form(arg)
+{
+    var row = $(arg).parent().parent().find("td");
+    if(row.eq(0) == "")
+        return;
+    var data = 
+    {   
+        id :row.eq(0).text(),
+        network_name:row.eq(1).text(),
+        extended_panid:row.eq(2).text(),
+        panid:row.eq(3).text(),
+        mac_address:row.eq(4).text(),
+        channel:row.eq(5).text(),
+        dBm:row.eq(6).text(),
+        LQI:row.eq(7).text(),
+    };
+
+    document.getElementsByName("network_name")[0].value = data.network_name;
+    document.getElementsByName("extended_panid")[0].value = data.extended_panid;
+    document.getElementsByName("panid")[0].value = data.panid;
+    document.getElementsByName("channel")[0].value = data.channel;
+
+    item = document.getElementById("form_tip");
+    item.style.color = "blue";
+    item.style.display = "block";
+    item.innerHTML = "Form update."
+}
 /* -------------------------------------------------------------------- 
                             discover
 -------------------------------------------------------------------- */
@@ -19,40 +63,6 @@ $("document").ready(function () {
     });
   });
 
-function btn_join_available_network(arg)
-{
-    var row = $(arg).parent().parent().find("td");;
-    var data = 
-    {
-        version : OT_SERVER_PACKAGE_VERSION,
-        content:{
-        threadNetworks: [{
-            id :row.eq(0).text(),
-            network_name:row.eq(1).text(),
-            extended_PANID:row.eq(2).text(),
-            PANID:row.eq(3).text(),
-            mac_address:row.eq(4).text(),
-            channel:row.eq(5).text(),
-            dBm:row.eq(6).text(),
-            LQI:row.eq(7).text(),
-            }],
-        }
-    };
-    $.ajax({
-        url: '/thread/api/scan/join',                           //url
-        async:true,                                             //asynchronous receive
-        contentType: 'application/json;charset=utf-8',          //set the request head's type to sjson
-        type:'POST',                                            //"get" type
-        dataType: "json",                                       //the return type of server's response
-        data: JSON.stringify(data),                             //transport json type
-        success:function (arg) {
-            console.log(arg);  
-        },
-        error:function (arg) {
-            console.log(arg)
-        }
-    })
-}
 
 function fill_avai_thread_network_table(data){
     
@@ -67,7 +77,7 @@ function fill_avai_thread_network_table(data){
             rows+='<td>'+keys[k]+'</td>'
         }
         rows+='<td>'
-        rows+="<button class=\"btn-submit\" onclick=\"btn_join_available_network(this)\">JOIN<\/button>"
+        rows+="<button class=\"btn-submit\" onclick=\"click_copy_network_info_to_form(this)\">FILL<\/button>"
         rows+='</td>'
         rows+='</tr>'
         row_id++;

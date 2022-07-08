@@ -22,3 +22,5 @@ cJSON *encode_available_thread_networks_package(void);
 esp_err_t decode_available_thread_networks_package(data_package_t *arg);
 
 cJSON *form_openthread_network(cJSON *content);
+cJSON *thread_network_add_on_mesh_prefix(cJSON *content);
+cJSON *thread_network_delete_on_mesh_prefix(cJSON *content);

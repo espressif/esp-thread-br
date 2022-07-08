@@ -113,100 +113,76 @@
 .font-default {
   font-family: var(--font-default) !important;
 }
-
 .font-primary {
   font-family: var(--font-primary) !important;
 }
-
 .font-secondary {
   font-family: var(--font-secondary) !important;
 }
-
 /* Text Colors */
 .color-default {
   color: var(--color-default) !important;
 }
-
 .color-links {
   color: var(--color-links) !important;
 }
-
 .color-links:hover {
   color: var(--color-links-hover) !important;
 }
-
 .color-primary {
   color: var(--color-primary) !important;
 }
-
 .color-primary-light {
   color: var(--color-primary-light) !important;
 }
-
 .color-primary-dark {
   color: var(--color-primary-dark) !important;
 }
-
 .color-secondary {
   color: var(--color-secondary) !important;
 }
-
 .color-secondary-light {
   color: var(--color-secondary-light) !important;
 }
-
 .color-secondary-dark {
   color: var(--color-secondary-dark) !important;
 }
-
 .color-blue {
   color: var(--color-blue) !important;
 }
-
 .color-indigo {
   color: var(--color-indigo) !important;
 }
-
 .color-purple {
   color: var(--color-purple) !important;
 }
-
 .color-pink {
   color: var(--color-pink) !important;
 }
-
 .color-red {
   color: var(--color-red) !important;
 }
-
 .color-orange {
   color: var(--color-orange) !important;
 }
-
 .color-yellow {
   color: var(--color-yellow) !important;
 }
-
 .color-green {
   color: var(--color-green) !important;
 }
-
 .color-teal {
   color: var(--color-teal) !important;
 }
-
 .color-cyan {
   color: var(--color-cyan) !important;
 }
-
 .color-white {
   color: var(--color-white) !important;
 }
-
 .color-gray {
   color: var(--color-gray) !important;
 }
-
 .color-black {
   color: var(--color-black) !important;
 }
@@ -317,7 +293,7 @@ h6 {
 
 /*--------------------------------------------------------------
     # utilities
-    --------------------------------------------------------------*/
+--------------------------------------------------------------*/
 .mt-4 {
   margin-top: 1.6rem !important;
 }
@@ -345,9 +321,12 @@ h6 {
   font-style: italic;
 }
 
+.default-margin {
+  margin-top: 100px;
+}
 /*--------------------------------------------------------------
     # Sections & Section Header
-    --------------------------------------------------------------*/
+--------------------------------------------------------------*/
 section {
   padding: 60px 0;
   overflow: hidden;
@@ -378,7 +357,7 @@ section {
 
 /*--------------------------------------------------------------
     # Scroll top button
-    --------------------------------------------------------------*/
+-------------------------------------------------------------*/
 .scroll-top {
   position: fixed;
   visibility: hidden;
@@ -411,7 +390,7 @@ section {
 
 /*--------------------------------------------------------------
     # Disable aos animation delay on mobile devices
-    --------------------------------------------------------------*/
+-------------------------------------------------------------*/
 @media screen and (max-width: 768px) {
   [data-aos-delay] {
     transition-delay: 0 !important;
@@ -420,7 +399,7 @@ section {
 
 /*--------------------------------------------------------------
     # Header
-    --------------------------------------------------------------*/
+--------------------------------------------------------------*/
 .header {
   padding: 15px 0;
   transition: all 0.5s;
@@ -438,7 +417,7 @@ section {
 .header.sticked {
   background: var(--color-white);
   box-shadow: 0px 2px 20px rgba(var(--color-secondary-rgb), 0.1);
-  height: 80px;
+  height: 100px;
 }
 
 .header .logo img {
@@ -452,6 +431,12 @@ section {
   color: var(--color-secondary);
   font-family: var(--font-secondary);
   position: fixed;
+}
+
+.header .menu
+{
+  padding-top: 30px; 
+  padding-left: 120px;
 }
 
 .header .logo h1 span {
@@ -486,7 +471,7 @@ section {
 
 /*--------------------------------------------------------------
     # Desktop Navigation 
-    --------------------------------------------------------------*/
+--------------------------------------------------------------*/
 @media (min-width: 1280px) {
   .navbar {
     padding: 0;
@@ -515,9 +500,9 @@ section {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 20px;
+    padding: 14px 25px;
     font-family: var(--font-secondary);
-    font-size: 16px;
+    font-size: 20px;
     font-weight: 400;
     color: rgba(var(--color-secondary-dark-rgb), 0.7);
     white-space: nowrap;
@@ -670,7 +655,7 @@ section {
 
 /*--------------------------------------------------------------
     # Mobile Navigation
-    --------------------------------------------------------------*/
+--------------------------------------------------------------*/
 @media (max-width: 1279px) {
   .navbar {
     position: fixed;
@@ -773,7 +758,7 @@ section {
 
 /*--------------------------------------------------------------
     # Animated Hero Section
-    --------------------------------------------------------------*/
+--------------------------------------------------------------*/
 .main-section {
   width: 100%;
   min-height: 50vh;
@@ -799,6 +784,9 @@ section {
   margin: 0 0 30px 0;
   font-size: 20px;
   font-weight: 400;
+  hyphens:auto;
+  word-break:break-all;
+  text-align:justify;
 }
 
 .main-section .animated {
@@ -903,22 +891,13 @@ section {
 
 /*--------------------------------------------------------------
     # notice-section Section
-    --------------------------------------------------------------*/
+--------------------------------------------------------------*/
 .notice-section .service-item {
-  padding: 10px;
+  padding: 15px;
   transition: all ease-in-out 0.4s;
   background: var(--color-white);
   height: 100%;
-}
-
-.notice-section .service-item .icon {
-  margin-bottom: 10px;
-}
-
-.notice-section .service-item .icon i {
-  color: var(--color-primary);
-  font-size: 36px;
-  transition: 0.3s;
+  box-shadow: 0px 0 60px 0 rgba(var(--color-secondary-rgb), 0.2);
 }
 
 .notice-section .service-item h4 {
@@ -934,8 +913,13 @@ section {
 
 .notice-section .service-item p {
   line-height: 24px;
-  font-size: 14px;
+  font-size: 16px;
+  font-family: 'Times New Roman', Times, serif;
+  color:#485664;
   margin-bottom: 0;
+  hyphens:auto;
+  word-break:break-all;
+  text-align:justify;
 }
 
 .notice-section .service-item:hover {
@@ -949,7 +933,7 @@ section {
 
 /*--------------------------------------------------------------
     # sub-section Section
-    --------------------------------------------------------------*/
+--------------------------------------------------------------*/
 .sub-section .sub-section-img {
   position: relative;
   margin: 60px 0 0 60px;
@@ -1034,7 +1018,7 @@ section {
 
 /*--------------------------------------------------------------
     # Features Section
-    --------------------------------------------------------------*/
+--------------------------------------------------------------*/
 .features .nav-tabs {
   border: 0;
 }
@@ -1127,9 +1111,224 @@ section {
   }
 }
 
+/*--------------------------------------------------------------
+    # custom define
+--------------------------------------------------------------*/
+.pure-table {
+  border-collapse: collapse;
+  border-spacing: 0;
+  empty-cells: show;
+  border: 2px solid #cbcbcb;
+}
+
+.pure-table caption {
+  color: #000;
+  font: italic 85%/1 arial, sans-serif;
+  font-size: 25px;
+  padding: 1em 0;
+  text-align: left;
+}
+
+.pure-table td,
+.pure-table th {
+  border-left: 1px solid #cbcbcb;
+  border-width: 0 0 0 1px;
+  font-size: inherit;
+  margin: 0;
+  overflow: visible;
+  padding: .5em 1em;
+
+}
+
+.pure-table thead {
+  background-color: #f3efef;
+  color: #000;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.pure-table td {
+  background-color: transparent;
+  font-size: 15px;
+}
+
+.pure-table th {
+  background-color: transparent;
+  width: 200px;
+  font-size: 16px;
+}
+
+.pure-table-horizontal td,
+.pure-table-horizontal th {
+  border-width: 0 0 1px 0;
+  border-bottom: 1px solid #cbcbcb;
+}
+
+.pure-table-horizontal tbody>tr:last-child>td {
+  border-bottom-width: 0;
+}
+
+.btn-submit,
+.btn-submit:focus {
+  font-size: 15px;
+  font-weight: 750;
+  width: 75px;
+  height: 35px;
+  color: var(--color-white);
+  background: var(--color-primary);
+  padding: 8px 15px;
+  border-radius: 4px;
+  transition: 0.3s;
+
+}
+
+.btn-submit:hover,
+.btn-submit:focus:hover {
+  color: var(--color-white);
+  background: rgba(var(--color-primary-rgb), 0.85);
+}
+
+/*--------------------------------------------------------------
+    # form style
+--------------------------------------------------------------*/
+.sub-section .part {
+  margin-top: 30px;
+  width: 1350px;
+}
+
+.sub-section .part .submit-form {
+  margin-top: 30px;
+  padding: 30px;
+  box-shadow: 0 4px 16px rgba(var(--color-black-rgb), 0.1);
+}
+
+.sub-section .part .submit-form h4 {
+  font-weight: bold;
+  font-size: 22px;
+}
+
+.sub-section .part .submit-form p {
+  font-size: 14px;
+}
+
+.sub-section .part .submit-form input {
+  border-radius: 4px;
+  padding: 10px 10px;
+  font-size: 14px;
+}
+
+.sub-section .part .submit-form input:focus {
+  box-shadow: none;
+  border-color: rgba(var(--color-primary-rgb), 0.8);
+}
+
+.sub-section .part .submit-form textarea {
+  border-radius: 4px;
+  padding: 10px 10px;
+  font-size: 14px;
+}
+
+.sub-section .part .submit-form textarea:focus {
+  box-shadow: none;
+  border-color: rgba(var(--color-primary-rgb), 0.8);
+}
+
+.sub-section .part .submit-form .form-group {
+  margin-bottom: 15px;
+}
+
+.sub-section .part .submit-form .form-checkbox {
+  margin-bottom: 15px;
+}
+
+.sub-section .part .submit-form .btn-primary {
+  font-size: 16px;
+  border-radius: 4px;
+  padding: 10px 20px;
+  border: 0;
+  background-color: var(--color-secondary);
+}
+
+.sub-section .part .submit-form .btn-primary:hover {
+  background-color: rgba(var(--color-secondary-rgb), 0.8);
+}
+
+
+.sub-section .part button[type=submit] {
+  background: var(--color-primary);
+  border: 0;
+  padding: 13px 50px;
+  color: var(--color-white);
+  transition: 0.4s;
+  border-radius: 4px;
+}
+
+.sub-section .part button[type=submit]:hover {
+  background: rgba(var(--color-primary-rgb), 0.85);
+}
+/*--------------------------------------------------------------
+    # connect
+--------------------------------------------------------------*/
+.contact .info {
+  padding: 40px;
+  box-shadow: 0px 2px 15px rgba(var(--color-black-rgb), 0.1);
+  overflow: hidden;
+}
+
+.contact .info h3 {
+  font-weight: 600;
+  font-size: 28px;
+}
+
+.contact .info p {
+  color: var(--color-secondary-light);
+  margin-bottom: 30px;
+  font-size: 17px;
+}
+
+.contact .info-item {
+  padding-top: 20px;
+  margin-top: 5px;
+  border-top: 1px solid rgba(var(--color-secondary-rgb), 0.15);
+}
+
+.contact .info-item h4 {
+  padding: 0;
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 5px;
+  color: var(--color-secondary);
+}
+
+.contact .info-item a {
+  padding: 0;
+  margin-bottom: 0;
+  font-size: 16px;
+  color:#0ea2bd;
+}
+
+@-webkit-keyframes animate-loading {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes animate-loading {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}
 /*-------------------------------------------------------------
     # Footer
-    --------------------------------------------------------------*/
+--------------------------------------------------------------*/
 .footer {
   color: var(--color-white);
   font-size: 14px;
@@ -1241,7 +1440,7 @@ section {
   outline: none;
 }
 
-.footer .footer-content .footer-newsletter form input[type=submit] {
+.footer .footer-content .footer-newsletter form input[type=button] {
   position: absolute;
   top: 0;
   right: -2px;
@@ -1256,7 +1455,7 @@ section {
   border-radius: 0 4px 4px 0;
 }
 
-.footer .footer-content .footer-newsletter form input[type=submit]:hover {
+.footer .footer-content .footer-newsletter form input[type=button]:hover {
   background: rgba(var(--color-primary-rgb), 0.85);
 }
 
@@ -1293,315 +1492,6 @@ section {
 .footer .footer-legal .social-links a:hover {
   background: var(--color-primary);
   text-decoration: none;
-}
-
-/*--------------------------------------------------------------
-    # custom define
-    --------------------------------------------------------------*/
-.pure-table {
-  border-collapse: collapse;
-  border-spacing: 0;
-  empty-cells: show;
-  border: 2px solid #cbcbcb;
-}
-
-.pure-table caption {
-  color: #000;
-  font: italic 85%/1 arial, sans-serif;
-  font-size: 25px;
-  padding: 1em 0;
-  text-align: left;
-}
-
-.pure-table td,
-.pure-table th {
-  border-left: 1px solid #cbcbcb;
-  border-width: 0 0 0 1px;
-  font-size: inherit;
-  margin: 0;
-  overflow: visible;
-  padding: .5em 1em;
-
-}
-
-.pure-table thead {
-  background-color: #f3efef;
-  color: #000;
-  text-align: left;
-  vertical-align: bottom;
-}
-
-.pure-table td {
-  background-color: transparent;
-  font-size: 15px;
-}
-
-.pure-table th {
-  background-color: transparent;
-  width: 200px;
-  font-size: 16px;
-}
-
-.pure-table-horizontal td,
-.pure-table-horizontal th {
-  border-width: 0 0 1px 0;
-  border-bottom: 1px solid #cbcbcb;
-}
-
-.pure-table-horizontal tbody>tr:last-child>td {
-  border-bottom-width: 0;
-}
-
-.btn-submit,
-.btn-submit:focus {
-  width: 75px;
-  height: 35px;
-  color: var(--color-white);
-  background: var(--color-primary);
-  padding: 8px 15px;
-  border-radius: 4px;
-  transition: 0.3s;
-
-}
-
-.btn-submit:hover,
-.btn-submit:focus:hover {
-  color: var(--color-white);
-  background: rgba(var(--color-primary-rgb), 0.85);
-}
-
-/*--------------------------------------------------------------
-    # form style
---------------------------------------------------------------*/
-.sub-section .part {
-  margin-top: 30px;
-  width: 1350px;
-}
-
-.sub-section .part .submit-form {
-  margin-top: 30px;
-  padding: 30px;
-  box-shadow: 0 4px 16px rgba(var(--color-black-rgb), 0.1);
-}
-
-.sub-section .part .submit-form h4 {
-  font-weight: bold;
-  font-size: 22px;
-}
-
-.sub-section .part .submit-form p {
-  font-size: 14px;
-}
-
-.sub-section .part .submit-form input {
-  border-radius: 4px;
-  padding: 10px 10px;
-  font-size: 14px;
-}
-
-.sub-section .part .submit-form input:focus {
-  box-shadow: none;
-  border-color: rgba(var(--color-primary-rgb), 0.8);
-}
-
-.sub-section .part .submit-form textarea {
-  border-radius: 4px;
-  padding: 10px 10px;
-  font-size: 14px;
-}
-
-.sub-section .part .submit-form textarea:focus {
-  box-shadow: none;
-  border-color: rgba(var(--color-primary-rgb), 0.8);
-}
-
-.sub-section .part .submit-form .form-group {
-  margin-bottom: 15px;
-}
-
-.sub-section .part .submit-form .form-checkbox {
-  margin-bottom: 15px;
-}
-
-.sub-section .part .submit-form .btn-primary {
-  border-radius: 4px;
-  padding: 10px 20px;
-  border: 0;
-  background-color: var(--color-secondary);
-}
-
-.sub-section .part .submit-form .btn-primary:hover {
-  background-color: rgba(var(--color-secondary-rgb), 0.8);
-}
-
-
-.sub-section .part button[type=submit] {
-  background: var(--color-primary);
-  border: 0;
-  padding: 13px 50px;
-  color: var(--color-white);
-  transition: 0.4s;
-  border-radius: 4px;
-}
-
-.sub-section .part button[type=submit]:hover {
-  background: rgba(var(--color-primary-rgb), 0.85);
-}
-/*--------------------------------------------------------------
-    # connect
---------------------------------------------------------------*/
-.contact .info {
-  padding: 40px;
-  box-shadow: 0px 2px 15px rgba(var(--color-black-rgb), 0.1);
-  overflow: hidden;
-}
-
-.contact .info h3 {
-  font-weight: 600;
-  font-size: 24px;
-}
-
-.contact .info p {
-  color: var(--color-secondary-light);
-  margin-bottom: 30px;
-  font-size: 15px;
-}
-
-.contact .info-item+.info-item {
-  padding-top: 20px;
-  margin-top: 20px;
-  border-top: 1px solid rgba(var(--color-secondary-rgb), 0.15);
-}
-
-.contact .info-item i {
-  font-size: 24px;
-  color: var(--color-primary);
-  transition: all 0.3s ease-in-out;
-  margin-right: 20px;
-}
-
-.contact .info-item h4 {
-  padding: 0;
-  font-size: 18px;
-  font-weight: 600;
-  margin-bottom: 5px;
-  color: var(--color-secondary);
-}
-
-.contact .info-item p {
-  padding: 0;
-  margin-bottom: 0;
-  font-size: 14px;
-  color: var(--color-secondary-light);
-}
-
-.contact .php-email-form {
-  width: 100%;
-  background: var(--color-white);
-}
-
-.contact .php-email-form .form-group {
-  padding-bottom: 8px;
-}
-
-.contact .php-email-form .error-message {
-  display: none;
-  color: var(--color-white);
-  background: var(--color-red);
-  text-align: left;
-  padding: 15px;
-  font-weight: 600;
-}
-
-.contact .php-email-form .error-message br+br {
-  margin-top: 25px;
-}
-
-.contact .php-email-form .sent-message {
-  display: none;
-  color: var(--color-white);
-  background: var(--color-green);
-  text-align: center;
-  padding: 15px;
-  font-weight: 600;
-}
-
-.contact .php-email-form .loading {
-  display: none;
-  background: var(--color-white);
-  text-align: center;
-  padding: 15px;
-}
-
-.contact .php-email-form .loading:before {
-  content: "";
-  display: inline-block;
-  border-radius: 50%;
-  width: 24px;
-  height: 24px;
-  margin: 0 10px -6px 0;
-  border: 3px solid var(--color-green);
-  border-top-color: var(--color-white);
-  -webkit-animation: animate-loading 1s linear infinite;
-  animation: animate-loading 1s linear infinite;
-}
-
-.contact .php-email-form input[type=text],
-.contact .php-email-form input[type=email],
-.contact .php-email-form textarea {
-  border-radius: 0px;
-  box-shadow: none;
-  font-size: 14px;
-}
-
-.contact .php-email-form input[type=text]:focus,
-.contact .php-email-form input[type=email]:focus,
-.contact .php-email-form textarea:focus {
-  border-color: var(--color-secondary-light);
-}
-
-.contact .php-email-form input[type=text],
-.contact .php-email-form input[type=email] {
-  height: 48px;
-  padding: 10px 15px;
-}
-
-.contact .php-email-form textarea {
-  padding: 10px 12px;
-  height: 290px;
-}
-
-.contact .php-email-form button[type=submit] {
-  background: var(--color-primary);
-  border: 0;
-  padding: 13px 50px;
-  color: var(--color-white);
-  transition: 0.4s;
-  border-radius: 0;
-}
-
-.contact .php-email-form button[type=submit]:hover {
-  background: rgba(var(--color-primary-rgb), 0.85);
-}
-
-@-webkit-keyframes animate-loading {
-  0% {
-    transform: rotate(0deg);
-  }
-
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes animate-loading {
-  0% {
-    transform: rotate(0deg);
-  }
-
-  100% {
-    transform: rotate(360deg);
-  }
 }
 
 /* </style> */

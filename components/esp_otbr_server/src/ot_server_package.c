@@ -383,7 +383,7 @@ cJSON *form_openthread_network(cJSON *content)
             break;
         case FORM_ERROR_NETWORK_CHANNEL:
             ESP_LOGW(PACKAGE_TAG, "Channel ranges 11 to 26.");
-            ret = encode_response_client_package(RESPONSE_RESULT_FAIL, "Channel ranges 11 to 32.");
+            ret = encode_response_client_package(RESPONSE_RESULT_FAIL, "Channel ranges 11 to 26.");
             break;
         case FORM_ERROR_NETWORK_PANID:
             ESP_LOGW(PACKAGE_TAG, "PANID requried \"0x\" prefix.");
@@ -505,35 +505,5 @@ cJSON *thread_network_delete_on_mesh_prefix(cJSON *content)
     ret = encode_response_client_package(RESPONSE_RESULT_SUCCESS, "Succeed in deleting prefix!");
 
     free(on_mesh_prefix);
-    return ret;
-}
-
-cJSON *thread_network_joiner_pskc(cJSON *content)
-{
-    cJSON *commission = cJSON_GetObjectItem(content, "commission");
-    cJSON *ret = NULL;
-    cJSON *temp = NULL;
-    char *pskc = NULL;
-
-    if (!(commission)) {
-        ret = encode_response_client_package(RESPONSE_RESULT_FAIL, "Package type is error.");
-        return ret;
-    }
-
-    if ((temp = cJSON_GetObjectItem(commission, "pskc"))) {
-        pskc = (char *)malloc(strlen(temp->valuestring) + 1);
-        memcpy(pskc, temp->valuestring, strlen(temp->valuestring) + 1);
-    }
-
-    /* core
-    otInstance *ins = esp_openthread_get_instance();
-    ---- */
-    ESP_LOGI(PACKAGE_TAG, "<================= Thread Commission ======================>");
-    ESP_LOGD(PACKAGE_TAG, "on mesh prefix:%s", pskc);
-    ESP_LOGI(PACKAGE_TAG, "Succeed in PSKc!"); /* successfully */
-    ESP_LOGI(PACKAGE_TAG, "<==========================================================>");
-    ret = encode_response_client_package(RESPONSE_RESULT_SUCCESS, "Succeed in PSKc!");
-
-    free(pskc);
     return ret;
 }
