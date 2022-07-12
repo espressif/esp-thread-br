@@ -22,6 +22,7 @@
 #include "openthread/dataset_ftd.h"
 #include "openthread/ip6.h"
 #include "openthread/netdata.h"
+#include "openthread/netdiag.h"
 #include "openthread/thread_ftd.h"
 
 #define PACKAGE_TAG "ot_server_package"
@@ -280,6 +281,8 @@ otError get_openthread_available_networks(void)
     esp_err_t ret = ESP_OK;
     otError error = OT_ERROR_NONE;
     uint32_t scanChannels = 0;
+    if(ret)
+        return error;
     esp_openthread_lock_acquire(portMAX_DELAY);
     ESP_GOTO_ON_ERROR(error = otThreadDiscover(esp_openthread_get_instance(), scanChannels, OT_PANID_BROADCAST, false,
                                                false, &handle_active_scan_event, NULL),
@@ -507,3 +510,186 @@ cJSON *thread_network_delete_on_mesh_prefix(cJSON *content)
     free(on_mesh_prefix);
     return ret;
 }
+
+/*----------------------------------------------------------------------
+                       thread network Topology
+----------------------------------------------------------------------*/
+thread_diagnosticTlv_set_t  *g_diagnosticTlv_set = NULL;
+SemaphoreHandle_t semaphore_diagnosticTlv_start = NULL;
+#define TOPOLOGY_UPDATE_TIMESAMPLE 2000         /* ms */
+static void update_diagnosticTlv_set(char * key, thread_diagnosticTlv_list_t *diag_list)
+{
+    thread_diagnosticTlv_list_t *head = diag_list->next;    /* ship the first invaild node. */
+    update_thread_diagnosticTlv_set(g_diagnosticTlv_set,key,head);
+}
+
+static void diagnosticTlv_responese_callback(otError aError, const otMessage *aMessage, const otMessageInfo *aMessageInfo)
+{
+    thread_diagnosticTlv_list_t *diag_list  = (thread_diagnosticTlv_list_t *)malloc(sizeof(thread_diagnosticTlv_list_t));
+    init_thread_diagnosticTlv_list(diag_list);
+    otNetworkDiagTlv        diagTlv;
+    otNetworkDiagIterator   iterator = OT_NETWORK_DIAGNOSTIC_ITERATOR_INIT;
+    otError                 error;
+    char                    rloc[7];
+    char                    keyRloc[7] = "0xffee";
+        
+    while((error = otThreadGetNextDiagnosticTlv(aMessage,&iterator,&diagTlv)) == OT_ERROR_NONE)
+    {
+        if(diagTlv.mType == OT_NETWORK_DIAGNOSTIC_TLV_SHORT_ADDRESS)  
+        {
+            sprintf(rloc,"0x%04x",diagTlv.mData.mAddr16);
+            strcpy(keyRloc,rloc);
+        }
+        append_thread_diagnosticTlv_list(diag_list,diagTlv);
+    }
+    update_diagnosticTlv_set(keyRloc,diag_list);
+    if(error != OT_ERROR_NONE)
+        return;
+        
+}
+
+void diagnosticTlv_callback_handler(otError              aError,
+                                    otMessage *          aMessage,
+                                    const otMessageInfo *aMessageInfo,
+                                    void *               aContext)
+{
+    if(aError == OT_ERROR_NONE)
+        diagnosticTlv_responese_callback(aError, aMessage, aMessageInfo);
+}
+
+/* Default TlvTypes for Diagnostic infromation */
+static const uint8_t kAllTlvTypes[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 16, 17, 19};
+// MulticastAddr
+static const char *kMulticastAddrAllRouters = "ff03::2";
+static esp_err_t thread_network_build_topology()
+{
+    otError error = OT_ERROR_NONE;
+    otInstance *ins = esp_openthread_get_instance();
+    otIp6Address rloc16address = *otThreadGetRloc(ins);
+    otIp6Address multicastAddress;
+
+    esp_openthread_lock_acquire(portMAX_DELAY);
+    ESP_RETURN_ON_ERROR(error = otThreadSendDiagnosticGet(  ins,
+                                                            &rloc16address, 
+                                                            kAllTlvTypes,
+                                                            sizeof(kAllTlvTypes),
+                                                            &diagnosticTlv_callback_handler,
+                                                            NULL), 
+                        PACKAGE_TAG,
+                        "Fail to send diagnostic rloc16address.");
+    ESP_RETURN_ON_ERROR(error = otIp6AddressFromString(kMulticastAddrAllRouters,&multicastAddress),
+                        PACKAGE_TAG,"Fail to convert ipv6 to string.");
+    
+    ESP_RETURN_ON_ERROR(error = otThreadSendDiagnosticGet(  ins,
+                                                            &multicastAddress, 
+                                                            kAllTlvTypes,
+                                                            sizeof(kAllTlvTypes),
+                                                            &diagnosticTlv_callback_handler,
+                                                            NULL), 
+                        PACKAGE_TAG,
+                        "Fail to send diagnostic multicastAddress.");
+    esp_openthread_lock_release();
+    return ESP_OK;
+}
+
+static void ot_task_thread_networks_topology(void *arg)
+{
+    vTaskDelay(TOPOLOGY_UPDATE_TIMESAMPLE / portTICK_PERIOD_MS);
+    while(true)
+    {
+        if(thread_network_build_topology()){
+            ESP_LOGW(PACKAGE_TAG,"Fail to build thread_network topology.");
+        }   
+        else
+            ESP_LOGI(PACKAGE_TAG,"update thread networks topology set.");
+        vTaskDelay(TOPOLOGY_UPDATE_TIMESAMPLE / portTICK_PERIOD_MS);
+        
+    }
+    destroy_thread_diagnosticTlv_set(g_diagnosticTlv_set);
+    vTaskDelete(NULL);
+
+}
+
+thread_node_informaiton_t get_openthread_node_information(otInstance *ins)
+{
+    thread_node_informaiton_t node;
+    if(otThreadGetLeaderData(ins, &node.leader_data))
+        ESP_LOGW(PACKAGE_TAG,"Fail to get node's leader data.");
+
+    node.role        = otThreadGetDeviceRole(ins);
+    node.rloc16      = otThreadGetRloc16(ins);
+    memcpy(&node.extended_address,otLinkGetExtendedAddress(ins),OT_EXT_ADDRESS_SIZE);
+    memcpy(&node.network_name, otThreadGetNetworkName(ins),OT_NETWORK_NAME_MAX_SIZE);
+    memcpy(&node.extended_panid,otThreadGetExtendedPanId(ins),OT_EXT_PAN_ID_SIZE);
+    memcpy(node.rloc_address.mFields.m8,otThreadGetRloc(ins),OT_IP6_ADDRESS_SIZE);
+
+    uint8_t maxRouterId = otThreadGetMaxRouterId(ins);
+    otRouterInfo router_info;
+    node.router_number = 0;
+    for (uint8_t i = 0; i <= maxRouterId; ++i)
+    {
+        if (otThreadGetRouterInfo(ins, i, &router_info) != OT_ERROR_NONE)
+            continue;
+        ++node.router_number;
+    }
+    return node;
+}
+
+cJSON *encode_thread_node_information_package()
+{   
+    data_package_t tw = {
+        .version = OT_SERVER_PACKAGE_VERSION_NUMBER, 
+        .content = NULL
+    };
+    cJSON *root = cJSON_CreateObject();
+    cJSON_AddItemToObject(root, "version", cJSON_CreateString(tw.version));
+    thread_node_informaiton_t node = get_openthread_node_information(esp_openthread_get_instance());
+    cJSON * ret = thread_node_struct_convert2_json(&node);
+    cJSON *content = cJSON_CreateObject();
+    cJSON_AddItemToObject(content, "node", ret);
+    cJSON_AddItemToObject(root, "content", content);
+    return root;
+}
+
+cJSON *encode_thread_networks_topology_package()
+{
+    data_package_t tw = {
+        .version = OT_SERVER_PACKAGE_VERSION_NUMBER, 
+        .content = NULL
+    };
+    cJSON *root = cJSON_CreateObject();
+    cJSON_AddItemToObject(root, "version", cJSON_CreateString(tw.version));
+
+    if(semaphore_diagnosticTlv_start == NULL)           /* start topology task. only once */
+    {
+        g_diagnosticTlv_set = (thread_diagnosticTlv_set_t *)malloc(sizeof(thread_diagnosticTlv_set_t));
+        init_thread_diagnosticTlv_set(g_diagnosticTlv_set,"0x0000");
+        semaphore_diagnosticTlv_start = xSemaphoreCreateBinary();
+        if(thread_network_build_topology())
+            ESP_LOGW(PACKAGE_TAG,"Fail to build thread_network topology.");
+        xSemaphoreTake(semaphore_diagnosticTlv_start, TOPOLOGY_UPDATE_TIMESAMPLE / portTICK_PERIOD_MS);                   /* wait for diagnostic to end. */
+        xTaskCreate(ot_task_thread_networks_topology, "ot_br_server_topology", 4096, NULL, 7, NULL);  /* this task priority is higher than task 'ot_br_server' */
+        
+        ESP_LOGI(PACKAGE_TAG, "<==================== Thread Topology =======================>");
+        ESP_LOGI(PACKAGE_TAG, "thread diagnostic Tlv task start.");
+        ESP_LOGI(PACKAGE_TAG, "<============================================================>");
+    }
+
+    cJSON * topology = dailnosticTlv_set_convert2_json(g_diagnosticTlv_set);
+    cJSON * content = cJSON_CreateObject();
+    cJSON_AddItemToObject(content, "topology", topology);
+   
+    thread_node_informaiton_t ret = get_openthread_node_information(esp_openthread_get_instance());
+    cJSON * node = thread_node_struct_convert2_json(&ret);
+    cJSON_AddItemToObject(content, "node", node);
+    cJSON_AddItemToObject(root, "content", content);
+    ESP_LOGI(PACKAGE_TAG, "<==================== Thread Topology =======================>");
+    ESP_LOGI(PACKAGE_TAG, "encode thread networks topology and node information package completed.");
+    ESP_LOGI(PACKAGE_TAG, "<============================================================>");
+    return root;
+}
+
+
+
+
+

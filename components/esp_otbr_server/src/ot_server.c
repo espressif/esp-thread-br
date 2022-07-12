@@ -137,6 +137,33 @@ static esp_err_t thread_join_network_post_handler(httpd_req_t *req)
 }
 
 /*-----------------------------------------------------
+ Note：Openthread Topology
+-----------------------------------------------------*/
+/**
+ * @brief topology respents the relation among every thread node.
+ * @param req the request for http_client
+ * @return ESP_OK: ESP_OK: on success, ESP_FAIL: on failure
+ */
+static esp_err_t thread_topology_network_get_handler(httpd_req_t *req)
+{
+    httpd_resp_set_type(req, "application/json");
+    cJSON * root = encode_thread_networks_topology_package();
+    if(root != NULL)
+    {
+        char * send_msg= cJSON_Print(root); 
+        printf("output: %s\r\n",send_msg);
+        httpd_resp_sendstr(req, send_msg);
+        cJSON_Delete(root);
+    }
+    else
+    {
+        ESP_LOGW(HTTP_SERVER_TAG,"Fail to encode thread_network_topology.");
+        return ESP_FAIL;
+    }
+    return ESP_OK;
+}
+
+/*-----------------------------------------------------
  Note：Openthread Form
 -----------------------------------------------------*/
 /**
@@ -417,11 +444,16 @@ static esp_err_t start_http_server(const char *host_ip)
                                                  .method = HTTP_POST,
                                                  .handler = thread_form_network_post_handler,
                                                  .user_ctx = server_data};
+    httpd_uri_t thread_topology_uris_post = {.uri = "/thread/api/topology",
+                                                .method = HTTP_GET,
+                                                .handler = thread_topology_network_get_handler,
+                                                .user_ctx = server_data};
     // httpd_register_uri_handler(g_server.handle, &webSocket);            //care for the order
     httpd_register_uri_handler(g_server.handle, &thread_status_uris_get);
     httpd_register_uri_handler(g_server.handle, &thread_scan_network_uris_get);
     httpd_register_uri_handler(g_server.handle, &thread_join_network_uris_post);
     httpd_register_uri_handler(g_server.handle, &thread_form_network_uris_post);
+    httpd_register_uri_handler(g_server.handle, &thread_topology_uris_post);
     httpd_register_uri_handler(g_server.handle, &default_uris_get);
     // tip: login address
     ESP_LOGI(HTTP_SERVER_TAG, "%s\r\n", "<=======================server start========================>");

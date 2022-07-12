@@ -113,76 +113,100 @@
 .font-default {
   font-family: var(--font-default) !important;
 }
+
 .font-primary {
   font-family: var(--font-primary) !important;
 }
+
 .font-secondary {
   font-family: var(--font-secondary) !important;
 }
+
 /* Text Colors */
 .color-default {
   color: var(--color-default) !important;
 }
+
 .color-links {
   color: var(--color-links) !important;
 }
+
 .color-links:hover {
   color: var(--color-links-hover) !important;
 }
+
 .color-primary {
   color: var(--color-primary) !important;
 }
+
 .color-primary-light {
   color: var(--color-primary-light) !important;
 }
+
 .color-primary-dark {
   color: var(--color-primary-dark) !important;
 }
+
 .color-secondary {
   color: var(--color-secondary) !important;
 }
+
 .color-secondary-light {
   color: var(--color-secondary-light) !important;
 }
+
 .color-secondary-dark {
   color: var(--color-secondary-dark) !important;
 }
+
 .color-blue {
   color: var(--color-blue) !important;
 }
+
 .color-indigo {
   color: var(--color-indigo) !important;
 }
+
 .color-purple {
   color: var(--color-purple) !important;
 }
+
 .color-pink {
   color: var(--color-pink) !important;
 }
+
 .color-red {
   color: var(--color-red) !important;
 }
+
 .color-orange {
   color: var(--color-orange) !important;
 }
+
 .color-yellow {
   color: var(--color-yellow) !important;
 }
+
 .color-green {
   color: var(--color-green) !important;
 }
+
 .color-teal {
   color: var(--color-teal) !important;
 }
+
 .color-cyan {
   color: var(--color-cyan) !important;
 }
+
 .color-white {
   color: var(--color-white) !important;
 }
+
 .color-gray {
   color: var(--color-gray) !important;
 }
+
 .color-black {
   color: var(--color-black) !important;
 }
@@ -246,10 +270,6 @@
 
 .bg-green {
   background-color: var(--color-green) !important;
-}
-
-.bg-teal {
-  background-color: var(--color-teal) !important;
 }
 
 .bg-cyan {
@@ -324,6 +344,7 @@ h6 {
 .default-margin {
   margin-top: 100px;
 }
+
 /*--------------------------------------------------------------
     # Sections & Section Header
 --------------------------------------------------------------*/
@@ -433,9 +454,8 @@ section {
   position: fixed;
 }
 
-.header .menu
-{
-  padding-top: 30px; 
+.header .menu {
+  padding-top: 30px;
   padding-left: 120px;
 }
 
@@ -784,9 +804,9 @@ section {
   margin: 0 0 30px 0;
   font-size: 20px;
   font-weight: 400;
-  hyphens:auto;
-  word-break:break-all;
-  text-align:justify;
+  hyphens: auto;
+  word-break: break-all;
+  text-align: justify;
 }
 
 .main-section .animated {
@@ -915,11 +935,11 @@ section {
   line-height: 24px;
   font-size: 16px;
   font-family: 'Times New Roman', Times, serif;
-  color:#485664;
+  color: #485664;
   margin-bottom: 0;
-  hyphens:auto;
-  word-break:break-all;
-  text-align:justify;
+  hyphens: auto;
+  word-break: break-all;
+  text-align: justify;
 }
 
 .notice-section .service-item:hover {
@@ -1255,6 +1275,7 @@ section {
 
 
 .sub-section .part button[type=submit] {
+  font-size: 15px;
   background: var(--color-primary);
   border: 0;
   padding: 13px 50px;
@@ -1266,8 +1287,9 @@ section {
 .sub-section .part button[type=submit]:hover {
   background: rgba(var(--color-primary-rgb), 0.85);
 }
+
 /*--------------------------------------------------------------
-    # connect
+    # contact
 --------------------------------------------------------------*/
 .contact .info {
   padding: 40px;
@@ -1304,7 +1326,7 @@ section {
   padding: 0;
   margin-bottom: 0;
   font-size: 16px;
-  color:#0ea2bd;
+  color: #0ea2bd;
 }
 
 @-webkit-keyframes animate-loading {
@@ -1326,6 +1348,7 @@ section {
     transform: rotate(360deg);
   }
 }
+
 /*-------------------------------------------------------------
     # Footer
 --------------------------------------------------------------*/

@@ -350,3 +350,585 @@ function upload_joiner_pskd_package(){
     //     }
     // })
 }
+
+/* -------------------------------------------------------------------- 
+                            Topology
+-------------------------------------------------------------------- */
+var input= {
+    "version":      "v1.0.0",
+    "content":      {
+            "topology":     [{
+                            "ExtAddress":   "9ed758ac88d6f646",
+                            "Rloc16":       56320,
+                            "Mode": {
+                                    "RxOnWhenIdle": 1,
+                                    "DeviceType":   1,
+                                    "NetworkData":  1
+                            },
+                            "Connectivity": {
+                                    "ParentPriority":       0,
+                                    "LinkQuality3": 0,
+                                    "LinkQuality2": 0,
+                                    "LinkQuality1": 0,
+                                    "LeaderCost":   0,
+                                    "IdSequence":   87,
+                                    "ActiveRouters":        1,
+                                    "SedBufferSize":        1280,
+                                    "SedDatagramCount":     1
+                            },
+                            "Route":        {
+                                    "IdSequence":   87,
+                                    "RouteData":    [{
+                                                    "RouteId":      55,
+                                                    "LinkQualityOut":       0,
+                                                    "LinkQualityIn":        0,
+                                                    "RouteCost":    1
+                                            }]
+                            },
+                            "LeaderData":   {
+                                    "PartitionId":  1117633300,
+                                    "Weighting":    64,
+                                    "DataVersion":  58,
+                                    "StableDataVersion":    154,
+                                    "LeaderRouterId":       55
+                            },
+                            "NetworkData":  "08040b0250200b0e8001010d09dc001304b000000e100b1981015d0d14dc00fd0c61000b29d6215606ae29005db098d11f",
+                            "IP6AddressList":       ["fd0c:6100:b29:d621:0:ff:fe00:fc11", "fd0c:6100:b29:d621:0:ff:fe00:fc10", "fd0c:6100:b29:d621:0:ff:fe00:fc38", "fd0c:6100:b29:d621:0:ff:fe00:fc00", "fd0c:6100:b29:d621:0:ff:fe00:dc00", "fd0c:6100:b29:d621:5606:ae29:5d:b098", "fe80:0:0:0:9cd7:58ac:88d6:f646"],
+                            "MACCounters":  {
+                                    "IfInUnknownProtos":    0,
+                                    "IfInErrors":   0,
+                                    "IfOutErrors":  0,
+                                    "IfInUcastPkts":        2,
+                                    "IfInBroadcastPkts":    3,
+                                    "IfInDiscards": 0,
+                                    "IfOutUcastPkts":       5,
+                                    "IfOutBroadcastPkts":   16,
+                                    "IfOutDiscards":        0
+                            },
+                            "ChildTable":   [{
+                                            "ChildId":      1,
+                                            "Timeout":      12,
+                                            "Mode": {
+                                                    "RxOnWhenIdle": 1,
+                                                    "DeviceType":   1,
+                                                    "NetworkData":  1
+                                            }
+                                    }],
+                            "ChannelPages": "00"
+                    }, {
+                            "ExtAddress":   "0a82d3de94a7f7ae",
+                            "Rloc16":       56321,
+                            "Mode": {
+                                    "RxOnWhenIdle": 1,
+                                    "DeviceType":   1,
+                                    "NetworkData":  1
+                            },
+                            "Connectivity": {
+                                    "ParentPriority":       0,
+                                    "LinkQuality3": 1,
+                                    "LinkQuality2": 0,
+                                    "LinkQuality1": 0,
+                                    "LeaderCost":   2,
+                                    "IdSequence":   86,
+                                    "ActiveRouters":        1,
+                                    "SedBufferSize":        1280,
+                                    "SedDatagramCount":     1
+                            },
+                            "Route":        {
+                                    "IdSequence":   86,
+                                    "RouteData":    [{
+                                                    "RouteId":      55,
+                                                    "LinkQualityOut":       0,
+                                                    "LinkQualityIn":        0,
+                                                    "RouteCost":    0
+                                            }]
+                            },
+                            "LeaderData":   {
+                                    "PartitionId":  1117633300,
+                                    "Weighting":    64,
+                                    "DataVersion":  58,
+                                    "StableDataVersion":    154,
+                                    "LeaderRouterId":       55
+                            },
+                            "NetworkData":  "08040b0250200b0e8001010d09dc001304b000000e100b1981015d0d14dc00fd0c61000b29d6215606ae29005db098d11f",
+                            "IP6AddressList":       ["fd0c:6100:b29:d621:0:ff:fe00:dc01", "fd0c:6100:b29:d621:b46c:81a3:a0ba:56a0", "fe80:0:0:0:882:d3de:94a7:f7ae"],
+                            "MACCounters":  {
+                                    "IfInUnknownProtos":    0,
+                                    "IfInErrors":   0,
+                                    "IfOutErrors":  0,
+                                    "IfInUcastPkts":        5,
+                                    "IfInBroadcastPkts":    2,
+                                    "IfInDiscards": 0,
+                                    "IfOutUcastPkts":       2,
+                                    "IfOutBroadcastPkts":   2,
+                                    "IfOutDiscards":        0
+                            },
+                            "ChannelPages": "00"
+                    }],
+            "node": {
+                    "network_name": "OpenThread-a012",
+                    "extended_panid":       "dead00beef00cafe",
+                    "extended_address":     "9ed758ac88d6f646",
+                    "rloc_address": "fd0c:6100:b29:d621:0:ff:fe00:dc00",
+                    "leader_data":  {
+                            "PartitionId":  1117633300,
+                            "Weighting":    64,
+                            "DataVersion":  58,
+                            "StableDataVersion":    154,
+                            "LeaderRouterId":       55
+                    },
+                    "role": 4,
+                    "rloc16":       56320,
+                    "num_of_router":        1
+            }
+    }
+}
+
+function click_build_thread_network_topology()
+{
+    console.log("start to build Thread Topology.");
+    // handle_thread_networks_topology_package(input);
+    $.ajax({
+        url: '/thread/api/topology',                              
+        async:true,                                             
+        contentType: 'application/json;charset=utf-8',         
+        type:'GET',                                             
+        dataType: "json",                                      
+        data: "",                                               
+        success:function (arg) {
+            console.log(arg); 
+            handle_thread_networks_topology_package(arg);
+        },
+        error:function (arg) {
+            console.log(arg)
+        }
+    })
+
+    setInterval(function(){
+        // handle_thread_networks_topology_package(input);
+        $.ajax({
+        url: '/thread/api/topology',                              
+        async:true,                                             
+        contentType: 'application/json;charset=utf-8',         
+        type:'GET',                                             
+        dataType: "json",                                      
+        data: "",                                               
+        success:function (arg) {
+            console.log(arg); 
+            handle_thread_networks_topology_package(arg);
+        },
+        error:function (arg) {
+            console.log(arg)
+        }
+    })
+    },10000);
+}
+
+
+function intToHexString(num, len){
+    var value;
+    value  = num.toString(16);
+    
+    while( value.length < len ){
+        value = '0' + value;
+    }
+    return value;
+}
+class Topology_Graph
+{
+    constructor() {
+        this.graph_isReady = false;
+        this.graph_info = {
+            'nodes':[],
+            'links':[]
+        };
+        this.node_detialInfo = 'Unknown';
+        this.router_number = 0;
+        this.detailList = {
+            'ExtAddress': { 'title': false, 'content': true },
+            'Rloc16': { 'title': false, 'content': true },
+            'Mode': { 'title': false, 'content': false },
+            'Connectivity': { 'title': false, 'content': false },
+            'Route': { 'title': false, 'content': false },
+            'LeaderData': { 'title': false, 'content': false },
+            'NetworkData': { 'title': false, 'content': true },
+            'IP6Address List': { 'title': false, 'content': true },
+            'MACCounters': { 'title': false, 'content': false },
+            'ChildTable': { 'title': false, 'content': false },
+            'ChannelPages': { 'title': false, 'content': false }
+        };
+    }
+    update_detail_list() {
+        for (var detailInfoKey in this.detailList) {
+            this.detailList[detailInfoKey]['title'] = false;
+        }
+        for (var diagInfoKey in this.nodeDetailInfo) {
+            if (diagInfoKey in this.detailList) {
+                this.detailList[diagInfoKey]['title'] = true;
+            }
+    
+        }
+    }
+}
+
+
+function handle_thread_networks_topology_package(arg)
+{
+    var nodeMap = {}
+    var count, src, dist, rloc, child, rlocOfParent, rlocOfChild, diagOfNode, linkNode, childInfo;
+    let topology = new Topology_Graph();
+ 
+    var diag_package = arg["content"]["topology"];
+    for (diagOfNode of diag_package){
+                    
+        diagOfNode['RouteId'] = '0x' + intToHexString(diagOfNode['Rloc16'] >> 10,2);   
+        diagOfNode['Rloc16'] = '0x' + intToHexString(diagOfNode['Rloc16'],4);
+        
+        diagOfNode['LeaderData']['LeaderRouterId'] = '0x' + intToHexString(diagOfNode['LeaderData']['LeaderRouterId'],2);
+        for (linkNode of diagOfNode['Route']['RouteData']){
+            linkNode['RouteId'] = '0x' + intToHexString(linkNode['RouteId'],2);
+        }
+    }
+
+    count = 0; 
+    var node_info = arg["content"]["node"];
+    for (diagOfNode of diag_package) {
+        if ('ChildTable' in diagOfNode) {
+            
+            rloc = parseInt(diagOfNode['Rloc16'],16).toString(16); 
+            nodeMap[rloc] = count;                                  // give id to every node
+            
+            if ( diagOfNode['RouteId'] == diagOfNode['LeaderData']['LeaderRouterId']) {
+                diagOfNode['Role'] = 'Leader';
+            } else {
+                diagOfNode['Role'] = 'Router';
+            }
+
+            topology.graph_info.nodes.push(diagOfNode);
+            
+            if (diagOfNode['Rloc16'] === node_info.rloc16) {
+                topology.node_detialInfo = diagOfNode
+            }
+            count = count + 1;
+        }
+    }
+    topology.router_number = count;
+    document.getElementById("topology_netwotkname").innerHTML = node_info["network_name"];
+    document.getElementById("topology_leader").innerHTML = node_info["leader_data"]["LeaderRouterId"];
+    document.getElementById("topology_router_number").innerHTML = count.toString();
+    
+    src = 0;        //respent current router id, in order.
+    for (diagOfNode of diag_package) {
+        if ('ChildTable' in diagOfNode) {
+            // Link bewtwen routers
+            for (linkNode of diagOfNode['Route']['RouteData']) {
+                rloc = ( parseInt(linkNode['RouteId'],16) << 10).toString(16); // if diagOfNode has 'ChildTable' member, diagOfNode is router
+                if (rloc in nodeMap) {
+                    dist = nodeMap[rloc];
+                    if (src < dist) {
+                        topology.graph_info.links.push({
+                            'source': src,
+                            'target': dist,
+                            'weight': 1,
+                            'type': 0,
+                            'linkInfo': {
+                                'inQuality': linkNode['LinkQualityIn'],
+                                'outQuality': linkNode['LinkQualityOut']
+                            }
+                        });
+                    }
+                }
+            }
+
+            // Link between router and child 
+            for (childInfo of diagOfNode['ChildTable']) {
+                child = {};
+                rlocOfParent = parseInt(diagOfNode['Rloc16'],16).toString(16);
+                rlocOfChild = (parseInt(diagOfNode['Rloc16'],16) + childInfo['ChildId']).toString(16);
+
+                src = nodeMap[rlocOfParent];
+                
+                child['Rloc16'] = '0x' + rlocOfChild;
+                child['RouteId'] = diagOfNode['RouteId'];
+                nodeMap[rlocOfChild] = count;
+                child['Role'] = 'Child';
+                topology.graph_info.nodes.push(child);
+                topology.graph_info.links.push({
+                    'source': src,
+                    'target': count,
+                    'weight': 1,
+                    'type': 1,
+                    'linkInfo': {
+                        'Timeout': childInfo['Timeout'],
+                        'Mode': childInfo['Mode']
+                    }
+
+                });
+                count = count + 1;
+            }
+        }
+        src = src + 1;
+    }
+
+    draw_thread_topology_graph(topology);
+}
+
+function draw_thread_topology_graph(arg)
+{
+    var json, svg, tooltip, force;
+    var scale, len;
+    var topology = new Topology_Graph();
+    topology = arg;
+    //document.getElementById('tolology_canvas').innerHTML = '';
+    scale = topology.graph_info.nodes.length;
+    len = 125 * Math.sqrt(scale);
+
+    console.log("nodes:",topology.graph_info.nodes);
+    console.log("links:",topology.graph_info.links);
+
+    // Topology graph
+    svg = d3.select('.d3graph').append('svg')
+        .attr('preserveAspectRatio', 'xMidYMid meet')
+        .attr('viewBox', '0, 0, ' + len.toString(10) + ', ' + (len / (3 / 2)).toString(10));
+    
+    // Legend
+    svg.append('circle')
+        .attr('cx',len-20)
+        .attr('cy',10).attr('r', 3)
+        .style('fill', "#7e77f8")
+        .style('stroke', '#484e46')
+        .style('stroke-width', '0.4px');
+    
+    svg.append('circle')
+        .attr("cx",len-20)
+        .attr('cy',20)
+        .attr('r', 3)
+        .style('fill', '#03e2dd')
+        .style('stroke', '#484e46')
+        .style('stroke-width', '0.4px');
+    
+    svg.append('circle')
+        .attr('cx',len-20)
+        .attr('cy',30)
+        .attr('r', 3)
+        .style('fill', '#aad4b0')
+        .style('stroke', '#484e46')
+        .style('stroke-width', '0.4px')
+        .style('stroke-dasharray','2 1');
+   
+    svg.append('circle')
+        .attr('cx',len-50)
+        .attr('cy',10).attr('r', 3)
+        .style('fill', '#ffffff')
+        .style('stroke', '#f39191')
+        .style('stroke-width', '0.4px');
+    
+    svg.append('text')
+        .attr('x', len-15)
+        .attr('y', 10)
+        .text('Leader')
+        .style('font-size', '4px')
+        .attr('alignment-baseline','middle');
+    
+    svg.append('text')
+        .attr('x', len-15)
+        .attr('y',20 )
+        .text('Router')
+        .style('font-size', '4px')
+        .attr('alignment-baseline','middle');
+    
+    svg.append('text')
+        .attr('x', len-15)
+        .attr('y',30 )
+        .text('Child')
+        .style('font-size', '4px')
+        .attr('alignment-baseline','middle');
+    
+    svg.append('text')
+        .attr('x', len-45)
+        .attr('y',10 )
+        .text('Selected')
+        .style('font-size', '4px')
+        .attr('alignment-baseline','middle');
+
+    // Tooltip style  for each node
+    tooltip = d3.select('body')
+        .append('div')
+        .attr('class', 'tooltip')
+        .style('position', 'absolute')
+        .style('z-index', '10')
+        .style('visibility', 'hidden')
+        .text('a simple tooltip');
+
+    force = d3.layout.force()
+        .distance(40)
+        .size([len, len / (3 / 2)]);
+
+    
+    json = topology.graph_info;
+   
+    force
+        .nodes(json.nodes)
+        .links(json.links)
+        .start();
+
+
+    var link = svg.selectAll('.link')
+        .data(json.links)
+        .enter().append('line')
+        .attr('class', 'link')
+        .style('stroke', '#908484')
+        // Dash line for link between child and parent
+        .style('stroke-dasharray', function(item) {
+            if ('Timeout' in item.linkInfo) return '4 4';
+            else return '0 0'
+        })
+        // Line width representing link quality
+        .style('stroke-width', function(item) {
+            if ('inQuality' in item.linkInfo)
+                return Math.sqrt(item.linkInfo.inQuality/2);
+            else return Math.sqrt(0.5)
+        })
+        // Effect of mouseover on a line
+        .on('mouseover', function(item) {
+            return tooltip.style('visibility', 'visible')
+                .text(item.linkInfo);
+        })
+        .on('mousemove', function() {
+            return tooltip.style('top', (d3.event.pageY - 10) + 'px')
+                .style('left', (d3.event.pageX + 10) + 'px');
+        })
+        .on('mouseout', function() {
+            return tooltip.style('visibility', 'hidden');
+        });
+
+
+    var node = svg.selectAll('.node')
+        .data(json.nodes)
+        .enter().append('g')
+        .attr('class', function(item) {
+                return item.Role;
+        })
+        .call(force.drag)
+        // Tooltip effect of mouseover on a node 
+        .on('mouseover', function(item) {
+            return tooltip.style('visibility', 'visible')
+                          .text(item.Rloc16 );
+        })
+        .on('mousemove', function() {
+            return tooltip.style('top', (d3.event.pageY - 10) + 'px')
+                          .style('left', (d3.event.pageX + 10) + 'px');
+        })
+        .on('mouseout', function() {
+            return tooltip.style('visibility', 'hidden');
+        });
+
+    d3.selectAll('.Child')
+        .append('circle')
+        .attr('r', '6')
+        .attr('fill', '#aad4b0')
+        .style('stroke', '#484e46')
+        .style('stroke-dasharray','2 1')
+        .style('stroke-width', '0.5px')
+        .attr('class', function(item) {
+            return item.Rloc16;
+        })
+        .on('mouseover', function(item) {
+            return tooltip.style('visibility', 'visible')
+                          .text(item.Rloc16 );
+        })
+        .on('mousemove', function() {
+            return tooltip.style('top', (d3.event.pageY - 10) + 'px')
+                          .style('left', (d3.event.pageX + 10) + 'px');
+        })
+        .on('mouseout', function() {
+            return tooltip.style('visibility', 'hidden');
+        });
+
+
+    d3.selectAll('.Leader')
+        .append('circle')
+        .attr('r', '8')
+        .attr('fill', '#7e77f8')
+        .style('stroke', '#484e46')
+        .style('stroke-width', '1px')
+        .attr('class', function(item) {
+            return 'Stroke';
+        })
+        // Effect that node will become bigger when mouseover
+        .on('mouseover', function(item) {
+            d3.select(this)
+                .transition()
+                .attr('r','9');
+            return tooltip.style('visibility', 'visible')
+                          .text(item.Rloc16);
+        })
+        .on('mousemove', function() {
+            return tooltip.style('top', (d3.event.pageY - 10) + 'px')
+                          .style('left', (d3.event.pageX + 10) + 'px');
+        })
+        .on('mouseout', function() {
+            d3.select(this).transition().attr('r','8');
+                return tooltip.style('visibility', 'hidden');
+        })
+        // Effect that node will have a yellow edge when clicked
+        .on('click', function(item) {
+            d3.selectAll('.Stroke')
+                .style('stroke', '#484e46')
+                .style('stroke-width', '1px');
+            d3.select(this)
+                .style('stroke', '#f39191')
+                .style('stroke-width', '1px');
+            topology.nodeDetailInfo = item;
+            topology.update_detail_list();
+        });
+    d3.selectAll('.Router')
+        .append('circle')
+        .attr('r', '8')
+        .style('stroke', '#484e46')
+        .style('stroke-width', '1px')
+        .attr('fill', '#03e2dd')
+        .attr('class','Stroke')
+        .on('mouseover', function(item) {
+            d3.select(this)
+                .transition()
+                .attr('r','8');
+            return tooltip.style('visibility', 'visible')
+                          .text(item.Rloc16);
+        })
+        .on('mousemove', function() {
+            return tooltip.style('top', (d3.event.pageY - 10) + 'px')
+                          .style('left', (d3.event.pageX + 10) + 'px');
+        })
+        .on('mouseout', function() {
+            d3.select(this)
+                .transition()
+                .attr('r','7');
+            return tooltip.style('visibility', 'hidden');
+        })
+        // The same effect as Leader
+        .on('click', function(item) {
+            d3.selectAll('.Stroke')
+                .style('stroke', '#484e46')
+                .style('stroke-width', '1px');
+            d3.select(this)
+                .style('stroke', '#f39191')
+                .style('stroke-width', '1px');
+            topology.nodeDetailInfo = item;
+            topology.update_detail_list();
+        });
+
+    force.on('tick', function() {
+        link.attr('x1', function(item) { return item.source.x; })
+            .attr('y1', function(item) { return item.source.y; })
+            .attr('x2', function(item) { return item.target.x; })
+            .attr('y2', function(item) { return item.target.y; });
+        node.attr('transform', function(item) {
+            return 'translate(' + item.x + ',' + item.y + ')';
+        });
+    });
+    
+    topology.update_detail_list();
+    topology.graph_isReady = true;
+
+}

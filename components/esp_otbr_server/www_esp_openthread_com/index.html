@@ -11,7 +11,7 @@
 
   <link href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" rel="stylesheet">
   <script src="https://cdn.staticfile.org/jquery/1.10.2/jquery.min.js"></script>
-
+  <script src="https://d3js.org/d3.v3.min.js"></script>
   <style>
     .container {
       width: 1500px;
@@ -37,6 +37,7 @@
               <li><a class="nav-link" href="index.html#Scan">Scan</a></li>
               <li><a class="nav-link" href="index.html#Form">Form</a></li>
               <li><a class="nav-link" href="index.html#Status">Status</a></li>
+              <li><a class="nav-link" href="index.html#Topology">Topology</a></li>
               <li><a class="nav-link" href="index.html#Contact">Contact</a></li>
             </ul>
           </nav>
@@ -50,13 +51,17 @@
       <h2>Espressif Thread Border Router <span>WEB-GUI</span></h2>
       <div class="text-left" style="margin-top: 50px;">
         <p>
-        &nbsp &nbsp  &nbsp &nbsp Espressif Systems (688018.SH) is a public multinational, fabless semiconductor company established in 2008, 
-        with offices in China, the Czech Republic, India, Singapore and Brazil. 
-        We have a passionate team of engineers and scientists from all over the world, focused on developing cutting-edge wireless communication, low-power, AIoT solutions. 
-        We have created the popular ESP8266, ESP32, ESP32-S, ESP32-C and ESP32-H series of chips, modules and development boards. 
-        By leveraging wireless computing, we provide green, versatile and cost-effective chipsets. 
-        We are committed to offering solutions that are secure, robust and power-efficient. 
-        At the same time, by open-sourcing our technology and solutions, we aim to enable developers to use Espressif's solutions globally and build their own smart-connected devices.
+          &nbsp &nbsp &nbsp &nbsp Espressif Systems (688018.SH) is a public multinational, fabless semiconductor company
+          established in 2008,
+          with offices in China, the Czech Republic, India, Singapore and Brazil.
+          We have a passionate team of engineers and scientists from all over the world, focused on developing
+          cutting-edge wireless communication, low-power, AIoT solutions.
+          We have created the popular ESP8266, ESP32, ESP32-S, ESP32-C and ESP32-H series of chips, modules and
+          development boards.
+          By leveraging wireless computing, we provide green, versatile and cost-effective chipsets.
+          We are committed to offering solutions that are secure, robust and power-efficient.
+          At the same time, by open-sourcing our technology and solutions, we aim to enable developers to use
+          Espressif's solutions globally and build their own smart-connected devices.
         </p>
       </div>
     </div>
@@ -67,17 +72,22 @@
         <div class="row">
           <div class="col-md-5">
             <div class="service-item">
-              <h4 class="text-center"><a href="https://github.com/espressif/esp-idf" >Espressif IoT Development Framework.</a></h4>
-              <p> &nbsp &nbsp  &nbsp &nbsp ESP-IDF is the development framework for Espressif SoCs supported on Windows, Linux and macOS.
-                Espressif provides basic hardware and software resources to help application developers realize their ideas using the ESP32 series hardware. 
-               </p>
+              <h4 class="text-center"><a href="https://github.com/espressif/esp-idf">Espressif IoT Development
+                  Framework.</a></h4>
+              <p> &nbsp &nbsp &nbsp &nbsp ESP-IDF is the development framework for Espressif SoCs supported on Windows,
+                Linux and macOS.
+                Espressif provides basic hardware and software resources to help application developers realize their
+                ideas using the ESP32 series hardware.
+              </p>
             </div>
           </div>
           <div class="col-md-5 col-md-offset-2">
             <div class="service-item">
-              <h4 class="text-center"><a href="https://github.com/espressif/esp-thread-br">ESP Thread Border Router SDK.</a></h4>
-              <p>  &nbsp &nbsp  &nbsp &nbsp ESP-Thread-BR is the official ESP Thread Border Router SDK. 
-                It supports all fundamental network features to build a Thread Border Router and integrates rich product level features for quick productization.</p>
+              <h4 class="text-center"><a href="https://github.com/espressif/esp-thread-br">ESP Thread Border Router
+                  SDK.</a></h4>
+              <p> &nbsp &nbsp &nbsp &nbsp ESP-Thread-BR is the official ESP Thread Border Router SDK.
+                It supports all fundamental network features to build a Thread Border Router and integrates rich product
+                level features for quick productization.</p>
             </div>
           </div>
         </div>
@@ -155,7 +165,8 @@
                 </div>
                 <div class="col-md-6 form-group">
                   <span>
-                    <p style="font-size: 16px; font-weight:700;">Network Extended PANID <span style="color: red;">*</span></p>
+                    <p style="font-size: 16px; font-weight:700;">Network Extended PANID <span
+                        style="color: red;">*</span></p>
                   </span>
                   <input name="extended_panid" type="text" class="form-control" value="1111111122222222">
                 </div>
@@ -174,7 +185,7 @@
                   <input name="channel" type="number" class="form-control" value="15">
                 </div>
               </div>
-              
+
               <div id="form-more-param" style="display:none">
                 <div class="row">
                   <div class="col-md-6 form-group">
@@ -206,7 +217,8 @@
               <div class="row" style="float: right;">
                 <a id="form-more-tip" style="font-size:16px" onclick="click_for_more_form_param()">for more &#x21B5;</a>
               </div>
-              <button type="button" class="btn btn-primary" onclick="upload_form_network_param_package()">Form</button>
+              <button type="button" class="btn btn-primary" onclick="upload_form_network_param_package()">Form or
+                Join</button>
             </form>
           </div><!-- End blog comments -->
         </div>
@@ -409,6 +421,42 @@
         </div>
       </div>
     </section>
+    <section id="Topology" class="sub-section">
+      <div class="container">
+        <div class="section-header default-margin">
+          <h2>Thread Network <span style="color: #0ea2bd">Topology</span></h2>
+          <p>The network structure of thread will be more intuitive and detailed, here.</p>
+        </div>
+        <div class="part">
+          <hr />
+          <div class="row">
+            <div class="col-md-3 col-md-offset-1">
+              <h4 style="font-weight:800">Network Name: &nbsp;<span id="topology_netwotkname" style="color: gray;">
+                  unknown</span></h4>
+            </div>
+            <div class="col-md-3">
+              <h4 style="font-weight:800">Leader: &nbsp;<span id="topology_leader" style="color: gray;"> unknown</span>
+              </h4>
+            </div>
+            <div class="col-md-3">
+              <h4 style="font-weight:800">Router Number: &nbsp;<span id="topology_router_number" style="color: gray;">
+                  unknown</span>
+              </h4>
+            </div>
+            <div class="col-md-2">
+              <button type="submit" onclick="click_build_thread_network_topology()">Reload</button>
+            </div>
+          </div>
+          <hr />
+          <div style="width: 1350px; height: 700px;">
+            <div class="d3graph" id="tolology_canvas"></div>
+          </div>
+          <!-- <canvas id="tolology_canvas" width="1350px" height="500px" style="border:3px solid #eee;">
+            HTML5 canvas label is not supported by your browser.
+          </canvas> -->
+        </div>
+      </div>
+    </section>
     <section id="Contact" class="contact">
       <div class="container">
         <div class="section-header default-margin">
@@ -419,7 +467,8 @@
           <div class="col-md-11">
             <div class="info">
               <h3>Get in Touch</h3>
-              <p>There are some contact information maybe help to you, include Sales Questions, Technical Inquiries, Get-Samples and Comments & Suggestions.</p>
+              <p>There are some contact information maybe help to you, include Sales Questions, Technical Inquiries,
+                Get-Samples and Comments & Suggestions.</p>
               <div class="info-item">
                 <div>
                   <h4>Technical Inquiries:</h4>
@@ -461,7 +510,8 @@
           <div class="col-lg-3 col-md-6 footer-links">
             <h4>Documents</h4>
             <ul>
-              <li> <a href="https://www.espressif.com/en/support/documents/technical-documents">Technical Documents</a></li>
+              <li> <a href="https://www.espressif.com/en/support/documents/technical-documents">Technical Documents</a>
+              </li>
               <li> <a href="https://www.espressif.com/en/support/documents/certificates">Certificates</a></li>
               <li> <a href="https://www.espressif.com/en/support/documents/pcns">PCNs</a></li>
               <li> <a href="https://www.espressif.com/en/support/documents/advisories">Advisories</a></li>
@@ -472,7 +522,8 @@
             <h4>Some Advice</h4>
             <p>Join us to create an interconnection of all things world</p>
             <form action="" method="post">
-              <a href="https://www.espressif.com/en/subscribe"><input type="email" name="email"><input type="button" value="Subscribe"></a>
+              <a href="https://www.espressif.com/en/subscribe"><input type="email" name="email"><input type="button"
+                  value="Subscribe"></a>
             </form>
           </div>
         </div>
@@ -482,7 +533,8 @@
       <div class="container flex-lg-row justify-content-center justify-content-lg-between align-items-center">
         <div class="align-items-center align-items-lg-start">
           <div class="copyright">
-            &copy; Copyright <strong><span>@2022 ESPRESSIF SYSTEMS (SHANGHAI) CO., LTD.</span></strong>. All Rights Reserved
+            &copy; Copyright <strong><span>@2022 ESPRESSIF SYSTEMS (SHANGHAI) CO., LTD.</span></strong>. All Rights
+            Reserved
           </div>
           <div class="credits">
             Designed by ESPRESSIF's 15.4 Group
