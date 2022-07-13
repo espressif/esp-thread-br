@@ -25,3 +25,7 @@ The networks will be shown in the table with their network name, channel, extend
 ### Status
 - Thread network's running status will been shown in this section.
 ![thread_br](../../docs/images/thread-border-router-status.png)
+
+### Topology
+- Thread network's topology will been shown in this section, you can click the button "Reload" to reload the topology graph only once. you can click the button "Start" to update topology graph Continuously and stop it by click the button "stop".
+![thread_br](../../docs/images/thread-border-router-topology-show.png)

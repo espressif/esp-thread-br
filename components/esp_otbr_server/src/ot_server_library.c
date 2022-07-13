@@ -17,11 +17,11 @@
                                 usual method
 ---------------------------------------------------------------------------------*/
 /**
- * @brief convert uint8_t m[8] to string
- * @param hex [input] the bytes of hex
- * @param size[input] the bytes of @param hex is @param size * 1/2
- * @param str [output]
- * @return ESP_OK: succeed in convert type. ESP_FAIL: fail to convert type.
+ * @brief The function is to convert bytes to hex's string
+ * @param[in]   bytes   An unsigned int array of bytes.
+ * @param[out]  str     A string to save the @param bytes's hex,whose size is @param bytes *2.
+ * @param[in]   size    The size of bytes.
+ * @return ESP_OK: succeed in convert type, otherwise, fail to convert type.
  */
 esp_err_t bytes_to_hexstring(uint8_t bytes[], char str[], size_t size)
 {
@@ -45,11 +45,11 @@ esp_err_t bytes_to_hexstring(uint8_t bytes[], char str[], size_t size)
 }
 
 /**
- * @brief convert char str[16] to uint8_t m[8]
- * @param str[input]:the length of @param str is 2*@param size
- * @param hex[ouput]
- * @param size[input]: the number of hex
- * @return ESP_OK: succeed in convert type. ESP_FAIL: fail to convert type.
+ * @brief The function is to convert hex's string to bytes
+ * @param[in] str       A string which will be converted to bytes.
+ * @param[out] bytes    A array to save @param str's byte type.
+ * @param[in] size      The size of @param str.
+ * @return ESP_OK: succeed in convert type, otherwise fail to convert type.
  */
 esp_err_t hexstring_to_bytes(char str[], uint8_t bytes[], size_t size)
 {
@@ -82,31 +82,10 @@ esp_err_t hexstring_to_bytes(char str[], uint8_t bytes[], size_t size)
                                thread_status
 ---------------------------------------------------------------------------------*/
 /**
- * @brief initialize openthread's stutus message, user can openthread's stutus by
- *        modifying the instance of openthread's the ipv6, network, ot_info, ot_rcp and wpan
- * @param thread_status is a ptr of ot_status_t,which will be send to client
- * @return ESP_OK:
- * @return ESP_FAIL:
- */
-esp_err_t init_default_ot_status(openthread_status_t *thread_status)
-{
-    /*create a instance of ipv6 information to initialize thread status */
-
-    /*create a instance of network information to initialize thread status */
-
-    /*create a instance of openthread information to initialize thread status */
-
-    /*create a instance of rcp information to initialize thread status */
-
-    /*create a instance of wpan information to initialize thread status */
-
-    return ESP_OK;
-}
-
-/**
- * @brief convert the struct of openthread status to json type
- * @param status a pointer of thread_avai_network_t, whichi points to the address of a status's instance
- * @return thread_avai_network_t struct  for @param root
+ * @brief The function is to convert the struct of openthread status to json type
+ *
+ * @param[in] status A pointer of thread_avai_network_t, whichi points to the address of a status's instance
+ * @return The cJSON type of openthread status.
  * @note return such as:
  * {
       "ipv6": {
@@ -201,9 +180,10 @@ cJSON *ot_status_struct_convert2_json(openthread_status_t *status)
 }
 
 /**
- * @brief convert the json type of openthread status to struct
- * @param root the json message of openthread status
- * @return ot_status_t struct  for @param root
+ * @brief The function is to convert the json type of openthread status to struct.
+ *
+ * @param[in] root The json type of openthread status
+ * @return A struct of @param root.
  * @note the return value is created by malloc , which requires to fee
  */
 openthread_status_t *ot_status_json_convert2_struct(cJSON *root)
@@ -214,8 +194,9 @@ openthread_status_t *ot_status_json_convert2_struct(cJSON *root)
 }
 
 /**
- * @brief free the memory of thread status object
- * @param thread_status is a ptr of ot_status_t
+ * @brief The functio is to free the memory of thread status object pointer.
+ *
+ * @param thread_status is a pointer of ot_status_t
  */
 void free_ot_status(openthread_status_t *status)
 {
@@ -227,8 +208,9 @@ void free_ot_status(openthread_status_t *status)
                        Scan Thread netWork
 -----------------------------------------------------------------------*/
 /**
- * @brief convert the struct of openthread availabel network to json type
- * @param network a pointer of thread_avai_network_t, whichi points to the address of a availabel network's instance
+ * @brief The function is to convert the struct of openthread availabel network to json type
+ *
+ * @param[in] network a pointer of thread_avai_network_t, whichi points to the address of a availabel network's instance
  * @return thread_avai_network_t struct  for @param root
  * @note return json:
  * {
@@ -280,8 +262,9 @@ cJSON *network_struct_convert2_json(thread_network_information_t *network)
 }
 
 /**
- * @brief convert the json type of openthread availabel network to struct
- * @param root the json message of openthread availabel network
+ * @brief The function is to convert the json type of openthread availabel network to struct
+ *
+ * @param[in] root the json message of openthread availabel network
  * @return thread_avai_network_t struct  for @param root
  * @note the return value is created by malloc , which requires to fee
  */
@@ -326,10 +309,10 @@ thread_network_information_t network_json_convert2_struct(cJSON *root)
 }
 
 /**
- * @brief initalize the list of available thread network
- * @param list is a ptr of network_list_t, which record the avai_networks
- * @return ESP_OK : succeed to initialize
- * @return ESP_FAIL : fial to initialize
+ * @brief The function is to initalize the list of available thread network.
+ *
+ * @param[in] list A pointer represents the head of thead network list, which is required to point to actual address.
+ * @return ESP_OK : succeed to initialize ,otherwise fial to initialize.
  * @note the ptr of list needs to malloc memeory before this
  */
 esp_err_t init_available_thread_networks_list(thread_network_list_t *list)
@@ -342,9 +325,10 @@ esp_err_t init_available_thread_networks_list(thread_network_list_t *list)
 }
 
 /**
- * @brief append  available thread network to networksList
- * @param list is a ptr of network_list_t, which record the avai_networks
- * @param network is a instance of thread_avai_network_t, which will add to list
+ * @brief The function is to append available thread network to networksList.
+ *
+ * @param[in] list      A pointer of thread network list's head.
+ * @param[in] network   A instance of thread_avai_network_t, which will be added to the end of @param list.
  * @return ESP_OK : succeed to add
  * @return ESP_FAIL : fial to add
  */
@@ -378,9 +362,9 @@ esp_err_t append_available_thread_networks_list(thread_network_list_t *list, thr
 }
 
 /**
- * @brief destroy  available thread network to networksList, free memory
- * @param list is a ptr of network_list_t, which record the avai_networks
- * @return
+ * @brief The function is to destroy available thread network list.
+ *
+ * @param[in] list A pointer record the available network list's head.
  */
 void destroy_available_thread_networks_list(thread_network_list_t *list)
 {
@@ -408,8 +392,9 @@ void free_available_network(thread_network_information_t *network)
                        Form Thread netWork
 -----------------------------------------------------------------------*/
 /**
- * @brief convert to json type of network form parameter to struct.
- * @param content the json type of network's paramter,
+ * @brief The function is to convert to json type of network form parameter to struct.
+ *
+ * @param[in] content the cJSON type of network's paramter,
  *  such as,
  *  {"form":
  *      {   "network_name":"OpenThread-0x99",
@@ -422,7 +407,7 @@ void free_available_network(thread_network_information_t *network)
  *          "default_route":"on"
  *      }
  *  }
- * @return stuuct of thread network form parameter
+ * @return struct of thread network form parameter
  */
 thread_network_form_param_t form_param_json_convert2_struct(cJSON *content)
 {
@@ -499,6 +484,12 @@ void free_network_form_param(thread_network_form_param_t *param)
 /*----------------------------------------------------------------------
                     Thread network Topology
 -----------------------------------------------------------------------*/
+/**
+ * @brief The function is to initialize a diagnosticTlv list, malloc memory to @param list's members.
+ *
+ * @param[in] list A pointer to record the diagnosticTlv array.
+ * @return ESP_OK represents to succeed int initialize.
+ */
 esp_err_t init_thread_diagnosticTlv_list(thread_diagnosticTlv_list_t *list)
 {
     list->next = NULL;
@@ -515,7 +506,7 @@ esp_err_t append_thread_diagnosticTlv_list(thread_diagnosticTlv_list_t *list, ot
         return ESP_FAIL;
     }
     thread_diagnosticTlv_list_t *head = list;
-    while (head != NULL && head->next != NULL) {  //find the end of list.
+    while (head != NULL && head->next != NULL) { // find the end of list.
         head = head->next;
     }
     thread_diagnosticTlv_list_t *node = (thread_diagnosticTlv_list_t *)malloc(sizeof(thread_diagnosticTlv_list_t));
@@ -523,7 +514,7 @@ esp_err_t append_thread_diagnosticTlv_list(thread_diagnosticTlv_list_t *list, ot
         node->next = NULL;
         node->diagTlv = (otNetworkDiagTlv *)malloc(sizeof(otNetworkDiagTlv));
         if (node->diagTlv != NULL)
-            memcpy(node->diagTlv, &diagTlv, sizeof(diagTlv));    /* need to free */
+            memcpy(node->diagTlv, &diagTlv, sizeof(diagTlv)); /* need to free */
         else {
             ESP_LOGW(LIBRARY_TAG, "Fail to create diagnostic node!");
             return ESP_FAIL;
@@ -553,49 +544,44 @@ void destroy_thread_diagnosticTlv_list(thread_diagnosticTlv_list_t *list)
     return;
 }
 
-esp_err_t init_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set,const char *name)
+esp_err_t init_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set, const char *name)
 {
-    strcpy(set->name,name);
+    strcpy(set->name, name);
     set->next = NULL;
     set->diagTlv_next = NULL;
     return ESP_OK;
 }
 
-esp_err_t update_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set, char * name, thread_diagnosticTlv_list_t *list)
+esp_err_t update_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set, char *name,
+                                          thread_diagnosticTlv_list_t *list)
 {
     thread_diagnosticTlv_set_t *head = set;
-    if(head == NULL)
-    {
-        ESP_LOGW(LIBRARY_TAG,"diagnostic set is empty.");
+    if (head == NULL) {
+        ESP_LOGW(LIBRARY_TAG, "diagnostic set is empty.");
         return ESP_OK;
     }
-    while(head != NULL)
-    {
-        if(!strcmp(head->name,name))    /* match */
+    while (head != NULL) {
+        if (!strcmp(head->name, name)) /* match */
             break;
         head = head->next;
     }
-    if(head == NULL)              /* name is mismatch, add new list */
+    if (head == NULL) /* name is mismatch, add new list */
     {
-        thread_diagnosticTlv_set_t * node = (thread_diagnosticTlv_set_t *)malloc(sizeof(thread_diagnosticTlv_set_t));
-        if(node != NULL)
-        {
-            init_thread_diagnosticTlv_set(node,name);
+        thread_diagnosticTlv_set_t *node = (thread_diagnosticTlv_set_t *)malloc(sizeof(thread_diagnosticTlv_set_t));
+        if (node != NULL) {
+            init_thread_diagnosticTlv_set(node, name);
             node->diagTlv_next = list;
-        }
-        else 
-            ESP_LOGW(LIBRARY_TAG,"Fail to malloc dignosticTlv set.");
+        } else
+            ESP_LOGW(LIBRARY_TAG, "Fail to malloc dignosticTlv set.");
         head = set;
-        while(head->next != NULL)
-            head = head->next;
+        while (head->next != NULL) head = head->next;
         head->next = node;
-        ESP_LOGI(LIBRARY_TAG,"add diagTlv %s to set.",node->name);
-    }
-    else                            /* update diag list */
+        ESP_LOGI(LIBRARY_TAG, "add diagTlv %s to set.", node->name);
+    } else /* update diag list */
     {
         destroy_thread_diagnosticTlv_list(head->diagTlv_next);
         head->diagTlv_next = list;
-        ESP_LOGI(LIBRARY_TAG,"update diagTlv %s.",head->name);
+        ESP_LOGI(LIBRARY_TAG, "update diagTlv %s.", head->name);
     }
     return ESP_OK;
 }
@@ -612,8 +598,8 @@ void destroy_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set)
         pre = next;
         next = pre->next;
     }
-    destroy_thread_diagnosticTlv_list(pre->diagTlv_next);  //destory the last node
-    free(pre);                
+    destroy_thread_diagnosticTlv_list(pre->diagTlv_next); // destory the last node
+    free(pre);
     return;
 }
 
@@ -636,8 +622,7 @@ static cJSON *Route2Json(const otNetworkDiagRoute aRoute)
     cJSON_AddItemToObject(route, "IdSequence", cJSON_CreateNumber(aRoute.mIdSequence));
 
     cJSON *RouteData = cJSON_CreateArray();
-    for (uint16_t i = 0; i < aRoute.mRouteCount; ++i)
-    {
+    for (uint16_t i = 0; i < aRoute.mRouteCount; ++i) {
         cJSON *RouteDatavalue = RouteData2Json(aRoute.mRouteData[i]);
         cJSON_AddItemToArray(RouteData, RouteDatavalue);
     }
@@ -691,7 +676,7 @@ static cJSON *Connectivity2Json(const otNetworkDiagConnectivity aConnectivity)
 static cJSON *IpAddr2Json(const otIp6Address aAddress)
 {
     char output[64];
-    otIp6AddressToString(&aAddress,output,OT_IP6_ADDRESS_STRING_SIZE);
+    otIp6AddressToString(&aAddress, output, OT_IP6_ADDRESS_STRING_SIZE);
     return cJSON_CreateString(output);
 }
 
@@ -724,53 +709,50 @@ static cJSON *ChildTableEntry2Json(const otNetworkDiagChildEntry aChildEntry)
 
     return childEntry;
 }
-cJSON * dailnosticTlv_set_convert2_json(thread_diagnosticTlv_set_t *set)
+cJSON *dailnosticTlv_set_convert2_json(thread_diagnosticTlv_set_t *set)
 {
-    cJSON * root = cJSON_CreateArray();
-    cJSON * addrList = NULL;
-    cJSON * tableList = NULL;
+    cJSON *root = cJSON_CreateArray();
+    cJSON *addrList = NULL;
+    cJSON *tableList = NULL;
     char output[256];
-    if(set == NULL)
+    if (set == NULL)
         return NULL;
     thread_diagnosticTlv_set_t *head = set->next;
-    while(head != NULL)
-    {
+    while (head != NULL) {
         cJSON *child = cJSON_CreateObject();
         thread_diagnosticTlv_list_t *list = head->diagTlv_next;
-        while(list != NULL)
-        {
-            switch (list->diagTlv->mType)
-            {
+        while (list != NULL) {
+            switch (list->diagTlv->mType) {
             case OT_NETWORK_DIAGNOSTIC_TLV_EXT_ADDRESS:
-                bytes_to_hexstring(list->diagTlv->mData.mExtAddress.m8,output,OT_EXT_ADDRESS_SIZE);
-                cJSON_AddItemToObject(child,"ExtAddress",cJSON_CreateString(output));
+                bytes_to_hexstring(list->diagTlv->mData.mExtAddress.m8, output, OT_EXT_ADDRESS_SIZE);
+                cJSON_AddItemToObject(child, "ExtAddress", cJSON_CreateString(output));
                 break;
             case OT_NETWORK_DIAGNOSTIC_TLV_SHORT_ADDRESS:
-                cJSON_AddItemToObject(child,"Rloc16",cJSON_CreateNumber(list->diagTlv->mData.mAddr16));
+                cJSON_AddItemToObject(child, "Rloc16", cJSON_CreateNumber(list->diagTlv->mData.mAddr16));
                 break;
-             case OT_NETWORK_DIAGNOSTIC_TLV_MODE:
+            case OT_NETWORK_DIAGNOSTIC_TLV_MODE:
                 cJSON_AddItemToObject(child, "Mode", Mode2Json(list->diagTlv->mData.mMode));
-                break; 
+                break;
             case OT_NETWORK_DIAGNOSTIC_TLV_TIMEOUT:
                 cJSON_AddItemToObject(child, "Timeout", cJSON_CreateNumber(list->diagTlv->mData.mTimeout));
                 break;
             case OT_NETWORK_DIAGNOSTIC_TLV_CONNECTIVITY:
-                cJSON_AddItemToObject(child, "Connectivity",Connectivity2Json(list->diagTlv->mData.mConnectivity));
+                cJSON_AddItemToObject(child, "Connectivity", Connectivity2Json(list->diagTlv->mData.mConnectivity));
                 break;
             case OT_NETWORK_DIAGNOSTIC_TLV_ROUTE:
                 cJSON_AddItemToObject(child, "Route", Route2Json(list->diagTlv->mData.mRoute));
                 break;
             case OT_NETWORK_DIAGNOSTIC_TLV_LEADER_DATA:
-              cJSON_AddItemToObject(child, "LeaderData", LeaderData2Json(list->diagTlv->mData.mLeaderData));
+                cJSON_AddItemToObject(child, "LeaderData", LeaderData2Json(list->diagTlv->mData.mLeaderData));
                 break;
             case OT_NETWORK_DIAGNOSTIC_TLV_NETWORK_DATA:
-                bytes_to_hexstring(list->diagTlv->mData.mNetworkData.m8,output,list->diagTlv->mData.mNetworkData.mCount);
-                cJSON_AddItemToObject(child, "NetworkData",cJSON_CreateString(output));
+                bytes_to_hexstring(list->diagTlv->mData.mNetworkData.m8, output,
+                                   list->diagTlv->mData.mNetworkData.mCount);
+                cJSON_AddItemToObject(child, "NetworkData", cJSON_CreateString(output));
                 break;
             case OT_NETWORK_DIAGNOSTIC_TLV_IP6_ADDR_LIST:
                 addrList = cJSON_CreateArray();
-                for (uint16_t i = 0; i < list->diagTlv->mData.mIp6AddrList.mCount; ++i)
-                {
+                for (uint16_t i = 0; i < list->diagTlv->mData.mIp6AddrList.mCount; ++i) {
                     cJSON_AddItemToArray(addrList, IpAddr2Json(list->diagTlv->mData.mIp6AddrList.mList[i]));
                 }
                 cJSON_AddItemToObject(child, "IP6AddressList", addrList);
@@ -782,29 +764,30 @@ cJSON * dailnosticTlv_set_convert2_json(thread_diagnosticTlv_set_t *set)
                 cJSON_AddItemToObject(child, "MACCounters", cJSON_CreateNumber(list->diagTlv->mData.mBatteryLevel));
                 break;
             case OT_NETWORK_DIAGNOSTIC_TLV_SUPPLY_VOLTAGE:
-                cJSON_AddItemToObject(child, "SupplyVoltage",cJSON_CreateNumber(list->diagTlv->mData.mSupplyVoltage));
+                cJSON_AddItemToObject(child, "SupplyVoltage", cJSON_CreateNumber(list->diagTlv->mData.mSupplyVoltage));
                 break;
             case OT_NETWORK_DIAGNOSTIC_TLV_CHILD_TABLE:
                 tableList = cJSON_CreateArray();
-                for (uint16_t i = 0; i < list->diagTlv->mData.mChildTable.mCount; ++i)
-                {
+                for (uint16_t i = 0; i < list->diagTlv->mData.mChildTable.mCount; ++i) {
                     cJSON_AddItemToArray(tableList, ChildTableEntry2Json(list->diagTlv->mData.mChildTable.mTable[i]));
                 }
                 cJSON_AddItemToObject(child, "ChildTable", tableList);
                 break;
-             case OT_NETWORK_DIAGNOSTIC_TLV_CHANNEL_PAGES:
-                bytes_to_hexstring(list->diagTlv->mData.mChannelPages.m8,output,list->diagTlv->mData.mChannelPages.mCount);
-                cJSON_AddItemToObject(child, "ChannelPages",cJSON_CreateString(output));
-                break; 
+            case OT_NETWORK_DIAGNOSTIC_TLV_CHANNEL_PAGES:
+                bytes_to_hexstring(list->diagTlv->mData.mChannelPages.m8, output,
+                                   list->diagTlv->mData.mChannelPages.mCount);
+                cJSON_AddItemToObject(child, "ChannelPages", cJSON_CreateString(output));
+                break;
             case OT_NETWORK_DIAGNOSTIC_TLV_MAX_CHILD_TIMEOUT:
-                cJSON_AddItemToObject(child, "MaxChildTimeout",cJSON_CreateNumber(list->diagTlv->mData.mMaxChildTimeout));
+                cJSON_AddItemToObject(child, "MaxChildTimeout",
+                                      cJSON_CreateNumber(list->diagTlv->mData.mMaxChildTimeout));
                 break;
             default:
                 break;
             }
             list = list->next;
         }
-        cJSON_AddItemToArray(root,child);
+        cJSON_AddItemToArray(root, child);
         head = head->next;
     }
     return root;
@@ -832,13 +815,11 @@ cJSON *thread_node_struct_convert2_json(thread_node_informaiton_t *node)
     otIp6AddressToString((const otIp6Address *)&node->rloc_address, format, OT_IP6_ADDRESS_STRING_SIZE);
     cJSON_AddStringToObject(root, "rloc_address", format);
 
-    cJSON_AddItemToObject(root,"leader_data",LeaderData2Json(node->leader_data));
+    cJSON_AddItemToObject(root, "leader_data", LeaderData2Json(node->leader_data));
 
-    cJSON_AddNumberToObject(root,"role",node->role);
-    cJSON_AddNumberToObject(root,"rloc16",node->rloc16);
-    cJSON_AddNumberToObject(root,"num_of_router",node->router_number);
-    
+    cJSON_AddNumberToObject(root, "role", node->role);
+    cJSON_AddNumberToObject(root, "rloc16", node->rloc16);
+    cJSON_AddNumberToObject(root, "num_of_router", node->router_number);
+
     return root;
 }
-
-

@@ -465,7 +465,7 @@ var input= {
                             },
                             "ChannelPages": "00"
                     }],
-            "node": {
+            "current_node": {
                     "network_name": "OpenThread-a012",
                     "extended_panid":       "dead00beef00cafe",
                     "extended_address":     "9ed758ac88d6f646",
@@ -484,10 +484,9 @@ var input= {
     }
 }
 
-function click_build_thread_network_topology()
+
+function get_thread_network_topology()
 {
-    console.log("start to build Thread Topology.");
-    // handle_thread_networks_topology_package(input);
     $.ajax({
         url: '/thread/api/topology',                              
         async:true,                                             
@@ -495,35 +494,42 @@ function click_build_thread_network_topology()
         type:'GET',                                             
         dataType: "json",                                      
         data: "",                                               
-        success:function (arg) {
-            console.log(arg); 
-            handle_thread_networks_topology_package(arg);
+        success:function (msg) {
+            handle_thread_networks_topology_package(msg);
         },
-        error:function (arg) {
-            console.log(arg)
-        }
+        error:function (msg) {
+            console.log(msg)
+        }   
     })
-
-    setInterval(function(){
-        // handle_thread_networks_topology_package(input);
-        $.ajax({
-        url: '/thread/api/topology',                              
-        async:true,                                             
-        contentType: 'application/json;charset=utf-8',         
-        type:'GET',                                             
-        dataType: "json",                                      
-        data: "",                                               
-        success:function (arg) {
-            console.log(arg); 
-            handle_thread_networks_topology_package(arg);
-        },
-        error:function (arg) {
-            console.log(arg)
-        }
-    })
-    },10000);
 }
 
+function click_build_thread_network_topology(arg)
+{
+    var timer = null;
+    if(arg.value == "Start"){
+        console.log("start to build Thread Topology for 16s.");   
+        clearInterval(timer);
+        
+        get_thread_network_topology();
+        timer = setInterval(get_thread_network_topology,16000);
+
+        arg.value = "Stop";
+        document.getElementById("btn_topology").innerHTML="Stop";
+    }
+    else
+    {
+        console.log("stop to build Thread Topology.");   
+        arg.value = "Start";
+        document.getElementById("btn_topology").innerHTML="Start";
+        clearInterval(timer);
+    }  
+}
+
+function click_reload_thread_network_topology()
+{
+    console.log("Reload Thread Topology.");   
+    get_thread_network_topology();
+}
 
 function intToHexString(num, len){
     var value;
@@ -571,7 +577,6 @@ class Topology_Graph
     }
 }
 
-
 function handle_thread_networks_topology_package(arg)
 {
     var nodeMap = {}
@@ -591,7 +596,7 @@ function handle_thread_networks_topology_package(arg)
     }
 
     count = 0; 
-    var node_info = arg["content"]["node"];
+    var node_info = arg["content"]["current_node"];
     for (diagOfNode of diag_package) {
         if ('ChildTable' in diagOfNode) {
             
@@ -679,12 +684,13 @@ function draw_thread_topology_graph(arg)
     var scale, len;
     var topology = new Topology_Graph();
     topology = arg;
-    //document.getElementById('tolology_canvas').innerHTML = '';
+    document.getElementById('tolology_canvas').innerHTML = '';
     scale = topology.graph_info.nodes.length;
-    len = 125 * Math.sqrt(scale);
-
-    console.log("nodes:",topology.graph_info.nodes);
-    console.log("links:",topology.graph_info.links);
+    len = 150 * Math.sqrt(scale);
+    
+    // console.log(len);
+    // console.log("nodes:",topology.graph_info.nodes);
+    // console.log("links:",topology.graph_info.links);
 
     // Topology graph
     svg = d3.select('.d3graph').append('svg')
@@ -754,10 +760,12 @@ function draw_thread_topology_graph(arg)
     // Tooltip style  for each node
     tooltip = d3.select('body')
         .append('div')
-        .attr('class', 'tooltip')
+        .attr('data-toggle', 'tooltip')
         .style('position', 'absolute')
         .style('z-index', '10')
-        .style('visibility', 'hidden')
+        .style('font-size', '17px')
+        .style('color', '#000000')
+        .style('display', 'block')
         .text('a simple tooltip');
 
     force = d3.layout.force()
@@ -791,15 +799,16 @@ function draw_thread_topology_graph(arg)
         })
         // Effect of mouseover on a line
         .on('mouseover', function(item) {
-            return tooltip.style('visibility', 'visible')
-                .text(item.linkInfo);
+            tip = item.source.Rloc16+"<="+item.weight+"=>"+item.target.Rloc16;
+            return tooltip.style('display', 'block')
+                .text(tip);
         })
         .on('mousemove', function() {
             return tooltip.style('top', (d3.event.pageY - 10) + 'px')
                 .style('left', (d3.event.pageX + 10) + 'px');
         })
         .on('mouseout', function() {
-            return tooltip.style('visibility', 'hidden');
+            return tooltip.style('display', 'none');
         });
 
 
@@ -812,7 +821,7 @@ function draw_thread_topology_graph(arg)
         .call(force.drag)
         // Tooltip effect of mouseover on a node 
         .on('mouseover', function(item) {
-            return tooltip.style('visibility', 'visible')
+            return tooltip.style('display', 'block')
                           .text(item.Rloc16 );
         })
         .on('mousemove', function() {
@@ -820,7 +829,7 @@ function draw_thread_topology_graph(arg)
                           .style('left', (d3.event.pageX + 10) + 'px');
         })
         .on('mouseout', function() {
-            return tooltip.style('visibility', 'hidden');
+            return tooltip.style('display', 'none');
         });
 
     d3.selectAll('.Child')
@@ -834,7 +843,7 @@ function draw_thread_topology_graph(arg)
             return item.Rloc16;
         })
         .on('mouseover', function(item) {
-            return tooltip.style('visibility', 'visible')
+            return tooltip.style('display', 'block')
                           .text(item.Rloc16 );
         })
         .on('mousemove', function() {
@@ -842,7 +851,7 @@ function draw_thread_topology_graph(arg)
                           .style('left', (d3.event.pageX + 10) + 'px');
         })
         .on('mouseout', function() {
-            return tooltip.style('visibility', 'hidden');
+            return tooltip.style('display', 'none');
         });
 
 
@@ -860,7 +869,7 @@ function draw_thread_topology_graph(arg)
             d3.select(this)
                 .transition()
                 .attr('r','9');
-            return tooltip.style('visibility', 'visible')
+            return tooltip.style('display', 'block')
                           .text(item.Rloc16);
         })
         .on('mousemove', function() {
@@ -869,7 +878,7 @@ function draw_thread_topology_graph(arg)
         })
         .on('mouseout', function() {
             d3.select(this).transition().attr('r','8');
-                return tooltip.style('visibility', 'hidden');
+                return tooltip.style('display', 'none');
         })
         // Effect that node will have a yellow edge when clicked
         .on('click', function(item) {
@@ -882,6 +891,7 @@ function draw_thread_topology_graph(arg)
             topology.nodeDetailInfo = item;
             topology.update_detail_list();
         });
+
     d3.selectAll('.Router')
         .append('circle')
         .attr('r', '8')
@@ -893,7 +903,7 @@ function draw_thread_topology_graph(arg)
             d3.select(this)
                 .transition()
                 .attr('r','8');
-            return tooltip.style('visibility', 'visible')
+            return tooltip.style('display', 'block')
                           .text(item.Rloc16);
         })
         .on('mousemove', function() {
@@ -904,7 +914,7 @@ function draw_thread_topology_graph(arg)
             d3.select(this)
                 .transition()
                 .attr('r','7');
-            return tooltip.style('visibility', 'hidden');
+            return tooltip.style('display', 'none');
         })
         // The same effect as Leader
         .on('click', function(item) {

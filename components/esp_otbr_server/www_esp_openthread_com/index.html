@@ -9,12 +9,12 @@
   <script src="/static/restful.js" defer="true"></script>
   <link href="/favicon.ico" rel="icon">
 
-  <link href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" rel="stylesheet">
+  <link href= "https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" rel="stylesheet">
   <script src="https://cdn.staticfile.org/jquery/1.10.2/jquery.min.js"></script>
   <script src="https://d3js.org/d3.v3.min.js"></script>
   <style>
     .container {
-      width: 1500px;
+      width: var(--container_width)
     }
   </style>
 
@@ -105,14 +105,14 @@
             <thead>
               <tr>
                 <th style="width: 100px;">No.</th>
-                <th>Network Name</th>
-                <th>Extended PAN ID</th>
-                <th>PAN ID</th>
-                <th>Mac Address</th>
+                <th style="width: 250px;">Network Name</th>
+                <th style="width: 240px;">Extended PAN ID</th>
+                <th style="width: 150px;">PAN ID</th>
+                <th style="width: 240px;">Mac Address</th>
                 <th style="width: 120px;">Channel</th>
                 <th style="width: 120px;">dBm</th>
                 <th style="width: 120px;">LQI</th>
-                <th style="width: 150px;">Action</th>
+                <th style="width: 140px;">Action</th>
               </tr>
             </thead>
             <tbody id="table_available_networks">
@@ -131,7 +131,7 @@
           </table>
         </div>
         <div class="row">
-          <button class="btn-submit" style="margin-top: 1%; margin-left: 1275px;"
+          <button class="btn-submit" style="margin-top: 1%; margin-left: 1355px;"
             onclick="get_threadScan_httpServer()">SCAN</button>
         </div>
       </div>
@@ -434,7 +434,7 @@
               <h4 style="font-weight:800">Network Name: &nbsp;<span id="topology_netwotkname" style="color: gray;">
                   unknown</span></h4>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
               <h4 style="font-weight:800">Leader: &nbsp;<span id="topology_leader" style="color: gray;"> unknown</span>
               </h4>
             </div>
@@ -443,17 +443,15 @@
                   unknown</span>
               </h4>
             </div>
-            <div class="col-md-2">
-              <button type="submit" onclick="click_build_thread_network_topology()">Reload</button>
+            <div class="col-md-3">
+              <button id="btn_topology" type="submit" value ="Start" onclick="click_build_thread_network_topology(this)">Start</button>
+              <button id="btn_topology" type="submit" value ="Reload" onclick="click_reload_thread_network_topology()">Reload</button>
             </div>
           </div>
           <hr />
-          <div style="width: 1350px; height: 700px;">
+          <div class="topology-graph">
             <div class="d3graph" id="tolology_canvas"></div>
           </div>
-          <!-- <canvas id="tolology_canvas" width="1350px" height="500px" style="border:3px solid #eee;">
-            HTML5 canvas label is not supported by your browser.
-          </canvas> -->
         </div>
       </div>
     </section>
@@ -464,7 +462,7 @@
           <p>If you meet some questions or have a few advises for us, there is a way to contact us.</p>
         </div>
         <div class="row">
-          <div class="col-md-11">
+          <div class="col-md-12">
             <div class="info">
               <h3>Get in Touch</h3>
               <p>There are some contact information maybe help to you, include Sales Questions, Technical Inquiries,

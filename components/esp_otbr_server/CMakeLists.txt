@@ -3,16 +3,16 @@ idf_component_register(
     INCLUDE_DIRS include
     PRIV_INCLUDE_DIRS private_include
     REQUIRES
-    json
-    mdns
-    fatfs
-    spiffs
-    esp_eth
-    nvs_flash
-    openthread
-    esp_http_server
-    extension_command
-    protocol_examples_common
+        json
+        mdns
+        fatfs
+        spiffs
+        esp_eth
+        nvs_flash
+        openthread
+        esp_http_server
+        extension_command
+        protocol_examples_common
     EMBED_FILES
     "favicon.ico"
 )

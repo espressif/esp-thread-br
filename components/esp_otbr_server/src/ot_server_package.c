@@ -25,16 +25,18 @@
 #include "openthread/netdiag.h"
 #include "openthread/thread_ftd.h"
 
+#include "esp_heap_caps.h"
+
 #define PACKAGE_TAG "ot_server_package"
 
 /*----------------------------------------------------------------------
                        ot_server_package
 ----------------------------------------------------------------------*/
 /**
- * @brief check the recceived package whether is correct
- * @param root the json type of package
- * @return ESP_OK: vaild
- * @return ESP_FAIL: invaild
+ * @brief Function is to check the received package whether is correct or not simply.
+ *
+ * @param[in] root The json type of received package.
+ * @return ESP_OK: The received package is vaild, otherwise is invaild.
  */
 esp_err_t verify_ot_server_package(cJSON *root)
 {
@@ -62,10 +64,11 @@ typedef enum {
     RESPONSE_RESULT_FAIL,
 } repsonse_result_t;
 /**
- * @brief encode @param msg to the json type of package
- * @param res the type of message, success or fail
- * @param msg the content of package
- * @return json type of agreement package
+ * @brief The functio is to encode @param msg to the json type of package.
+ *
+ * @param[in] res An enum's instance to mean the package is type.
+ * @param[in] msg A string mean the main content of package.
+ * @return the cSJON type of the response package.
  */
 static cJSON *encode_response_client_package(repsonse_result_t res, char *msg)
 {
@@ -151,10 +154,11 @@ static esp_err_t get_openthread_wpan(otInstance *ins, thread_wpan_status_t *wpan
 }
 
 /**
- * @brief get openthread border router status
- * @param thread_status is a ptr of ot_status_t,which will be send to client
- * @return ESP_OK:
- * @return ESP_FAIL:
+ * @brief The funciton is to get openthread border router status.
+ * include ipv6, network,node informatin,rcp and wpan.
+ *
+ * @param[in] thread_status A pointer to save the status of openthread.
+ * @return ESP_OK: succeed in get status, otherwise fail it.
  * @note @param thread_status need to free
  */
 static esp_err_t get_openthread_status(openthread_status_t *thread_status)
@@ -184,9 +188,9 @@ static esp_err_t get_openthread_status(openthread_status_t *thread_status)
 }
 
 /**
- * @brief pack the thread status to the json style
- * @param msg the ptr of thread_status's intance
- * @return the cjson about thread_status
+ * @brief The function is to get openthread status and pack it to the json type.
+ *
+ * @return the cJSON type of openthread status.
  */
 cJSON *encode_thread_status_package()
 {
@@ -215,7 +219,7 @@ cJSON *encode_thread_status_package()
  * @param agr the ptr of ot_server_package intance
  * @return ESP_OK
  */
-esp_err_t decode_thread_status_package(data_package_t *agr)
+esp_err_t decode_thread_status_package(data_package_t *package)
 {
     return ESP_OK;
 }
@@ -230,22 +234,23 @@ uint8_t g_avainetwork_id = 0;
 /* a semaphore for presenting the scanning action is completed. */
 SemaphoreHandle_t semaphore_discover_done = NULL;
 /**
- * @brief handle the callback of function otThreadDiscover, and add available networks to a list
- * @param aResult the callback of function otThreadDiscover
+ * @brief Thread function is to build an available Thread networks list with @param result.
+ *
+ * @param[in] result The returning result of function "otThreadDiscover()"
  */
-static void build_availableNetworks_list(otActiveScanResult *aResult)
+static void build_availableNetworks_list(otActiveScanResult *result)
 {
     g_avainetwork_id++;
     thread_network_information_t network;
 
     network.id = g_avainetwork_id;
-    memcpy(&network.network_name, &aResult->mNetworkName, sizeof(otNetworkName));
-    memcpy(&network.extended_panid.m8, &aResult->mExtendedPanId.m8, sizeof(otExtendedPanId));
-    network.panid = aResult->mPanId;
-    memcpy(&network.extended_address.m8, &aResult->mExtAddress.m8, sizeof(otExtAddress));
-    network.channel = aResult->mChannel;
-    network.rssi = aResult->mRssi;
-    network.lqi = aResult->mLqi;
+    memcpy(&network.network_name, &result->mNetworkName, sizeof(otNetworkName));
+    memcpy(&network.extended_panid.m8, &result->mExtendedPanId.m8, sizeof(otExtendedPanId));
+    network.panid = result->mPanId;
+    memcpy(&network.extended_address.m8, &result->mExtAddress.m8, sizeof(otExtAddress));
+    network.channel = result->mChannel;
+    network.rssi = result->mRssi;
+    network.lqi = result->mLqi;
 
     append_available_thread_networks_list(g_networkList, network);
 
@@ -258,22 +263,22 @@ static void build_availableNetworks_list(otActiveScanResult *aResult)
 }
 
 /**
- * @brief obtian the discover result, exit or registor
- * @param aResult the callback of function otThreadDiscover
- * @param aContext the callback of function otThreadDiscover, not used.
+ * @brief The function is to handle the returning result of @function of "otThreadDiscover()", exit or registor
+ * @param[in] result   The result of discvoering,inlcude some parameter for Thread network.
+ * @param[in] context  disbaled.
  */
-static void handle_active_scan_event(otActiveScanResult *aResult, void *aContext)
+static void handle_active_scan_event(otActiveScanResult *result, void *context)
 {
-    if ((aResult) == NULL) {
+    if ((result) == NULL) {
         xSemaphoreGive(semaphore_discover_done);
     } else {
-        build_availableNetworks_list(aResult);
+        build_availableNetworks_list(result);
     }
 }
 
 /**
- * @brief call otThreadDiscover function to get openthread available networks.
- * @param: none
+ * @brief The funciton is to call @function "otThreadDiscover()" to get openthread available networks.
+
  * @return OT_ERROR_NONE: no error happen in the process of discovering networks, on the contrary in other cases.
  */
 otError get_openthread_available_networks(void)
@@ -281,7 +286,7 @@ otError get_openthread_available_networks(void)
     esp_err_t ret = ESP_OK;
     otError error = OT_ERROR_NONE;
     uint32_t scanChannels = 0;
-    if(ret)
+    if (ret)
         return error;
     esp_openthread_lock_acquire(portMAX_DELAY);
     ESP_GOTO_ON_ERROR(error = otThreadDiscover(esp_openthread_get_instance(), scanChannels, OT_PANID_BROADCAST, false,
@@ -294,9 +299,11 @@ exit:
 }
 
 /**
- * @brief pack the thread networks list to the json style
- * @param nklist the ptr of network_list_t, which record the available thread network
- * @return the cjson about thread networks
+ * @brief The function is to pack the thread networks list to the json style,
+ *        which callback @function "otThreadDiscover()" to get the result of discovering available networks.
+ *        and build a list of available Thread networks.
+ *
+ * @return the cJSON type of the available thread networks/
  */
 cJSON *encode_available_thread_networks_package()
 {
@@ -318,6 +325,7 @@ cJSON *encode_available_thread_networks_package()
     if (!semaphore_discover_done)
         semaphore_discover_done = xSemaphoreCreateBinary(); /* create a binary semaphore */
     get_openthread_available_networks();
+
     xSemaphoreTake(semaphore_discover_done, portMAX_DELAY); /* wait for scan to end. */
 
     if (g_networkList == NULL) {
@@ -325,13 +333,13 @@ cJSON *encode_available_thread_networks_package()
         return root;
     }
 
-    g_networkList = g_networkList->next; /* skip head node */
+    thread_network_list_t *head = g_networkList->next; /* skip head node */
 
     cJSON *networks = cJSON_CreateArray();
-    while (g_networkList != NULL) {
-        cJSON *node = network_struct_convert2_json(g_networkList->network);
+    while (head != NULL) {
+        cJSON *node = network_struct_convert2_json(head->network);
         cJSON_AddItemToArray(networks, node);
-        g_networkList = g_networkList->next;
+        head = head->next;
     }
 
     cJSON *content = cJSON_CreateObject();
@@ -341,11 +349,13 @@ cJSON *encode_available_thread_networks_package()
 }
 
 /**
- * @brief decode the thread network to the json style
- * @param agr the ptr of ot_server_package intance
+ * @brief Thefunction is to decode the thread network to the json style
+ *
+ * @param package An api of "scan" agreement package
  * @return ESP_OK
+ * @note for subsequent functions.
  */
-esp_err_t decode_available_thread_networks_package(data_package_t *agr)
+esp_err_t decode_available_thread_networks_package(thread_network_information_t *package)
 {
     return ESP_OK;
 }
@@ -354,8 +364,9 @@ esp_err_t decode_available_thread_networks_package(data_package_t *agr)
                        form thread network
 ----------------------------------------------------------------------*/
 /**
- * @brief add the prefix's field,if the prefix lacks it
- * @param prefix the address's prefix
+ * @brief The function to add the prefix's field,if the prefix lacks it
+ *
+ * @param[in] prefix  A string of the address's prefix
  */
 void add_prefix_field(char *prefix)
 {
@@ -366,9 +377,10 @@ void add_prefix_field(char *prefix)
 }
 
 /**
- * @brief check the network's parameter, create new network, config network and start it
- * @param root the json type of etwork's parameter
- * @return the json type of responsing to client.
+ * @brief The function to check the network's parameter, create new network, config network and start it
+ *
+ * @param[in] content A cJSON pointer to an api of 'form' agreement package's content/
+ * @return The cSJON message about @param content whether is error to client.
  */
 cJSON *form_openthread_network(cJSON *content)
 {
@@ -449,119 +461,89 @@ cJSON *form_openthread_network(cJSON *content)
     return ret;
 }
 
-cJSON *thread_network_add_on_mesh_prefix(cJSON *content)
-{
-    cJSON *add_prefix = cJSON_GetObjectItem(content, "add_prefix");
-    cJSON *ret = NULL;
-    cJSON *temp = NULL;
-
-    char *on_mesh_prefix = NULL;
-    if (!(add_prefix)) {
-        ret = encode_response_client_package(RESPONSE_RESULT_FAIL, "Package type is error.");
-        return ret;
-    }
-
-    if ((temp = cJSON_GetObjectItem(add_prefix, "on_mesh_prefix"))) {
-        on_mesh_prefix = (char *)malloc(strlen(temp->valuestring) + 5);
-        memcpy(on_mesh_prefix, temp->valuestring, strlen(temp->valuestring) + 1);
-    }
-
-    add_prefix_field(on_mesh_prefix); /*the prefix need to point the length of field*/
-    /* core
-    otInstance *ins = esp_openthread_get_instance();
-    ---- */
-    ESP_LOGI(PACKAGE_TAG, "<================= Add Thread Prefix ======================>");
-    ESP_LOGD(PACKAGE_TAG, "on mesh prefix:%s", on_mesh_prefix);
-    ESP_LOGI(PACKAGE_TAG, "Succeed in adding prefix!"); /* successfully */
-    ESP_LOGI(PACKAGE_TAG, "<==========================================================>");
-    ret = encode_response_client_package(RESPONSE_RESULT_SUCCESS, "Succeed in adding prefix!");
-
-    free(on_mesh_prefix);
-    return ret;
-}
-
-cJSON *thread_network_delete_on_mesh_prefix(cJSON *content)
-{
-    cJSON *delete_prefix = cJSON_GetObjectItem(content, "delete_prefix");
-    cJSON *ret = NULL;
-    cJSON *temp = NULL;
-
-    char *on_mesh_prefix = NULL;
-    if (!(delete_prefix)) {
-        ret = encode_response_client_package(RESPONSE_RESULT_FAIL, "Package type is error.");
-        return ret;
-    }
-
-    if ((temp = cJSON_GetObjectItem(delete_prefix, "on_mesh_prefix"))) {
-        on_mesh_prefix = (char *)malloc(strlen(temp->valuestring) + 1);
-        memcpy(on_mesh_prefix, temp->valuestring, strlen(temp->valuestring) + 1);
-    }
-
-    add_prefix_field(on_mesh_prefix); /*the prefix need to point the length of field*/
-    /* core
-    otInstance *ins = esp_openthread_get_instance();
-    ---- */
-    ESP_LOGI(PACKAGE_TAG, "<================= Delete Thread Prefix ======================>");
-    ESP_LOGD(PACKAGE_TAG, "on mesh prefix:%s", on_mesh_prefix);
-    ESP_LOGI(PACKAGE_TAG, "Succeed in deleting prefix!"); /* successfully */
-    ESP_LOGI(PACKAGE_TAG, "<==========================================================>");
-    ret = encode_response_client_package(RESPONSE_RESULT_SUCCESS, "Succeed in deleting prefix!");
-
-    free(on_mesh_prefix);
-    return ret;
-}
-
 /*----------------------------------------------------------------------
                        thread network Topology
 ----------------------------------------------------------------------*/
-thread_diagnosticTlv_set_t  *g_diagnosticTlv_set = NULL;
+/* a global variable to record the diagnostic Tlv set, which will change
+as the change of thread network topology. */
+thread_diagnosticTlv_set_t *g_diagnosticTlv_set = NULL;
+/* a semaphore flag to start the topology function */
 SemaphoreHandle_t semaphore_diagnosticTlv_start = NULL;
-#define TOPOLOGY_UPDATE_TIMESAMPLE 2000         /* ms */
-static void update_diagnosticTlv_set(char * key, thread_diagnosticTlv_list_t *diag_list)
+/* the time for updating the thread networks topology. */
+#define TOPOLOGY_UPDATE_TIMEINTERVAL 2000 /* ms */
+
+/**
+ * @brief The function to update the diagnostic Tlv set with @param key and @param diag_list
+ *
+ * @param[in] key      :Thread's rloc16
+ * @param[in] diag_list:the list which record the diagnostic tlv information
+ */
+static void update_diagnosticTlv(char *key, thread_diagnosticTlv_list_t *diag_list)
 {
-    thread_diagnosticTlv_list_t *head = diag_list->next;    /* ship the first invaild node. */
-    update_thread_diagnosticTlv_set(g_diagnosticTlv_set,key,head);
+    thread_diagnosticTlv_list_t *head = diag_list->next; /* skip the first invaild node. */
+    update_thread_diagnosticTlv_set(g_diagnosticTlv_set, key, head);
 }
 
-static void diagnosticTlv_responese_callback(otError aError, const otMessage *aMessage, const otMessageInfo *aMessageInfo)
+/**
+ * @brief The funtion to get some diagnostic information about Thread's topology and update the diagnostic set.
+ *
+ * @param[in]  aError        The error when failed to get the response.
+ * @param[in]  aMessage      A pointer to the message buffer containing the received Network Diagnostic
+ *                           Get response payload. Available only when @p aError is `OT_ERROR_NONE`.
+ * @param[in]  aMessageInfo  A pointer to the message info for @p aMessage. Available only when
+ *                           @p aError is `OT_ERROR_NONE`.
+ */
+static void get_diagnosticTlv_information(otError aError, const otMessage *aMessage, const otMessageInfo *aMessageInfo)
 {
-    thread_diagnosticTlv_list_t *diag_list  = (thread_diagnosticTlv_list_t *)malloc(sizeof(thread_diagnosticTlv_list_t));
+    thread_diagnosticTlv_list_t *diag_list = (thread_diagnosticTlv_list_t *)malloc(sizeof(thread_diagnosticTlv_list_t));
     init_thread_diagnosticTlv_list(diag_list);
-    otNetworkDiagTlv        diagTlv;
-    otNetworkDiagIterator   iterator = OT_NETWORK_DIAGNOSTIC_ITERATOR_INIT;
-    otError                 error;
-    char                    rloc[7];
-    char                    keyRloc[7] = "0xffee";
-        
-    while((error = otThreadGetNextDiagnosticTlv(aMessage,&iterator,&diagTlv)) == OT_ERROR_NONE)
-    {
-        if(diagTlv.mType == OT_NETWORK_DIAGNOSTIC_TLV_SHORT_ADDRESS)  
-        {
-            sprintf(rloc,"0x%04x",diagTlv.mData.mAddr16);
-            strcpy(keyRloc,rloc);
+    otNetworkDiagTlv diagTlv;
+    otNetworkDiagIterator iterator = OT_NETWORK_DIAGNOSTIC_ITERATOR_INIT;
+    otError error;
+    char rloc[7];
+    char keyRloc[7] = "0xffee";
+
+    while ((error = otThreadGetNextDiagnosticTlv(aMessage, &iterator, &diagTlv)) == OT_ERROR_NONE) {
+        if (diagTlv.mType == OT_NETWORK_DIAGNOSTIC_TLV_SHORT_ADDRESS) {
+            sprintf(rloc, "0x%04x", diagTlv.mData.mAddr16);
+            strcpy(keyRloc, rloc);
         }
-        append_thread_diagnosticTlv_list(diag_list,diagTlv);
+        append_thread_diagnosticTlv_list(diag_list, diagTlv);
     }
-    update_diagnosticTlv_set(keyRloc,diag_list);
-    if(error != OT_ERROR_NONE)
+    update_diagnosticTlv(keyRloc, diag_list);
+    if (error != OT_ERROR_NONE)
         return;
-        
 }
 
-void diagnosticTlv_callback_handler(otError              aError,
-                                    otMessage *          aMessage,
-                                    const otMessageInfo *aMessageInfo,
-                                    void *               aContext)
+/**
+ * @brief This function pointer is called when Network Diagnostic Get response is received.
+ *
+ * @param[in]  aError        The error when failed to get the response.
+ * @param[in]  aMessage      A pointer to the message buffer containing the received Network Diagnostic
+ *                           Get response payload. Available only when @p aError is `OT_ERROR_NONE`.
+ * @param[in]  aMessageInfo  A pointer to the message info for @p aMessage. Available only when
+ *                           @p aError is `OT_ERROR_NONE`.
+ * @param[in]  aContext      A pointer to application-specific context.
+ *
+ */
+void diagnosticTlv_callback_handler(otError aError, otMessage *aMessage, const otMessageInfo *aMessageInfo,
+                                    void *aContext)
 {
-    if(aError == OT_ERROR_NONE)
-        diagnosticTlv_responese_callback(aError, aMessage, aMessageInfo);
+    if (aError == OT_ERROR_NONE) /* get function will be executed only aError is OT_ERROR_NONE */
+        get_diagnosticTlv_information(aError, aMessage, aMessageInfo);
 }
 
 /* Default TlvTypes for Diagnostic infromation */
 static const uint8_t kAllTlvTypes[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 16, 17, 19};
-// MulticastAddr
+/* MulticastAddr */
 static const char *kMulticastAddrAllRouters = "ff03::2";
-static esp_err_t thread_network_build_topology()
+
+/**
+ * @brief the function will collect network's topology changes and update the set of diagnostic.
+ *
+ * @return ESP_OK: succeed in get a Network Diagnostic request. ottherwise, fail to do it.
+ */
+static esp_err_t build_thread_network_topology()
 {
     otError error = OT_ERROR_NONE;
     otInstance *ins = esp_openthread_get_instance();
@@ -569,65 +551,60 @@ static esp_err_t thread_network_build_topology()
     otIp6Address multicastAddress;
 
     esp_openthread_lock_acquire(portMAX_DELAY);
-    ESP_RETURN_ON_ERROR(error = otThreadSendDiagnosticGet(  ins,
-                                                            &rloc16address, 
-                                                            kAllTlvTypes,
-                                                            sizeof(kAllTlvTypes),
-                                                            &diagnosticTlv_callback_handler,
-                                                            NULL), 
-                        PACKAGE_TAG,
-                        "Fail to send diagnostic rloc16address.");
-    ESP_RETURN_ON_ERROR(error = otIp6AddressFromString(kMulticastAddrAllRouters,&multicastAddress),
-                        PACKAGE_TAG,"Fail to convert ipv6 to string.");
-    
-    ESP_RETURN_ON_ERROR(error = otThreadSendDiagnosticGet(  ins,
-                                                            &multicastAddress, 
-                                                            kAllTlvTypes,
-                                                            sizeof(kAllTlvTypes),
-                                                            &diagnosticTlv_callback_handler,
-                                                            NULL), 
-                        PACKAGE_TAG,
-                        "Fail to send diagnostic multicastAddress.");
+    ESP_RETURN_ON_ERROR(error = otThreadSendDiagnosticGet(ins, &rloc16address, kAllTlvTypes, sizeof(kAllTlvTypes),
+                                                          &diagnosticTlv_callback_handler, NULL),
+                        PACKAGE_TAG, "Fail to send diagnostic rloc16address.");
+    ESP_RETURN_ON_ERROR(error = otIp6AddressFromString(kMulticastAddrAllRouters, &multicastAddress), PACKAGE_TAG,
+                        "Fail to convert ipv6 to string.");
+
+    ESP_RETURN_ON_ERROR(error = otThreadSendDiagnosticGet(ins, &multicastAddress, kAllTlvTypes, sizeof(kAllTlvTypes),
+                                                          &diagnosticTlv_callback_handler, NULL),
+                        PACKAGE_TAG, "Fail to send diagnostic multicastAddress.");
     esp_openthread_lock_release();
     return ESP_OK;
 }
 
+/**
+ * @brief This function create freeRTOS task for miantaining the diagnostic Tlv set in fixed time.
+ */
 static void ot_task_thread_networks_topology(void *arg)
 {
-    vTaskDelay(TOPOLOGY_UPDATE_TIMESAMPLE / portTICK_PERIOD_MS);
-    while(true)
-    {
-        if(thread_network_build_topology()){
-            ESP_LOGW(PACKAGE_TAG,"Fail to build thread_network topology.");
-        }   
-        else
-            ESP_LOGI(PACKAGE_TAG,"update thread networks topology set.");
-        vTaskDelay(TOPOLOGY_UPDATE_TIMESAMPLE / portTICK_PERIOD_MS);
-        
+    vTaskDelay(TOPOLOGY_UPDATE_TIMEINTERVAL / portTICK_PERIOD_MS);
+    while (true) {
+        if (build_thread_network_topology()) {
+            ESP_LOGW(PACKAGE_TAG, "Fail to build thread_network topology.");
+        } else
+            ESP_LOGI(PACKAGE_TAG, "update thread networks topology set.");
+        vTaskDelay(TOPOLOGY_UPDATE_TIMEINTERVAL / portTICK_PERIOD_MS);
     }
     destroy_thread_diagnosticTlv_set(g_diagnosticTlv_set);
     vTaskDelete(NULL);
-
 }
 
+/**
+ * @brief This function to get current thread node's basic information,inlcude
+ * Network Name. extended_panid,extended_address,rloc and router number.
+ *
+ * @param[in] ins A instance of openthread objdect.
+ * @return A struct of thread's node information.
+ */
 thread_node_informaiton_t get_openthread_node_information(otInstance *ins)
 {
     thread_node_informaiton_t node;
-    if(otThreadGetLeaderData(ins, &node.leader_data))
-        ESP_LOGW(PACKAGE_TAG,"Fail to get node's leader data.");
+    if (otThreadGetLeaderData(ins, &node.leader_data))
+        ESP_LOGW(PACKAGE_TAG, "Fail to get node's leader data.");
 
-    node.role        = otThreadGetDeviceRole(ins);
-    node.rloc16      = otThreadGetRloc16(ins);
-    memcpy(&node.extended_address,otLinkGetExtendedAddress(ins),OT_EXT_ADDRESS_SIZE);
-    memcpy(&node.network_name, otThreadGetNetworkName(ins),OT_NETWORK_NAME_MAX_SIZE);
-    memcpy(&node.extended_panid,otThreadGetExtendedPanId(ins),OT_EXT_PAN_ID_SIZE);
-    memcpy(node.rloc_address.mFields.m8,otThreadGetRloc(ins),OT_IP6_ADDRESS_SIZE);
+    node.role = otThreadGetDeviceRole(ins);
+    node.rloc16 = otThreadGetRloc16(ins);
+    memcpy(&node.extended_address, otLinkGetExtendedAddress(ins), OT_EXT_ADDRESS_SIZE);
+    memcpy(&node.network_name, otThreadGetNetworkName(ins), OT_NETWORK_NAME_MAX_SIZE);
+    memcpy(&node.extended_panid, otThreadGetExtendedPanId(ins), OT_EXT_PAN_ID_SIZE);
+    memcpy(node.rloc_address.mFields.m8, otThreadGetRloc(ins), OT_IP6_ADDRESS_SIZE);
 
     uint8_t maxRouterId = otThreadGetMaxRouterId(ins);
     otRouterInfo router_info;
     node.router_number = 0;
-    for (uint8_t i = 0; i <= maxRouterId; ++i)
-    {
+    for (uint8_t i = 0; i <= maxRouterId; ++i) {
         if (otThreadGetRouterInfo(ins, i, &router_info) != OT_ERROR_NONE)
             continue;
         ++node.router_number;
@@ -635,61 +612,58 @@ thread_node_informaiton_t get_openthread_node_information(otInstance *ins)
     return node;
 }
 
+/**
+ * @brief The function to encode Thread's current node's information to a agreement package.
+ */
 cJSON *encode_thread_node_information_package()
-{   
-    data_package_t tw = {
-        .version = OT_SERVER_PACKAGE_VERSION_NUMBER, 
-        .content = NULL
-    };
+{
+    data_package_t tw = {.version = OT_SERVER_PACKAGE_VERSION_NUMBER, .content = NULL};
     cJSON *root = cJSON_CreateObject();
     cJSON_AddItemToObject(root, "version", cJSON_CreateString(tw.version));
     thread_node_informaiton_t node = get_openthread_node_information(esp_openthread_get_instance());
-    cJSON * ret = thread_node_struct_convert2_json(&node);
+    cJSON *ret = thread_node_struct_convert2_json(&node);
     cJSON *content = cJSON_CreateObject();
-    cJSON_AddItemToObject(content, "node", ret);
+    cJSON_AddItemToObject(content, "current_node", ret);
     cJSON_AddItemToObject(root, "content", content);
     return root;
 }
-
+/**
+ * @brief The function to encode Thread's topology information to a agreement package.
+ */
 cJSON *encode_thread_networks_topology_package()
 {
-    data_package_t tw = {
-        .version = OT_SERVER_PACKAGE_VERSION_NUMBER, 
-        .content = NULL
-    };
+    data_package_t tw = {.version = OT_SERVER_PACKAGE_VERSION_NUMBER, .content = NULL};
     cJSON *root = cJSON_CreateObject();
     cJSON_AddItemToObject(root, "version", cJSON_CreateString(tw.version));
 
-    if(semaphore_diagnosticTlv_start == NULL)           /* start topology task. only once */
+    if (semaphore_diagnosticTlv_start == NULL) /* start topology task. only once */
     {
         g_diagnosticTlv_set = (thread_diagnosticTlv_set_t *)malloc(sizeof(thread_diagnosticTlv_set_t));
-        init_thread_diagnosticTlv_set(g_diagnosticTlv_set,"0x0000");
+        init_thread_diagnosticTlv_set(g_diagnosticTlv_set, "0x0000");
         semaphore_diagnosticTlv_start = xSemaphoreCreateBinary();
-        if(thread_network_build_topology())
-            ESP_LOGW(PACKAGE_TAG,"Fail to build thread_network topology.");
-        xSemaphoreTake(semaphore_diagnosticTlv_start, TOPOLOGY_UPDATE_TIMESAMPLE / portTICK_PERIOD_MS);                   /* wait for diagnostic to end. */
-        xTaskCreate(ot_task_thread_networks_topology, "ot_br_server_topology", 4096, NULL, 7, NULL);  /* this task priority is higher than task 'ot_br_server' */
-        
+        if (build_thread_network_topology())
+            ESP_LOGW(PACKAGE_TAG, "Fail to build thread_network topology.");
+        xSemaphoreTake(semaphore_diagnosticTlv_start,
+                       TOPOLOGY_UPDATE_TIMEINTERVAL / portTICK_PERIOD_MS); /* wait for diagnostic to end. */
+        xTaskCreate(ot_task_thread_networks_topology, "ot_br_server_topology", 4096, NULL, 4,
+                    NULL); /* this task priority is higher than task 'ot_br_server' */
+
         ESP_LOGI(PACKAGE_TAG, "<==================== Thread Topology =======================>");
         ESP_LOGI(PACKAGE_TAG, "thread diagnostic Tlv task start.");
         ESP_LOGI(PACKAGE_TAG, "<============================================================>");
     }
 
-    cJSON * topology = dailnosticTlv_set_convert2_json(g_diagnosticTlv_set);
-    cJSON * content = cJSON_CreateObject();
+    cJSON *topology = dailnosticTlv_set_convert2_json(g_diagnosticTlv_set);
+    cJSON *content = cJSON_CreateObject();
     cJSON_AddItemToObject(content, "topology", topology);
-   
+
     thread_node_informaiton_t ret = get_openthread_node_information(esp_openthread_get_instance());
-    cJSON * node = thread_node_struct_convert2_json(&ret);
-    cJSON_AddItemToObject(content, "node", node);
+    cJSON *node = thread_node_struct_convert2_json(&ret);
+    cJSON_AddItemToObject(content, "current_node", node);
     cJSON_AddItemToObject(root, "content", content);
+
     ESP_LOGI(PACKAGE_TAG, "<==================== Thread Topology =======================>");
     ESP_LOGI(PACKAGE_TAG, "encode thread networks topology and node information package completed.");
     ESP_LOGI(PACKAGE_TAG, "<============================================================>");
     return root;
 }
-
-
-
-
-

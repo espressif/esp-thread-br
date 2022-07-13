@@ -58,8 +58,9 @@ typedef struct request_url {
  Note：REST API Configure
 -----------------------------------------------------*/
 /**
- * @brief extract http_client's request message by json
- * @param req the request for http_client
+ * @brief The function is to convert client's http request message to cSJON type.
+ *
+ * @param[in] req A request from http client.
  * @return the json message
  * @note return result needs to free.
  */
@@ -95,22 +96,24 @@ static cJSON *http_request_convert2_json(httpd_req_t *req)
  Note：Openthread Discover
 -----------------------------------------------------*/
 /**
- * @brief a handler of client requests the available thread networks by http_get way
+ * @brief The function is to handle a client's request which requires to get
+ * the available thread networks by 'HTTP_GET' way.
+ *
  * @param req the request for http_client
  * @return ESP_OK: on success, ESP_FAIL: on failure
  */
 static esp_err_t thread_scan_networks_get_handler(httpd_req_t *req)
 {
+    ESP_LOGI(HTTP_SERVER_TAG, ">>>>>>>>>>>>>>>>>>>>>>>>> Discover <<<<<<<<<<<<<<<<<<<<<<<<<");
     httpd_resp_set_type(req, "application/json");
-    cJSON *json_ret = encode_available_thread_networks_package(); /* encode the package */
-    const char *send_msg = cJSON_Print(json_ret);
-
-    ESP_LOGI(HTTP_SERVER_TAG, "send: %s\r\n", send_msg);
+    cJSON *root = encode_available_thread_networks_package(); /* encode the package */
+    const char *send_msg = cJSON_Print(root);
+    ESP_LOGD(HTTP_SERVER_TAG, "output: %s\r\n", send_msg);
 
     httpd_resp_sendstr(req, send_msg);
-
     cJSON_free((void *)send_msg);
-    cJSON_Delete(json_ret);
+    cJSON_Delete(root);
+
     return ESP_OK;
 }
 
@@ -118,8 +121,9 @@ static esp_err_t thread_scan_networks_get_handler(httpd_req_t *req)
  Note：Openthread Join
 -----------------------------------------------------*/
 /**
- * @brief a handler of client requests to join the thread network by http_post way
- * @param req the request for http_client
+ * @brief The function is to  handle a client's request which requires to join the thread network by "HTTP_POST" way.
+ *
+ * @param[in] req The request for http_client.
  * @return ESP_OK: ESP_OK: on success, ESP_FAIL: on failure
  */
 static esp_err_t thread_join_network_post_handler(httpd_req_t *req)
@@ -137,42 +141,17 @@ static esp_err_t thread_join_network_post_handler(httpd_req_t *req)
 }
 
 /*-----------------------------------------------------
- Note：Openthread Topology
------------------------------------------------------*/
-/**
- * @brief topology respents the relation among every thread node.
- * @param req the request for http_client
- * @return ESP_OK: ESP_OK: on success, ESP_FAIL: on failure
- */
-static esp_err_t thread_topology_network_get_handler(httpd_req_t *req)
-{
-    httpd_resp_set_type(req, "application/json");
-    cJSON * root = encode_thread_networks_topology_package();
-    if(root != NULL)
-    {
-        char * send_msg= cJSON_Print(root); 
-        printf("output: %s\r\n",send_msg);
-        httpd_resp_sendstr(req, send_msg);
-        cJSON_Delete(root);
-    }
-    else
-    {
-        ESP_LOGW(HTTP_SERVER_TAG,"Fail to encode thread_network_topology.");
-        return ESP_FAIL;
-    }
-    return ESP_OK;
-}
-
-/*-----------------------------------------------------
  Note：Openthread Form
 -----------------------------------------------------*/
 /**
- * @brief a handler of client requests to form thread network
- * @param req the request for http_client
- * @return ESP_OK: ESP_OK: on success, ESP_FAIL: on failure
+ * @brief The function is to handle a request from client, which requires Thread to form a Network.
+ *
+ * @param[in] req The request for http_client.
+ * @return ESP_OK: ESP_OK: on success, ESP_FAIL: on failure.
  */
 static esp_err_t thread_form_network_post_handler(httpd_req_t *req)
 {
+    ESP_LOGI(HTTP_SERVER_TAG, ">>>>>>>>>>>>>>>>>>>>>>>>> Form <<<<<<<<<<<<<<<<<<<<<<<<<");
     cJSON *root = http_request_convert2_json(req);
     cJSON *content = cJSON_GetObjectItem(root, "content");
 
@@ -194,6 +173,7 @@ static esp_err_t thread_form_network_post_handler(httpd_req_t *req)
     cJSON_free(root);
     cJSON_free((void *)send_msg);
     cJSON_Delete(response);
+
     return ESP_OK;
 }
 
@@ -201,12 +181,14 @@ static esp_err_t thread_form_network_post_handler(httpd_req_t *req)
  Note：Openthread Status
 -----------------------------------------------------*/
 /**
- * @brief response the thread status to client by get
- * @param req the request for http_client
- * @return ESP_OK: on success, ESP_FAIL: on failure
+ * @brief The function is to response the requirement from client by "HTTP_GET" which need to get thread status.
+ *
+ * @param[in] req The request for http_client.
+ * @return ESP_OK: ESP_OK: on success, ESP_FAIL: on failure.
  */
 static esp_err_t thread_status_get_handler(httpd_req_t *req)
 {
+    ESP_LOGI(HTTP_SERVER_TAG, ">>>>>>>>>>>>>>>>>>>>>>>>> Status <<<<<<<<<<<<<<<<<<<<<<<<<");
     httpd_resp_set_type(req, "application/json");
     cJSON *ret = encode_thread_status_package(); /* encode json package */
     const char *send_msg = cJSON_Print(ret);
@@ -222,11 +204,41 @@ static esp_err_t thread_status_get_handler(httpd_req_t *req)
 }
 
 /*-----------------------------------------------------
+ Note：Openthread Topology
+-----------------------------------------------------*/
+/**
+ * @brief The function is to handle a request which requires to get the topology relation among every thread node.
+ *
+ * @param[in] req The request for http_client.
+ * @return ESP_OK: ESP_OK: on success, ESP_FAIL: on failure
+ */
+
+static esp_err_t thread_topology_network_get_handler(httpd_req_t *req)
+{
+    ESP_LOGI(HTTP_SERVER_TAG, ">>>>>>>>>>>>>>>>>>>>>>>>> Topology <<<<<<<<<<<<<<<<<<<<<<<<<");
+    httpd_resp_set_type(req, "application/json");
+    cJSON *root = encode_thread_networks_topology_package();
+    if (root != NULL) {
+        char *send_msg = cJSON_Print(root);
+        ESP_LOGD(HTTP_SERVER_TAG, "output: %s\r\n", send_msg);
+        httpd_resp_sendstr(req, send_msg);
+        cJSON_free(send_msg);
+        cJSON_Delete(root);
+    } else {
+        ESP_LOGW(HTTP_SERVER_TAG, "Fail to encode thread_network_topology.");
+        cJSON_Delete(root);
+        return ESP_FAIL;
+    }
+    return ESP_OK;
+}
+/*-----------------------------------------------------
  Note：Handling for Client request
 -----------------------------------------------------*/
 /**
- * @brief provide the blank page of html
- * @param req the request from client's browser
+ * @brief The function is to return a blank html to client. when client accesses a error link, the function will be
+ * call.
+ *
+ * @param[in] req the request from client's browser
  * @return ESP_OK: on success, ESP_FAIL: on failure
  */
 static esp_err_t blank_html_get_handler(httpd_req_t *req)
@@ -237,9 +249,10 @@ static esp_err_t blank_html_get_handler(httpd_req_t *req)
 }
 
 /**
- * @brief provide the favicon for GUI
- * @param req the request from client's browser
- * @return ESP_OK: on success, ESP_FAIL: on failure
+ * @brief The function is to provide the favicon for GUI.
+ *
+ * @param[in] req the request from client's browser.
+ * @return ESP_OK: on success, ESP_FAIL: on failure.
  */
 static esp_err_t favicon_get_handler(httpd_req_t *req)
 {
@@ -252,9 +265,10 @@ static esp_err_t favicon_get_handler(httpd_req_t *req)
 }
 
 /**
- * @brief send msg to client accord to the path of file
- * @param req the request from the client
- * @param path the path of file
+ * @brief The function provide a method to send message to @param req client accord to @param path.
+ *
+ * @param[in] req  The request from the client
+ * @param[in] path A string represents the path of file which you want to send.
  * @return Whether the message is sent or not
  */
 static esp_err_t httpd_resp_send_spiffs_file(httpd_req_t *req, char *path)
@@ -279,8 +293,9 @@ static esp_err_t httpd_resp_send_spiffs_file(httpd_req_t *req, char *path)
 }
 
 /**
- * @brief provide the index.html for GUI
- * @param req the request from client's browser
+ * @brief The function is to provide the index.html for GUI,when the client login the web.
+ *
+ * @param req the request from client's browser.
  * @return ESP_OK: on success, ESP_FAIL: on failure
  */
 static esp_err_t index_html_get_handler(httpd_req_t *req, char *path)
@@ -309,10 +324,11 @@ static esp_err_t script_js_get_handler(httpd_req_t *req, char *path)
 }
 
 /**
- * @brief parsing @param parse_url to obtain vaild information for returning
- * @param uri[string]: the request uri from client
- * @param parse_url[struct]: a result from http_parser_parse_url
- * @param base_path[string]: the base path which points to spiffs.
+ * @brief The function is to parse @param parse_url to obtain vaild information for returning
+ *
+ * @param[in] uri       A string points the request uri from client
+ * @param[in] parse_url A pointer point to the result structure for @function "http_parser_parse_url()".
+ * @param[in] base_path A string pointer point the base "spiffs" path.
  * @return the vaild information from @param parse_url
  */
 static reqeust_url_t parse_request_url_information(const char *uri, const struct http_parser_url *parse_url,
@@ -339,8 +355,9 @@ static reqeust_url_t parse_request_url_information(const char *uri, const struct
     return ret;
 }
 /**
- * @brief verify and handle the client's default request, return relative information to client.
- * @param req: client's request.
+ * @brief The function is to verify and handle the client's default request, return corrresponding file to client.
+ *
+ * @param[in] req A request of client's/
  * @return ESP_OK: on success, ESP_FAIL: on failure.
  */
 static esp_err_t default_urls_get_handler(httpd_req_t *req)
@@ -381,9 +398,9 @@ static esp_err_t default_urls_get_handler(httpd_req_t *req)
  Note：Server Start
 -----------------------------------------------------*/
 /**
- * @brief Create an HTTP server and register an accessible URI
- * @param base_path the base path of spiffs
- * @param host_ip the server ip, provided by the connected wifi, recorded by g_server.ip
+ * @brief The function is to create an HTTP server and register an accessible URI
+ *
+ * @param[in] host_ip A IPvr4 address provided by the connected wifi, recorded by g_server.ip
  * @return ESP_OK: on success, ESP_FAIL: on failure
  */
 static esp_err_t start_http_server(const char *host_ip)
@@ -445,9 +462,9 @@ static esp_err_t start_http_server(const char *host_ip)
                                                  .handler = thread_form_network_post_handler,
                                                  .user_ctx = server_data};
     httpd_uri_t thread_topology_uris_post = {.uri = "/thread/api/topology",
-                                                .method = HTTP_GET,
-                                                .handler = thread_topology_network_get_handler,
-                                                .user_ctx = server_data};
+                                             .method = HTTP_GET,
+                                             .handler = thread_topology_network_get_handler,
+                                             .user_ctx = server_data};
     // httpd_register_uri_handler(g_server.handle, &webSocket);            //care for the order
     httpd_register_uri_handler(g_server.handle, &thread_status_uris_get);
     httpd_register_uri_handler(g_server.handle, &thread_scan_network_uris_get);
