@@ -130,7 +130,7 @@ static esp_err_t thread_scan_networks_get_handler(httpd_req_t *req)
     httpd_resp_sendstr(req, package);
     cJSON_free(package);
     cJSON_Delete(response);
-    
+
     ESP_LOGI(WEB_TAG, "<==================== Thread Discover ======================>");
     ESP_LOGI(WEB_TAG, "available thread networks  package has been sent.");
     ESP_LOGI(WEB_TAG, "<==========================================================>");
@@ -149,9 +149,9 @@ static esp_err_t thread_scan_networks_get_handler(httpd_req_t *req)
 static esp_err_t thread_form_network_post_handler(httpd_req_t *req)
 {
     cJSON *request = web_data_package_convert2_json(req);
-    if(!request){
-         ESP_LOGW(WEB_TAG,"Fail to parse from data package.");
-         return ESP_FAIL;
+    if (!request) {
+        ESP_LOGW(WEB_TAG, "Fail to parse from data package.");
+        return ESP_FAIL;
     }
 
     cJSON *content = cJSON_GetObjectItem(request, "content");
@@ -172,7 +172,7 @@ static esp_err_t thread_form_network_post_handler(httpd_req_t *req)
     cJSON_free(package);
     cJSON_Delete(response);
     ESP_LOGI(WEB_TAG, "<===================== Thread Form ========================>");
-    ESP_LOGI(WEB_TAG, "Succeed in forming thread network!"); 
+    ESP_LOGI(WEB_TAG, "Succeed in forming thread network!");
     ESP_LOGI(WEB_TAG, "<==========================================================>");
     return ESP_OK;
 }
@@ -188,7 +188,6 @@ static esp_err_t thread_form_network_post_handler(httpd_req_t *req)
  */
 static esp_err_t thread_status_get_handler(httpd_req_t *req)
 {
-    
     cJSON *response = response_thread_status_package(); /* encode json package */
     char *package = cJSON_Print(response);
     ESP_LOGD(WEB_TAG, "package: %s\r\n", package);
@@ -216,20 +215,19 @@ static esp_err_t thread_status_get_handler(httpd_req_t *req)
 
 static esp_err_t thread_topology_network_post_handler(httpd_req_t *req)
 {
-
     cJSON *request = web_data_package_convert2_json(req);
-    if(!request){
-        ESP_LOGW(WEB_TAG,"Fail to parse topology data package.");
+    if (!request) {
+        ESP_LOGW(WEB_TAG, "Fail to parse topology data package.");
         return ESP_FAIL;
     }
     cJSON *content = cJSON_GetObjectItem(request, "content");
-    if(!content){
+    if (!content) {
         ESP_LOGW(WEB_TAG, "parsing form package content error.");
         return ESP_FAIL;
     }
 
     cJSON *response = response_thread_network_tolplogy(content);
-    
+
     if (response != NULL) {
         char *package = cJSON_Print(response);
         ESP_LOGD(WEB_TAG, "output: %s\r\n", package);
@@ -242,13 +240,11 @@ static esp_err_t thread_topology_network_post_handler(httpd_req_t *req)
     } else {
         ESP_LOGW(WEB_TAG, "Fail to encode thread_network_topology.");
     }
-    
+
     cJSON_Delete(response);
     cJSON_Delete(request);
     return ESP_OK;
 }
-
-
 
 /*-----------------------------------------------------
  Note：Handling for Client request

@@ -492,8 +492,8 @@ thread_diagnosticTlv_set_t *g_diagnosticTlv_set = NULL;
  */
 static void update_diagnosticTlv(char *key, thread_diagnosticTlv_list_t *diag_list)
 {
-    thread_diagnosticTlv_list_t *head = diag_list->next;    /* skip the first invaild node. */
-    free(diag_list->diagTlv);                               /* aviod to lack memory, free the first invaild node. */
+    thread_diagnosticTlv_list_t *head = diag_list->next; /* skip the first invaild node. */
+    free(diag_list->diagTlv);                            /* aviod to lack memory, free the first invaild node. */
     free(diag_list);
     update_thread_diagnosticTlv_set(g_diagnosticTlv_set, key, head);
 }
@@ -630,8 +630,6 @@ cJSON *encode_thread_node_information_package()
  */
 static void ot_task_thread_network_topology(void *arg)
 {
-    vTaskDelay(TOPOLOGY_UPDATE_TIMEINTERVAL / portTICK_PERIOD_MS);
-    
     while (true) {
         if (build_thread_network_topology()) {
             ESP_LOGW(PACKAGE_TAG, "Fail to build thread_network topology.");
@@ -649,10 +647,9 @@ static void ot_task_thread_network_topology(void *arg)
  */
 static cJSON *encode_thread_network_topology_package()
 {
-    if(g_diagnosticTlv_set == NULL)
-    {
+    if (g_diagnosticTlv_set == NULL) {
         g_diagnosticTlv_set = (thread_diagnosticTlv_set_t *)malloc(sizeof(thread_diagnosticTlv_set_t));
-        init_thread_diagnosticTlv_set(g_diagnosticTlv_set, "0x0000");   
+        init_thread_diagnosticTlv_set(g_diagnosticTlv_set, "0x0000");
     }
 
     cJSON *content = cJSON_CreateObject();
@@ -671,54 +668,47 @@ TaskHandle_t Topology_Task_Handle = NULL;
 /**
  * @brief The function is to response Thread topology request,if it will create the Diagnostic task which is NULL.
  *      the command given by client would ctrl the Diagnostic task's state "Running" or "Suspend".
- * 
+ *
  * @param content A pointer points the command package given by client.
  * @return the cJSON type of topology data package.
  */
-cJSON * response_thread_network_tolplogy(cJSON *content)
+cJSON *response_thread_network_tolplogy(cJSON *content)
 {
-
-    if(Topology_Task_Handle == NULL)
-    {
-        if(g_diagnosticTlv_set == NULL)
-        {
+    if (Topology_Task_Handle == NULL) {
+        if (g_diagnosticTlv_set == NULL) {
             g_diagnosticTlv_set = (thread_diagnosticTlv_set_t *)malloc(sizeof(thread_diagnosticTlv_set_t));
-            init_thread_diagnosticTlv_set(g_diagnosticTlv_set, "0x0000");   
+            init_thread_diagnosticTlv_set(g_diagnosticTlv_set, "0x0000");
         }
-        xTaskCreate(ot_task_thread_network_topology, "ot_br_server_topology", 4096, NULL, 4,&Topology_Task_Handle); 
-        vTaskDelay(1000/portTICK_PERIOD_MS);
+        xTaskCreate(ot_task_thread_network_topology, "ot_br_server_topology", 4096, NULL, 4, &Topology_Task_Handle);
+        vTaskDelay(TOPOLOGY_UPDATE_TIMEINTERVAL /
+                   portTICK_PERIOD_MS); /*for waiting diagnosticTlv to buid Thread's topology. in first time.*/
         ESP_LOGI(PACKAGE_TAG, "<==================== Thread Topology =======================>");
         ESP_LOGI(PACKAGE_TAG, "thread diagnostic Tlv task start.");
         ESP_LOGI(PACKAGE_TAG, "<============================================================>");
     }
 
-    web_data_package_t tw = {
-        .version = WEB_PACKAGE_VERSION_NUMBER, 
-        .content = NULL
-    };
+    web_data_package_t tw = {.version = WEB_PACKAGE_VERSION_NUMBER, .content = NULL};
     cJSON *root = cJSON_CreateObject();
     cJSON_AddItemToObject(root, "version", cJSON_CreateString(tw.version));
 
-    cJSON *command = cJSON_GetObjectItem(content,"topology");  
-    cJSON * result = NULL;
+    cJSON *command = cJSON_GetObjectItem(content, "topology");
+    cJSON *result = NULL;
 
-    if(!strcmp(command->valuestring,"Running"))       /* command: Running topology.*/
+    if (!strcmp(command->valuestring, "Running")) /* command: Running topology.*/
     {
-        if(eTaskGetState(Topology_Task_Handle)  == eSuspended)
+        if (eTaskGetState(Topology_Task_Handle) == eSuspended)
             vTaskResume(Topology_Task_Handle);
-                
-        result = encode_thread_network_topology_package();  
+
+        result = encode_thread_network_topology_package();
         cJSON_AddItemToObject(root, "content", result);
-        
-    }
-    else if(!strcmp(command->valuestring,"Suspend"))   /* command: Suspend topology.*/
+
+    } else if (!strcmp(command->valuestring, "Suspend")) /* command: Suspend topology.*/
     {
         eTaskState task_state = eTaskGetState(Topology_Task_Handle);
-         if( task_state != eDeleted && task_state != eSuspended)
-            vTaskSuspend(Topology_Task_Handle);     
-    }
-    else
-        ESP_LOGW(PACKAGE_TAG,"Invaild Command.");
+        if (task_state != eDeleted && task_state != eSuspended)
+            vTaskSuspend(Topology_Task_Handle);
+    } else
+        ESP_LOGW(PACKAGE_TAG, "Invaild Command.");
 
-    return root; 
+    return root;
 }
