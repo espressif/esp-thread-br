@@ -1,5 +1,19 @@
-#include "ot_server.h"
-#include "ot_server_package.h"
+/*
+ * SPDX-FileCopyrightText: 2021-2022 Espressif Systems (Shanghai) CO LTD
+ *
+ * SPDX-License-Identifier: CC0-1.0
+ *
+ * OpenThread Command Line Example
+ *
+ * This example code is in the Public Domain (or CC0 licensed, at your option.)
+ *
+ * Unless required by applicable law or agreed to in writing, this
+ * software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+ * CONDITIONS OF ANY KIND, either express or implied.
+ */
+
+#include "esp_br_web.h"
+#include "esp_br_web_package.h"
 
 #include "cJSON.h"
 #include "esp_check.h"
@@ -21,8 +35,8 @@
 #define MAX_WS_QUEUE_SIZE 5
 #define SERVER_IPV4_LEN 16
 #define FILE_CHUNK_SIZE 1024
-#define HTTP_SERVER_TAG "http_Server"
-#define SPIFFS_TAG "spiffs"
+#define WEB_TAG "OTBR_WEB"
+#define SPIFFS_TAG "SPIFFS"
 
 /**
  * @brief some information for http_server
@@ -64,7 +78,7 @@ typedef struct request_url {
  * @return the json message
  * @note return result needs to free.
  */
-static cJSON *http_request_convert2_json(httpd_req_t *req)
+static cJSON *web_data_package_convert2_json(httpd_req_t *req)
 {
     int total_len = req->content_len;
     int cur_len = 0;
@@ -72,21 +86,21 @@ static cJSON *http_request_convert2_json(httpd_req_t *req)
     int received = 0;
     if (total_len >= SCRATCH_BUFSIZE) /* Respond with 500 Internal Server Error */
     {
-        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "content too long");
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Package content is too long.");
         return NULL;
     }
     while (cur_len < total_len) {
         received = httpd_req_recv(req, buf + cur_len, total_len);
         if (received <= 0) /* Respond with 500 Internal Server Error */
         {
-            httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Failed to post control value");
+            httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Failed to post control value.");
             return NULL;
         }
         cur_len += received;
     }
     buf[total_len] = '\0';
     cJSON *root = cJSON_Parse(buf); /* need to free. */
-    if (verify_ot_server_package(root) == ESP_OK)
+    if (verify_web_data_package(root) == ESP_OK)
         return root;
     else
         return NULL;
@@ -104,39 +118,22 @@ static cJSON *http_request_convert2_json(httpd_req_t *req)
  */
 static esp_err_t thread_scan_networks_get_handler(httpd_req_t *req)
 {
-    ESP_LOGI(HTTP_SERVER_TAG, ">>>>>>>>>>>>>>>>>>>>>>>>> Discover <<<<<<<<<<<<<<<<<<<<<<<<<");
+    ESP_LOGI(WEB_TAG, "<==================== Thread Discover ======================>");
+    ESP_LOGI(WEB_TAG, "Start to discover Thread avialable networks.");
+    ESP_LOGI(WEB_TAG, "<==========================================================>");
+
+    cJSON *response = response_available_thread_networks_package(); /* encode the package */
+    char *package = cJSON_Print(response);
+    ESP_LOGD(WEB_TAG, "output: %s\r\n", package);
+
     httpd_resp_set_type(req, "application/json");
-    cJSON *root = encode_available_thread_networks_package(); /* encode the package */
-    const char *send_msg = cJSON_Print(root);
-    ESP_LOGD(HTTP_SERVER_TAG, "output: %s\r\n", send_msg);
-
-    httpd_resp_sendstr(req, send_msg);
-    cJSON_free((void *)send_msg);
-    cJSON_Delete(root);
-
-    return ESP_OK;
-}
-
-/*-----------------------------------------------------
- Note：Openthread Join
------------------------------------------------------*/
-/**
- * @brief The function is to  handle a client's request which requires to join the thread network by "HTTP_POST" way.
- *
- * @param[in] req The request for http_client.
- * @return ESP_OK: ESP_OK: on success, ESP_FAIL: on failure
- */
-static esp_err_t thread_join_network_post_handler(httpd_req_t *req)
-{
-    cJSON *root = http_request_convert2_json(req); /* obtain the json for network which client wants to join */
-    if (!root) {
-        ESP_LOGW(HTTP_SERVER_TAG, "parsing package error.");
-        return ESP_FAIL;
-    }
-    char *output = cJSON_Print(root);
-    ESP_LOGD(HTTP_SERVER_TAG, "%s", output);
-    cJSON_Delete(root);
-    cJSON_free(output);
+    httpd_resp_sendstr(req, package);
+    cJSON_free(package);
+    cJSON_Delete(response);
+    
+    ESP_LOGI(WEB_TAG, "<==================== Thread Discover ======================>");
+    ESP_LOGI(WEB_TAG, "available thread networks  package has been sent.");
+    ESP_LOGI(WEB_TAG, "<==========================================================>");
     return ESP_OK;
 }
 
@@ -151,29 +148,32 @@ static esp_err_t thread_join_network_post_handler(httpd_req_t *req)
  */
 static esp_err_t thread_form_network_post_handler(httpd_req_t *req)
 {
-    ESP_LOGI(HTTP_SERVER_TAG, ">>>>>>>>>>>>>>>>>>>>>>>>> Form <<<<<<<<<<<<<<<<<<<<<<<<<");
-    cJSON *root = http_request_convert2_json(req);
-    cJSON *content = cJSON_GetObjectItem(root, "content");
+    cJSON *request = web_data_package_convert2_json(req);
+    if(!request){
+         ESP_LOGW(WEB_TAG,"Fail to parse from data package.");
+         return ESP_FAIL;
+    }
 
-    char *output = cJSON_Print(root);
-    ESP_LOGD(HTTP_SERVER_TAG, "received: %s", output);
-    cJSON_free(output);
-
+    cJSON *content = cJSON_GetObjectItem(request, "content");
     if (!content) {
-        ESP_LOGW(HTTP_SERVER_TAG, "parsing package error.");
+        ESP_LOGW(WEB_TAG, "parsing form package content error.");
         return ESP_FAIL;
     }
 
-    cJSON *response = form_openthread_network(content);
-    const char *send_msg = cJSON_Print(response);
-    httpd_resp_sendstr(req, send_msg);
+    cJSON *response = response_form_openthread_network(content);
+    char *package = cJSON_Print(response);
 
-    ESP_LOGD(HTTP_SERVER_TAG, "send: %s", send_msg);
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_sendstr(req, package);
 
-    cJSON_free(root);
-    cJSON_free((void *)send_msg);
+    ESP_LOGD(WEB_TAG, "send: %s", package);
+
+    cJSON_free(request);
+    cJSON_free(package);
     cJSON_Delete(response);
-
+    ESP_LOGI(WEB_TAG, "<===================== Thread Form ========================>");
+    ESP_LOGI(WEB_TAG, "Succeed in forming thread network!"); 
+    ESP_LOGI(WEB_TAG, "<==========================================================>");
     return ESP_OK;
 }
 
@@ -188,18 +188,19 @@ static esp_err_t thread_form_network_post_handler(httpd_req_t *req)
  */
 static esp_err_t thread_status_get_handler(httpd_req_t *req)
 {
-    ESP_LOGI(HTTP_SERVER_TAG, ">>>>>>>>>>>>>>>>>>>>>>>>> Status <<<<<<<<<<<<<<<<<<<<<<<<<");
+    
+    cJSON *response = response_thread_status_package(); /* encode json package */
+    char *package = cJSON_Print(response);
+    ESP_LOGD(WEB_TAG, "package: %s\r\n", package);
+
     httpd_resp_set_type(req, "application/json");
-    cJSON *ret = encode_thread_status_package(); /* encode json package */
-    const char *send_msg = cJSON_Print(ret);
+    httpd_resp_sendstr(req, package);
 
-    ESP_LOGD(HTTP_SERVER_TAG, "send: %s\r\n", send_msg);
-
-    httpd_resp_sendstr(req, send_msg);
-
-    free((void *)send_msg);
-    cJSON_Delete(ret);
-
+    cJSON_free(package);
+    cJSON_Delete(response);
+    ESP_LOGI(WEB_TAG, "<==================== Thread Status =======================>");
+    ESP_LOGI(WEB_TAG, "Succeed in sending Openthread status package.");
+    ESP_LOGI(WEB_TAG, "<==========================================================>");
     return ESP_OK;
 }
 
@@ -213,24 +214,42 @@ static esp_err_t thread_status_get_handler(httpd_req_t *req)
  * @return ESP_OK: ESP_OK: on success, ESP_FAIL: on failure
  */
 
-static esp_err_t thread_topology_network_get_handler(httpd_req_t *req)
+static esp_err_t thread_topology_network_post_handler(httpd_req_t *req)
 {
-    ESP_LOGI(HTTP_SERVER_TAG, ">>>>>>>>>>>>>>>>>>>>>>>>> Topology <<<<<<<<<<<<<<<<<<<<<<<<<");
-    httpd_resp_set_type(req, "application/json");
-    cJSON *root = encode_thread_networks_topology_package();
-    if (root != NULL) {
-        char *send_msg = cJSON_Print(root);
-        ESP_LOGD(HTTP_SERVER_TAG, "output: %s\r\n", send_msg);
-        httpd_resp_sendstr(req, send_msg);
-        cJSON_free(send_msg);
-        cJSON_Delete(root);
-    } else {
-        ESP_LOGW(HTTP_SERVER_TAG, "Fail to encode thread_network_topology.");
-        cJSON_Delete(root);
+
+    cJSON *request = web_data_package_convert2_json(req);
+    if(!request){
+        ESP_LOGW(WEB_TAG,"Fail to parse topology data package.");
         return ESP_FAIL;
     }
+    cJSON *content = cJSON_GetObjectItem(request, "content");
+    if(!content){
+        ESP_LOGW(WEB_TAG, "parsing form package content error.");
+        return ESP_FAIL;
+    }
+
+    cJSON *response = response_thread_network_tolplogy(content);
+    
+    if (response != NULL) {
+        char *package = cJSON_Print(response);
+        ESP_LOGD(WEB_TAG, "output: %s\r\n", package);
+        httpd_resp_set_type(req, "application/json");
+        httpd_resp_sendstr(req, package);
+        cJSON_free(package);
+        ESP_LOGI(WEB_TAG, "<==================== Thread Topology =======================>");
+        ESP_LOGI(WEB_TAG, "Succeed in sending thread network topology and node information package.");
+        ESP_LOGI(WEB_TAG, "<============================================================>");
+    } else {
+        ESP_LOGW(WEB_TAG, "Fail to encode thread_network_topology.");
+    }
+    
+    cJSON_Delete(response);
+    cJSON_Delete(request);
     return ESP_OK;
 }
+
+
+
 /*-----------------------------------------------------
  Note：Handling for Client request
 -----------------------------------------------------*/
@@ -273,7 +292,7 @@ static esp_err_t favicon_get_handler(httpd_req_t *req)
  */
 static esp_err_t httpd_resp_send_spiffs_file(httpd_req_t *req, char *path)
 {
-    ESP_LOGI(HTTP_SERVER_TAG, "-------------------------------------------");
+    ESP_LOGI(WEB_TAG, "-------------------------------------------");
     ESP_LOGI(SPIFFS_TAG, "Reading %s", path);
 
     FILE *fp = fopen(path, "r"); // Open for reading file
@@ -363,16 +382,15 @@ static reqeust_url_t parse_request_url_information(const char *uri, const struct
 static esp_err_t default_urls_get_handler(httpd_req_t *req)
 {
     struct http_parser_url url;
-    ESP_RETURN_ON_ERROR(http_parser_parse_url(req->uri, strlen(req->uri), 0, &url), HTTP_SERVER_TAG,
-                        "Fail to parse url.");
+    ESP_RETURN_ON_ERROR(http_parser_parse_url(req->uri, strlen(req->uri), 0, &url), WEB_TAG, "Fail to parse url.");
     reqeust_url_t info =
         parse_request_url_information(req->uri, &url, ((http_server_data_t *)req->user_ctx)->base_path);
 
-    ESP_LOGI(HTTP_SERVER_TAG, "-------------------------------------------");
-    ESP_LOGI(HTTP_SERVER_TAG, "%s", info.file_name);
+    ESP_LOGI(WEB_TAG, "-------------------------------------------");
+    ESP_LOGI(WEB_TAG, "%s", info.file_name);
     if (!strcmp(info.file_name, "")) // check the filename.
     {
-        ESP_LOGE(HTTP_SERVER_TAG, "Filename is too long or url error."); /* Respond with 500 Internal Server Error */
+        ESP_LOGE(WEB_TAG, "Filename is too long or url error."); /* Respond with 500 Internal Server Error */
         httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Filename is too long or url error.");
         return ESP_FAIL;
     }
@@ -387,7 +405,7 @@ static esp_err_t default_urls_get_handler(httpd_req_t *req)
     else if (strcmp(info.file_name, "/favicon.ico") == 0)
         return favicon_get_handler(req);
     else {
-        ESP_LOGE(HTTP_SERVER_TAG, "Failed to stat file : %s", info.file_path); /* Respond with 404 Not Found */
+        ESP_LOGE(WEB_TAG, "Failed to stat file : %s", info.file_path); /* Respond with 404 Not Found */
         httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "File does not exist");
         return ESP_FAIL;
     }
@@ -403,7 +421,7 @@ static esp_err_t default_urls_get_handler(httpd_req_t *req)
  * @param[in] host_ip A IPvr4 address provided by the connected wifi, recorded by g_server.ip
  * @return ESP_OK: on success, ESP_FAIL: on failure
  */
-static esp_err_t start_http_server(const char *host_ip)
+static esp_err_t start_esp_br_http_server(const char *host_ip)
 {
     const char base_path[] = "/spiffs";
 
@@ -411,19 +429,19 @@ static esp_err_t start_http_server(const char *host_ip)
     static http_server_data_t *server_data = NULL;
     // check the dir of spiffs
     if (strcmp(base_path, "/spiffs") != 0) {
-        ESP_LOGE(HTTP_SERVER_TAG, "File server presently supports only '/spiffs' as base path");
+        ESP_LOGE(WEB_TAG, "File server presently supports only '/spiffs' as base path");
         return ESP_ERR_INVALID_ARG;
     }
     // avoid to create server twice
     if (server_data) {
-        ESP_LOGE(HTTP_SERVER_TAG, "Http server already started!");
+        ESP_LOGE(WEB_TAG, "Http server already started!");
         return ESP_ERR_INVALID_STATE;
     }
 
     server_data = calloc(
         1, sizeof(http_server_data_t)); /* malloc the buffer of server, when stop server, the memory needs to free */
     if (!server_data) {
-        ESP_LOGE(HTTP_SERVER_TAG, "Failed to allocate memory for server data");
+        ESP_LOGE(WEB_TAG, "Failed to allocate memory for server data");
         return ESP_ERR_NO_MEM;
     }
     strlcpy(server_data->base_path, base_path,
@@ -438,7 +456,7 @@ static esp_err_t start_http_server(const char *host_ip)
     g_server.port = config.server_port;
     // start http_server
     if (httpd_start(&g_server.handle, &config) != ESP_OK) {
-        ESP_LOGE(HTTP_SERVER_TAG, "Failed to start file server!");
+        ESP_LOGE(WEB_TAG, "Failed to start file server!");
         return ESP_FAIL;
     }
     httpd_uri_t default_uris_get = {.uri = "/*", // Match all URIs of type /path/to/file
@@ -453,29 +471,24 @@ static esp_err_t start_http_server(const char *host_ip)
                                                 .method = HTTP_GET,
                                                 .handler = thread_scan_networks_get_handler,
                                                 .user_ctx = server_data};
-    httpd_uri_t thread_join_network_uris_post = {.uri = "/thread/api/scan/join",
-                                                 .method = HTTP_POST,
-                                                 .handler = thread_join_network_post_handler,
-                                                 .user_ctx = server_data};
     httpd_uri_t thread_form_network_uris_post = {.uri = "/thread/api/form",
                                                  .method = HTTP_POST,
                                                  .handler = thread_form_network_post_handler,
                                                  .user_ctx = server_data};
     httpd_uri_t thread_topology_uris_post = {.uri = "/thread/api/topology",
-                                             .method = HTTP_GET,
-                                             .handler = thread_topology_network_get_handler,
+                                             .method = HTTP_POST,
+                                             .handler = thread_topology_network_post_handler,
                                              .user_ctx = server_data};
     // httpd_register_uri_handler(g_server.handle, &webSocket);            //care for the order
     httpd_register_uri_handler(g_server.handle, &thread_status_uris_get);
     httpd_register_uri_handler(g_server.handle, &thread_scan_network_uris_get);
-    httpd_register_uri_handler(g_server.handle, &thread_join_network_uris_post);
     httpd_register_uri_handler(g_server.handle, &thread_form_network_uris_post);
     httpd_register_uri_handler(g_server.handle, &thread_topology_uris_post);
     httpd_register_uri_handler(g_server.handle, &default_uris_get);
     // tip: login address
-    ESP_LOGI(HTTP_SERVER_TAG, "%s\r\n", "<=======================server start========================>");
-    ESP_LOGI(HTTP_SERVER_TAG, "http://%s:%d/index.html\r\n", g_server.ip, g_server.port);
-    ESP_LOGI(HTTP_SERVER_TAG, "%s\r\n", "<===========================================================>");
+    ESP_LOGI(WEB_TAG, "%s\r\n", "<=======================server start========================>");
+    ESP_LOGI(WEB_TAG, "http://%s:%d/index.html\r\n", g_server.ip, g_server.port);
+    ESP_LOGI(WEB_TAG, "%s\r\n", "<===========================================================>");
     return ESP_OK;
 }
 
@@ -483,15 +496,15 @@ void connect_handler(void *arg, esp_event_base_t event_base, int32_t event_id, v
 {
     httpd_handle_t *server = (httpd_handle_t *)arg;
     if (*server == NULL) {
-        ESP_LOGI(HTTP_SERVER_TAG, "Starting webserver");
-        *server = (httpd_handle_t *)start_http_server(g_server.ip);
+        ESP_LOGI(WEB_TAG, "Starting webserver");
+        *server = (httpd_handle_t *)start_esp_br_http_server(g_server.ip);
     }
 }
 
 /*-----------------------------------------------------
  Note：Server Stop
 -----------------------------------------------------*/
-void stop_httpserver(httpd_handle_t server)
+void stop_esp_br_http_server(httpd_handle_t server)
 {
     httpd_stop(server); // Stop the httpd server
 }
@@ -505,8 +518,8 @@ void disconnect_handler(void *arg, esp_event_base_t event_base, int32_t event_id
     }
     httpd_handle_t *server = (httpd_handle_t *)arg;
     if (*server) {
-        ESP_LOGI(HTTP_SERVER_TAG, "Stopping httpserver");
-        stop_httpserver(*server);
+        ESP_LOGI(WEB_TAG, "Stopping httpserver");
+        stop_esp_br_http_server(*server);
         *server = NULL;
     }
 }
@@ -514,18 +527,18 @@ void disconnect_handler(void *arg, esp_event_base_t event_base, int32_t event_id
 /*-----------------------------------------------------
  Note：FreeRTOS task
 -----------------------------------------------------*/
-static void ot_task_server(void *arg)
+static void ot_task_br_web(void *arg)
 {
     esp_netif_t *netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
     esp_netif_ip_info_t ip_info;
     char ipv4_address[SERVER_IPV4_LEN];
     esp_netif_get_ip_info(netif, &ip_info);
     sprintf((char *)ipv4_address, IPSTR, IP2STR(&ip_info.ip));
-    start_http_server((char *)ipv4_address);
+    start_esp_br_http_server((char *)ipv4_address);
     vTaskDelete(NULL);
 }
 
-void esp_otbr_start_server(void)
+void esp_br_web_start(void)
 {
-    xTaskCreate(ot_task_server, "ot_br_server", 20480, NULL, 4, NULL);
+    xTaskCreate(ot_task_br_web, "ot_task_br_web", 20480, NULL, 4, NULL);
 }

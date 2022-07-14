@@ -1,4 +1,4 @@
-var OT_SERVER_PACKAGE_VERSION = "v1.0.0";
+var OT_BR_WEB_PACKAGE_VERSION = "v1.0.0";
 /* -------------------------------------------------------------------- 
                             action
 -------------------------------------------------------------------- */
@@ -153,7 +153,7 @@ function upload_form_network_param_package(){
 
     var root = 
     {
-        version : OT_SERVER_PACKAGE_VERSION,
+        version : OT_BR_WEB_PACKAGE_VERSION,
         content:{
         form: $("#network_form").serializeJson(),
         }
@@ -182,7 +182,7 @@ function upload_form_network_param_package(){
 -------------------------------------------------------------------- */
 function decode_thread_status_package(package)
 {
-    if(package.version==OT_SERVER_PACKAGE_VERSION)
+    if(package.version==OT_BR_WEB_PACKAGE_VERSION)
     {
         document.getElementById("ipv6-link_local_address").innerHTML = package.content.ipv6.link_local_address;
         document.getElementById("ipv6-local_address").innerHTML = package.content.ipv6.local_address;
@@ -261,7 +261,7 @@ function upload_add_mesh_prefix_package(){
 
     var root = 
     {
-        version : OT_SERVER_PACKAGE_VERSION,
+        version : OT_BR_WEB_PACKAGE_VERSION,
         content:{
         add_prefix: $("#setting_form").serializeJson(),
         }
@@ -292,7 +292,7 @@ function upload_delete_mesh_prefix_package(){
 
     var root = 
     {
-        version : OT_SERVER_PACKAGE_VERSION,
+        version : OT_BR_WEB_PACKAGE_VERSION,
         content:{
         delete_prefix: $("#setting_form").serializeJson(),
         }
@@ -327,7 +327,7 @@ function upload_joiner_pskd_package(){
 
     var root = 
     {
-        version : OT_SERVER_PACKAGE_VERSION,
+        version : OT_BR_WEB_PACKAGE_VERSION,
         content:{
         add_prefix: $("#commission_form").serializeJson(),
         }
@@ -484,11 +484,10 @@ var input= {
     }
 }
 
-
 function get_thread_network_topology()
 {
     $.ajax({
-        url: '/thread/api/topology',                              
+        url: '/thread/api/topology_get',                              
         async:true,                                             
         contentType: 'application/json;charset=utf-8',         
         type:'GET',                                             
@@ -502,33 +501,63 @@ function get_thread_network_topology()
         }   
     })
 }
-
-function click_build_thread_network_topology(arg)
-{
-    var timer = null;
-    if(arg.value == "Start"){
-        console.log("start to build Thread Topology for 16s.");   
-        clearInterval(timer);
-        
-        get_thread_network_topology();
-        timer = setInterval(get_thread_network_topology,16000);
-
-        arg.value = "Stop";
-        document.getElementById("btn_topology").innerHTML="Stop";
-    }
-    else
-    {
-        console.log("stop to build Thread Topology.");   
-        arg.value = "Start";
-        document.getElementById("btn_topology").innerHTML="Start";
-        clearInterval(timer);
-    }  
-}
-
 function click_reload_thread_network_topology()
 {
     console.log("Reload Thread Topology.");   
     get_thread_network_topology();
+}
+
+function ctrl_thread_network_topology(arg)
+{
+    if(arg == "Running" || arg == "Suspend")
+    {
+        var root = 
+        {
+            version : OT_BR_WEB_PACKAGE_VERSION,
+            content:{
+            topology: arg,
+            }
+        };  
+
+        $.ajax({
+            url: '/thread/api/topology',                              
+            async:true,                                             
+            contentType: 'application/json;charset=utf-8',         
+            type:'POST',                                             
+            dataType: "json",                                      
+            data: JSON.stringify(root),                                               
+            success:function (msg) {
+                if(arg == "Running")
+                    handle_thread_networks_topology_package(msg);
+            },
+            error:function (msg) {
+                console.log(msg)
+            }   
+        })
+    }
+    
+}
+
+var topology_timer = null;
+function click_build_thread_network_topology(arg)
+{
+    if(arg.value == "Running"){
+        console.log("start to build Thread Topology for 10s.");   
+        clearInterval(topology_timer);
+        ctrl_thread_network_topology("Running");
+        topology_timer = setInterval(ctrl_thread_network_topology,10000,"Running");
+
+        arg.value = "Suspend";
+        document.getElementById("btn_topology").innerHTML="Stop Topology";
+    }
+    else
+    {
+        console.log("stop to build Thread Topology.");   
+        arg.value = "Running";
+        document.getElementById("btn_topology").innerHTML="Start Topology";
+        ctrl_thread_network_topology("Suspend");
+        clearInterval(topology_timer);
+    }  
 }
 
 function intToHexString(num, len){

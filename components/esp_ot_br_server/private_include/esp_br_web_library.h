@@ -1,3 +1,17 @@
+/*
+ * SPDX-FileCopyrightText: 2021-2022 Espressif Systems (Shanghai) CO LTD
+ *
+ * SPDX-License-Identifier: CC0-1.0
+ *
+ * OpenThread Command Line Example
+ *
+ * This example code is in the Public Domain (or CC0 licensed, at your option.)
+ *
+ * Unless required by applicable law or agreed to in writing, this
+ * software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+ * CONDITIONS OF ANY KIND, either express or implied.
+ */
+
 #pragma once
 
 #include "cJSON.h"
@@ -6,10 +20,10 @@
 #include "esp_netif_ip_addr.h"
 #include "esp_openthread.h"
 #include "stdio.h"
-#include "openthread/netdiag.h"
 #include "openthread/dataset.h"
 #include "openthread/ip6.h"
 #include "openthread/netdata.h"
+#include "openthread/netdiag.h"
 #include "openthread/thread_ftd.h"
 
 /*---------------------------------------------
@@ -61,8 +75,6 @@ typedef struct openthread_status {
     thread_rcp_status_t rcp;
     thread_wpan_status_t wpan;
 } openthread_status_t;
-
-esp_err_t init_default_ot_status(openthread_status_t *thread_status);
 
 cJSON *ot_status_struct_convert2_json(openthread_status_t *status);
 openthread_status_t *ot_status_json_convert2_struct(cJSON *root);
@@ -126,47 +138,41 @@ typedef struct thread_network_form_param {
 thread_network_form_param_t form_param_json_convert2_struct(cJSON *content);
 void free_network_form_param(thread_network_form_param_t *param);
 
-
 /*---------------------------------------------
         Thread Network Topology
 -----------------------------------------------*/
-typedef struct thread_diagnosticTlv_list
-{
+typedef struct thread_diagnosticTlv_list {
     struct thread_diagnosticTlv_list *next;
     otNetworkDiagTlv *diagTlv;
-}thread_diagnosticTlv_list_t;
+} thread_diagnosticTlv_list_t;
 
 esp_err_t init_thread_diagnosticTlv_list(thread_diagnosticTlv_list_t *list);
 esp_err_t append_thread_diagnosticTlv_list(thread_diagnosticTlv_list_t *list, otNetworkDiagTlv diagTlv);
 void destroy_thread_diagnosticTlv_list(thread_diagnosticTlv_list_t *list);
 
-typedef struct thread_diagnosticTlv_set
-{
+typedef struct thread_diagnosticTlv_set {
     char name[7];
     struct thread_diagnosticTlv_set *next;
     thread_diagnosticTlv_list_t *diagTlv_next;
-}thread_diagnosticTlv_set_t;
+} thread_diagnosticTlv_set_t;
 
-esp_err_t init_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set,const char *name);
-esp_err_t update_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set, char * name, thread_diagnosticTlv_list_t *list);
+esp_err_t init_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set, const char *name);
+esp_err_t update_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set, char *name,
+                                          thread_diagnosticTlv_list_t *list);
 void destroy_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set);
 
-cJSON * dailnosticTlv_set_convert2_json(thread_diagnosticTlv_set_t *set);
+cJSON *dailnosticTlv_set_convert2_json(thread_diagnosticTlv_set_t *set);
 
-
-typedef struct thread_node_informaiton{
-    uint32_t        role;
-    uint32_t        router_number;
-    uint16_t        rloc16;
+typedef struct thread_node_informaiton {
+    uint32_t role;
+    uint32_t router_number;
+    uint16_t rloc16;
     otExtendedPanId extended_panid;
-    otExtAddress    extended_address;
-    otIp6Address    rloc_address;
-    otLeaderData    leader_data;
-    otNetworkName   network_name;
+    otExtAddress extended_address;
+    otIp6Address rloc_address;
+    otLeaderData leader_data;
+    otNetworkName network_name;
 
-}thread_node_informaiton_t;
+} thread_node_informaiton_t;
 
 cJSON *thread_node_struct_convert2_json(thread_node_informaiton_t *node);
-
-
-

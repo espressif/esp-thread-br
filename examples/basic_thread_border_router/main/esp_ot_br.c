@@ -36,7 +36,7 @@
 #include "freertos/FreeRTOS.h"
 
 #include "border_router_launch.h"
-#include "ot_server.h"
+#include "esp_br_web.h"
 
 #define TAG "esp_ot_br"
 
@@ -88,8 +88,8 @@ void app_main(void)
     esp_set_rcp_server_cert((char *)server_cert_pem_start);
     launch_openthread_border_router(&platform_config, &rcp_update_config);
 
-#if CONFIG_OPENTHREAD_BR_START_SERVER // Enable the option in menuconfig
+#if CONFIG_OPENTHREAD_BR_START_WEB  // Enable the option in menuconfig
     // server
-    esp_otbr_start_server();
+    esp_br_web_start();
 #endif
 }

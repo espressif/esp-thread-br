@@ -90,11 +90,11 @@ menu "ESP Thread Border Router Example"
             SSID and PSK, and then form a Thread network automatically. Otherwise, user need
             to configure Wi-Fi and Thread manually.
 
-    config OPENTHREAD_BR_START_SERVER
-        bool "Enable the otbr server which provides a gui for client to config openthread."
+    config OPENTHREAD_BR_START_WEB
+        bool 'Enable the web server in Thread Border Router.'
         default False
         help
-            If enabled, The otbr_server will start to work, clients can access the server by 
+            If enabled, The Thread Border Router Web Server will start to work, clients can access the server by 
             inputing website whose type likes "localhost:80/index.html" in your browser. 
 
 endmenu
