@@ -14,6 +14,7 @@
 
 #pragma once
 
+#include "time.h"
 #include "cJSON.h"
 #include "esp_err.h"
 #include "esp_netif.h"
@@ -64,6 +65,7 @@ typedef struct thread_rcp_status {
 
 #define WPAN_STATUS_ASSOCIATED "associated"
 #define WPAN_STATUS_ASSICIATING "associating"
+
 typedef struct thread_wpan_status {
     char service[12];
 } thread_wpan_status_t;
@@ -150,8 +152,10 @@ esp_err_t init_thread_diagnosticTlv_list(thread_diagnosticTlv_list_t *list);
 esp_err_t append_thread_diagnosticTlv_list(thread_diagnosticTlv_list_t *list, otNetworkDiagTlv diagTlv);
 void destroy_thread_diagnosticTlv_list(thread_diagnosticTlv_list_t *list);
 
+#define DIAGSET_NODE_MAX_TIMEOUT_SECOND 5
 typedef struct thread_diagnosticTlv_set {
     char name[7];
+    time_t timeout;     /* if timeout <=0,remove diagTlv_next list. */
     struct thread_diagnosticTlv_set *next;
     thread_diagnosticTlv_list_t *diagTlv_next;
 } thread_diagnosticTlv_set_t;
@@ -172,7 +176,6 @@ typedef struct thread_node_informaiton {
     otIp6Address rloc_address;
     otLeaderData leader_data;
     otNetworkName network_name;
-
 } thread_node_informaiton_t;
 
 cJSON *thread_node_struct_convert2_json(thread_node_informaiton_t *node);

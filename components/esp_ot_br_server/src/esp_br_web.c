@@ -19,6 +19,7 @@
 #include "esp_check.h"
 #include "esp_err.h"
 #include "esp_event.h"
+#include "esp_heap_trace.h"
 #include "esp_http_server.h"
 #include "esp_log.h"
 #include "esp_spiffs.h"
@@ -243,6 +244,7 @@ static esp_err_t thread_topology_network_post_handler(httpd_req_t *req)
 
     cJSON_Delete(response);
     cJSON_Delete(request);
+
     return ESP_OK;
 }
 

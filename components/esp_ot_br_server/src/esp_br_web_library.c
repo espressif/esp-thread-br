@@ -561,11 +561,35 @@ void destroy_thread_diagnosticTlv_list(thread_diagnosticTlv_list_t *list)
 esp_err_t init_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set, const char *name)
 {
     strcpy(set->name, name);
+    time(&set->timeout);
     set->next = NULL;
     set->diagTlv_next = NULL;
     return ESP_OK;
 }
 
+
+/**
+ * @brief The function is to update every diagnostic node's timeout, \
+ * if node's timeout > DIAGSET_NODE_MAX_TIMEOUT_SECOND, the node's list will be remove.
+ *
+ * @param[in] set A pointer point to diagnosticTlv set, which records all diagnostic node. 
+ */
+static void keep_diagnosticTlv_node_live(thread_diagnosticTlv_set_t *set)
+{
+    thread_diagnosticTlv_set_t *head = set;   
+    time_t current_time;
+    time(&current_time);
+    while (head != NULL) 
+    {
+       if((int)difftime(current_time,head->timeout) >= DIAGSET_NODE_MAX_TIMEOUT_SECOND && head->diagTlv_next != NULL)
+       {
+            ESP_LOGW(LIBRARY_TAG,"Node:%s is timeout.\r\n",head->name);
+            destroy_thread_diagnosticTlv_list(head->diagTlv_next);
+            head->diagTlv_next = NULL;
+       }
+       head= head->next;
+    }
+}
 esp_err_t update_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set, char *name,
                                           thread_diagnosticTlv_list_t *list)
 {
@@ -574,6 +598,9 @@ esp_err_t update_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set, char 
         ESP_LOGW(LIBRARY_TAG, "diagnostic set is empty.");
         return ESP_OK;
     }
+
+    keep_diagnosticTlv_node_live(set);
+
     while (head != NULL) {
         if (!strcmp(head->name, name)) /* match */
             break;
@@ -585,6 +612,7 @@ esp_err_t update_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set, char 
         if (node != NULL) {
             init_thread_diagnosticTlv_set(node, name);
             node->diagTlv_next = list;
+            time(&node->timeout);
         } else
             ESP_LOGW(LIBRARY_TAG, "Fail to malloc dignosticTlv set.");
         head = set;
@@ -595,6 +623,7 @@ esp_err_t update_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set, char 
     {
         destroy_thread_diagnosticTlv_list(head->diagTlv_next);
         head->diagTlv_next = list;
+        time(&head->timeout);
         ESP_LOGI(LIBRARY_TAG, "update diagTlv %s.", head->name);
     }
     return ESP_OK;
@@ -723,6 +752,7 @@ static cJSON *ChildTableEntry2Json(const otNetworkDiagChildEntry aChildEntry)
 
     return childEntry;
 }
+
 cJSON *dailnosticTlv_set_convert2_json(thread_diagnosticTlv_set_t *set)
 {
     cJSON *root = cJSON_CreateArray();
@@ -801,7 +831,8 @@ cJSON *dailnosticTlv_set_convert2_json(thread_diagnosticTlv_set_t *set)
             }
             list = list->next;
         }
-        cJSON_AddItemToArray(root, child);
+        if (head->diagTlv_next != NULL) /* avoid to add empty child. */
+            cJSON_AddItemToArray(root, child);
         head = head->next;
     }
     return root;

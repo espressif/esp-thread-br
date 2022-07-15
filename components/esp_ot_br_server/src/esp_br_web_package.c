@@ -698,7 +698,6 @@ cJSON *response_thread_network_tolplogy(cJSON *content)
     {
         if (eTaskGetState(Topology_Task_Handle) == eSuspended)
             vTaskResume(Topology_Task_Handle);
-
         result = encode_thread_network_topology_package();
         cJSON_AddItemToObject(root, "content", result);
 
@@ -707,6 +706,7 @@ cJSON *response_thread_network_tolplogy(cJSON *content)
         eTaskState task_state = eTaskGetState(Topology_Task_Handle);
         if (task_state != eDeleted && task_state != eSuspended)
             vTaskSuspend(Topology_Task_Handle);
+        ESP_LOGI(PACKAGE_TAG, "Suspend Diagnostic task.");
     } else
         ESP_LOGW(PACKAGE_TAG, "Invaild Command.");
 
