@@ -509,32 +509,33 @@ function click_reload_thread_network_topology()
 
 function ctrl_thread_network_topology(arg)
 {
-    if(arg == "Running" || arg == "Suspend")
-    {
-        var root = 
-        {
-            version : OT_BR_WEB_PACKAGE_VERSION,
-            content:{
-            topology: arg,
-            }
-        };  
+    handle_thread_networks_topology_package(input);
+    // if(arg == "Running" || arg == "Suspend")
+    // {
+    //     var root = 
+    //     {
+    //         version : OT_BR_WEB_PACKAGE_VERSION,
+    //         content:{
+    //         topology: arg,
+    //         }
+    //     };  
 
-        $.ajax({
-            url: '/thread/api/topology',                              
-            async:true,                                             
-            contentType: 'application/json;charset=utf-8',         
-            type:'POST',                                             
-            dataType: "json",                                      
-            data: JSON.stringify(root),                                               
-            success:function (msg) {
-                if(arg == "Running")
-                    handle_thread_networks_topology_package(msg);
-            },
-            error:function (msg) {
-                console.log(msg)
-            }   
-        })
-    }
+    //     $.ajax({
+    //         url: '/thread/api/topology',                              
+    //         async:true,                                             
+    //         contentType: 'application/json;charset=utf-8',         
+    //         type:'POST',                                             
+    //         dataType: "json",                                      
+    //         data: JSON.stringify(root),                                               
+    //         success:function (msg) {
+    //             if(arg == "Running")
+    //                 handle_thread_networks_topology_package(msg);
+    //         },
+    //         error:function (msg) {
+    //             console.log(msg)
+    //         }   
+    //     })
+    // }
     
 }
 
@@ -724,8 +725,9 @@ function draw_thread_topology_graph(arg)
     // Topology graph
     svg = d3.select('.d3graph').append('svg')
         .attr('preserveAspectRatio', 'xMidYMid meet')
-        .attr('viewBox', '0, 0, ' + len.toString(10) + ', ' + (len / (3 / 2)).toString(10));
-    
+        .attr('viewBox', '0, 0, ' + len.toString(10) + ', ' + (len / (3 / 2)).toString(10))
+        .attr("width",1500)
+        .attr("height",700);
     // Legend
     svg.append('circle')
         .attr('cx',len-20)
@@ -786,7 +788,7 @@ function draw_thread_topology_graph(arg)
         .style('font-size', '4px')
         .attr('alignment-baseline','middle');
 
-    // Tooltip style  for each node
+    // Tooltip style for each node
     tooltip = d3.select('body')
         .append('div')
         .attr('data-toggle', 'tooltip')
@@ -797,7 +799,7 @@ function draw_thread_topology_graph(arg)
         .style('display', 'block')
         .text('a simple tooltip');
 
-    force = d3.layout.force()
+    force = d3.forceSimulation()   // var force = d3.forceSimulation()
         .distance(40)
         .size([len, len / (3 / 2)]);
 
