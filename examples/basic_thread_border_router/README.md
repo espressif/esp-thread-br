@@ -33,7 +33,11 @@ If the `OPENTHREAD_BR_AUTO_START` option is enabled, the device will connect to 
 
 The Wi-Fi network's ssid and psk needs to be pre-configured with `CONFIG_EXAMPLE_WIFI_SSID` and `CONFIG_EXAMPLE_WIFI_PASSWORD`.
 
-The Thread network parameters could be pre-configured with `CONFIG_OPENTHREAD_NETWORK_xx` options.
+If the `CONFIG_OPENTHREAD_BR_START_WEB` option is enabled, [ESP Thread Border Router Web-GUI](../../components/esp_ot_br_server/README.md) will be proivded by accessing website "localhost:80/index.html" in your browser.
+
+The web-gui provides some practical functions, such as Thread network dicovery, Network formation and Thread's status query. 
+
+The Thread topology function will be supported in the future.
 
 ### Create the RCP firmware image
 

@@ -251,107 +251,6 @@ function get_threadStatus_httpServer(){
 }
 
 /* -------------------------------------------------------------------- 
-                            Setting
--------------------------------------------------------------------- */
-function upload_add_mesh_prefix_package(){    
-
-    item = document.getElementById("setting_tip");
-    item.style.color = "green";
-    item.style.display = 'block';
-
-    var root = 
-    {
-        version : OT_BR_WEB_PACKAGE_VERSION,
-        content:{
-        add_prefix: $("#setting_form").serializeJson(),
-        }
-    };                     
-
-    // $.ajax({
-    //     url: '/thread/api/add_prefix',                              
-    //     async:true,                                             
-    //     contentType: 'application/json;charset=utf-8',         
-    //     type:'POST',                                             
-    //     dataType: "json",                                      
-    //     data: JSON.stringify(root),                                               
-    //     success:function (arg) {
-    //         console.log(arg);
-    //         if(arg != {})
-    //             handle_form_response_message(arg,"setting_form");
-    //     },
-    //     error:function (arg) {
-    //         console.log(arg)
-    //     }
-    // })
-}
-function upload_delete_mesh_prefix_package(){    
-
-    item = document.getElementById("setting_tip");
-    item.style.color = "green";
-    item.style.display = 'block';
-
-    var root = 
-    {
-        version : OT_BR_WEB_PACKAGE_VERSION,
-        content:{
-        delete_prefix: $("#setting_form").serializeJson(),
-        }
-    };                     
-
-    // $.ajax({
-    //     url: '/thread/api/delete_prefix',                              
-    //     async:true,                                             
-    //     contentType: 'application/json;charset=utf-8',         
-    //     type:'POST',                                             
-    //     dataType: "json",                                      
-    //     data: JSON.stringify(root),                                               
-    //     success:function (arg) {
-    //         console.log(arg);
-    //         if(arg != {})
-    //             handle_form_response_message(arg,"setting_form");
-    //     },
-    //     error:function (arg) {
-    //         console.log(arg)
-    //     }
-    // })
-}
-
-/* -------------------------------------------------------------------- 
-                            commission
--------------------------------------------------------------------- */
-function upload_joiner_pskd_package(){    
-
-    item = document.getElementById("commission_tip");
-    item.style.color = "green";
-    item.style.display = 'block';
-
-    var root = 
-    {
-        version : OT_BR_WEB_PACKAGE_VERSION,
-        content:{
-        add_prefix: $("#commission_form").serializeJson(),
-        }
-    };                     
-
-    // $.ajax({
-    //     url: '/thread/api/commission',                              
-    //     async:true,                                             
-    //     contentType: 'application/json;charset=utf-8',         
-    //     type:'POST',                                             
-    //     dataType: "json",                                      
-    //     data: JSON.stringify(root),                                               
-    //     success:function (arg) {
-    //         console.log(arg);
-    //         if(arg != {})
-    //             handle_form_response_message(arg,"commission_form");
-    //     },
-    //     error:function (arg) {
-    //         console.log(arg)
-    //     }
-    // })
-}
-
-/* -------------------------------------------------------------------- 
                             Topology
 -------------------------------------------------------------------- */
 var input= {
@@ -546,7 +445,8 @@ function click_build_thread_network_topology(arg)
         console.log("start to build Thread Topology for 10s.");   
         clearInterval(topology_timer);
         ctrl_thread_network_topology("Running");
-        topology_timer = setInterval(ctrl_thread_network_topology,10000,"Running");
+
+        // topology_timer = setInterval(ctrl_thread_network_topology,10000,"Running");
 
         arg.value = "Suspend";
         document.getElementById("btn_topology").innerHTML="Stop Topology";
@@ -607,6 +507,7 @@ class Topology_Graph
     }
 }
 
+var topology_update  = new Topology_Graph();
 function handle_thread_networks_topology_package(arg)
 {
     var nodeMap = {}
@@ -708,26 +609,28 @@ function handle_thread_networks_topology_package(arg)
     draw_thread_topology_graph(topology);
 }
 
+var svg = d3.select('.d3graph').append("svg")
+            .attr('preserveAspectRatio', 'xMidYMid meet');
+
+var force = d3.layout.force();
+
+var link;
+var node;
+
+var trigger_flag = true;
 function draw_thread_topology_graph(arg)
 {
-    var json, svg, tooltip, force;
+    var json, tooltip;
     var scale, len;
     var topology = new Topology_Graph();
     topology = arg;
-    document.getElementById('tolology_canvas').innerHTML = '';
+    d3.selectAll("svg > *").remove(); 
     scale = topology.graph_info.nodes.length;
     len = 150 * Math.sqrt(scale);
-    
-    // console.log(len);
-    // console.log("nodes:",topology.graph_info.nodes);
-    // console.log("links:",topology.graph_info.links);
 
     // Topology graph
-    svg = d3.select('.d3graph').append('svg')
-        .attr('preserveAspectRatio', 'xMidYMid meet')
-        .attr('viewBox', '0, 0, ' + len.toString(10) + ', ' + (len / (3 / 2)).toString(10))
-        .attr("width",1500)
-        .attr("height",700);
+    svg.attr('viewBox', '0, 0, ' + len.toString(10) + ', ' + (len / (3 / 2)).toString(10));
+    
     // Legend
     svg.append('circle')
         .attr('cx',len-20)
@@ -788,7 +691,7 @@ function draw_thread_topology_graph(arg)
         .style('font-size', '4px')
         .attr('alignment-baseline','middle');
 
-    // Tooltip style for each node
+    // Tooltip style  for each node
     tooltip = d3.select('body')
         .append('div')
         .attr('data-toggle', 'tooltip')
@@ -799,20 +702,16 @@ function draw_thread_topology_graph(arg)
         .style('display', 'block')
         .text('a simple tooltip');
 
-    force = d3.forceSimulation()   // var force = d3.forceSimulation()
-        .distance(40)
-        .size([len, len / (3 / 2)]);
-
-    
     json = topology.graph_info;
    
     force
+        .distance(40)
+        .size([len, len / (3 / 2)])
         .nodes(json.nodes)
         .links(json.links)
         .start();
 
-
-    var link = svg.selectAll('.link')
+    link = svg.selectAll('.link')
         .data(json.links)
         .enter().append('line')
         .attr('class', 'link')
@@ -843,7 +742,7 @@ function draw_thread_topology_graph(arg)
         });
 
 
-    var node = svg.selectAll('.node')
+    node = svg.selectAll('.node')
         .data(json.nodes)
         .enter().append('g')
         .attr('class', function(item) {
@@ -958,18 +857,35 @@ function draw_thread_topology_graph(arg)
             topology.nodeDetailInfo = item;
             topology.update_detail_list();
         });
-
-    force.on('tick', function() {
-        link.attr('x1', function(item) { return item.source.x; })
-            .attr('y1', function(item) { return item.source.y; })
-            .attr('x2', function(item) { return item.target.x; })
-            .attr('y2', function(item) { return item.target.y; });
-        node.attr('transform', function(item) {
-            return 'translate(' + item.x + ',' + item.y + ')';
+    
+    if(trigger_flag)
+    {
+        force.on('tick', function() {
+            link.attr('x1', function(item) { return item.source.x; })
+                .attr('y1', function(item) { return item.source.y; })
+                .attr('x2', function(item) { return item.target.x; })
+                .attr('y2', function(item) { return item.target.y; });
+            node.attr('transform', function(item) {
+                return 'translate(' + item.x + ',' + item.y + ')';
+            });
         });
-    });
+        trigger_flag = true;
+    }
+    else
+    {
+        force.on('end', function() {
+            link.attr('x1', function(item) { return item.source.x; })
+                .attr('y1', function(item) { return item.source.y; })
+                .attr('x2', function(item) { return item.target.x; })
+                .attr('y2', function(item) { return item.target.y; });
+            node.attr('transform', function(item) {
+                return 'translate(' + item.x + ',' + item.y + ')';
+            });
+        });
+    }
+    
     
     topology.update_detail_list();
     topology.graph_isReady = true;
-
 }
+

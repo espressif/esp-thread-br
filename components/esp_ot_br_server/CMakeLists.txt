@@ -6,4 +6,4 @@ idf_component_register(
     EMBED_FILES "favicon.ico"
 )
 
-spiffs_create_partition_image(web_storage ${CMAKE_CURRENT_SOURCE_DIR}/www_esp_openthread_com FLASH_IN_PROJECT)
+spiffs_create_partition_image(web_storage ${CMAKE_CURRENT_SOURCE_DIR}/frontend FLASH_IN_PROJECT)

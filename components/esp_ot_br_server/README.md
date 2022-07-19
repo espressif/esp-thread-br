@@ -2,6 +2,10 @@
 | ----------------- | ----- | -------- | -------- | -------- |
 
 # OpenThread Border Router Web Server
+## Overview
+
+ESP opentrhead border router web provides practical functions including Thread network dicovery, Network formation and Thread's status query.
+Besides, the Thread topology function will be supported in the future.
 
 ## Configuration
 
@@ -22,9 +26,12 @@ Besides, The button "FILL" provides a quick way to form or join the network.
 ![thread_br](../../docs/images/thread-border-router-join.png)
 
 ### Form
-- You can form a Thread network in this section. First, you need to fill network's parameters in the following table. Then click the 'Form' button to submit the message. The server will validate the network information and form the network on success. 
-- note: The parameter which has "*" must be filled, you also can click link "for more" to fill more parameter.
-![thread_br](../../docs/images/thread-border-router-form.png)
+- You can form a Thread network in this section. First, you need to fill network's parameters in the following table. Then click the 'Form' button to submit the message. The server will validate the network information and form the network on success.
+![thread_br](../../docs/images/thread-border-router-form-less.png)
+- The button 'for more' provides a way to form Thread network with some supplementary parameters.
+![thread_br](../../docs/images/thread-border-router-form-more.png)
+
+- Notes: The label marked "*" must be filled.
 
 ### Status
 - Thread network's running status will been shown in this section.
