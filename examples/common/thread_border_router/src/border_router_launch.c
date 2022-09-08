@@ -163,7 +163,7 @@ static void try_update_ot_rcp(const esp_openthread_platform_config_t *config)
     if (esp_rcp_load_version_in_storage(version_str, sizeof(version_str)) == ESP_OK) {
         ESP_LOGI(TAG, "RCP Version in storage: %s", version_str);
         ESP_LOGI(TAG, "Running RCP Version: %s", running_rcp_version);
-        if (strcmp(version_str, running_rcp_version)) {
+        if (strncmp(version_str, running_rcp_version, 38)) {
             update_rcp();
         } else {
             esp_rcp_mark_image_verified(true);
@@ -185,10 +185,11 @@ static void ot_task_worker(void *ctx)
 
     // Initialize the OpenThread stack
     esp_openthread_register_rcp_failure_handler(update_rcp);
-    ESP_ERROR_CHECK(esp_openthread_init(&s_openthread_platform_config));
 
+    ESP_ERROR_CHECK(esp_openthread_init(&s_openthread_platform_config));
     // Initialize border routing features
     esp_openthread_lock_acquire(portMAX_DELAY);
+
 #if CONFIG_OPENTHREAD_BR_AUTO_UPDATE_RCP
     try_update_ot_rcp(&s_openthread_platform_config);
 #endif

@@ -64,6 +64,13 @@ menu "ESP Thread Border Router Example"
             compare the stored image version with the running RCP image upon boot. The RCP
             will be automatically updated upon version mismatch.
 
+    config OPENTHREAD_BR_LOAD_RCP_RAM
+        bool 'Enable rcp app load RAM mode.'
+        depends on OPENTHREAD_BR_AUTO_UPDATE_RCP
+        default False
+        help
+            If enabled, the br will update rcp app to RAM automatically. 
+
     config OPENTHREAD_BR_CREATE_OTA_IMAGE
         bool 'Create the OTA image for border router'
         default True

@@ -40,6 +40,24 @@ typedef struct {
 } esp_rcp_update_config_t;
 
 /**
+ * @brief RCP RAM start up parameter
+ *
+ */
+#define BIN_FIRST_SEGMENT_OFFSET 0x18
+// Maximum block sized for RAM and Flash writes, respectively.
+#define ESP_RAM_BLOCK 0x1800
+
+typedef struct {
+    const uint8_t *data;
+    uint32_t size;
+    uint32_t addr;
+} partition_attr_t;
+
+typedef struct {
+    partition_attr_t ram_app;
+} ram_app_binary_t;
+
+/**
  * @brief This function initializes the RCP update process
  *
  * @param[in] update_config     The RCP update specific config
