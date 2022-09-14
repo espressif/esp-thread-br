@@ -47,9 +47,9 @@
             .dma_channel = 2,                      \
             .spi_interface =                       \
                 {                                  \
-                    .mosi_io_num = 2,              \
-                    .miso_io_num = 6,              \
-                    .sclk_io_num = 7,              \
+                    .mosi_io_num = 11,             \
+                    .miso_io_num = 13,             \
+                    .sclk_io_num = 12,             \
                 },                                 \
             .spi_device =                          \
                 {                                  \
@@ -57,11 +57,11 @@
                     .input_delay_ns = 100,         \
                     .mode = 0,                     \
                     .clock_speed_hz = 2500 * 1000, \
-                    .spics_io_num = 18,            \
+                    .spics_io_num = 10,            \
                     .queue_size = 5,               \
                 },                                 \
-            .intr_pin = 1,                         \
-            .rcp_reset_pin = 13,                   \
+            .intr_pin = 8,                         \
+            .rcp_reset_pin = 7,                    \
         },                                         \
     }
 #endif // CONFIG_OPENTHREAD_RADIO_SPINEL_UART OR  CONFIG_OPENTHREAD_RADIO_SPINEL_SPI

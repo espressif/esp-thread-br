@@ -214,6 +214,20 @@ esp_err_t esp_rcp_update_init(const esp_rcp_update_config_t *update_config)
     return ESP_OK;
 }
 
+/* Note that br_boot_rcp_pin and br_spi_intr_pin use the same pin in ESP-Thread-Border-Router V1.0B version.
+It is necessary to change boot_pin to spi_intr_pin after rcp updates completely.*/
+esp_err_t esp_spi_intr_gpio_init(void)
+{
+    gpio_config_t io_conf;
+    memset(&io_conf, 0, sizeof(io_conf));
+    io_conf.intr_type = GPIO_INTR_NEGEDGE;
+    io_conf.pin_bit_mask = (1ULL << s_handle.update_config.boot_pin);
+    io_conf.mode = GPIO_MODE_INPUT;
+    io_conf.pull_up_en = GPIO_PULLUP_ENABLE;
+    ESP_RETURN_ON_ERROR(gpio_config(&io_conf), TAG, "Fail to config spi gpio");
+    return ESP_OK;
+}
+
 esp_err_t esp_rcp_update(void)
 {
     ESP_RETURN_ON_FALSE(s_handle.update_config.rcp_type != RCP_TYPE_INVALID, ESP_ERR_INVALID_STATE, TAG,
@@ -263,6 +277,8 @@ esp_err_t esp_rcp_update(void)
     fclose(fp);
     set_rcp_seq(update_seq);
     esp_loader_reset_target();
+
+    ESP_RETURN_ON_ERROR(esp_spi_intr_gpio_init(), TAG, "Failed to init spi intr gpio");
     return ESP_OK;
 }
 
