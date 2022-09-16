@@ -169,8 +169,8 @@ static void load_rcp_update_seq(esp_rcp_update_handle *handle)
         seq = 0;
         verified = 1;
     } else {
-        seq = (seq & ~RCP_VERIFIED_FLAG);
         verified = (seq & RCP_VERIFIED_FLAG);
+        seq = (seq & ~RCP_VERIFIED_FLAG);
     }
     handle->update_seq = seq;
     handle->verified = verified;
@@ -247,18 +247,12 @@ esp_err_t esp_rcp_update(void)
 
     char fullpath[RCP_FILENAME_MAX_SIZE];
 
-    FILE *fp = NULL;
     int update_seq = esp_rcp_get_update_seq();
     sprintf(fullpath, "%s_%d/" ESP_BR_RCP_IMAGE_FILENAME, s_handle.update_config.firmware_dir, update_seq);
-    fp = fopen(fullpath, "r");
-    if (fp == NULL) {
-        ESP_LOGW(TAG, "Can not find %s_%d image, try to next image", s_handle.update_config.firmware_dir, update_seq);
-        update_seq = esp_rcp_get_next_update_seq();
-        sprintf(fullpath, "%s_%d/" ESP_BR_RCP_IMAGE_FILENAME, s_handle.update_config.firmware_dir, update_seq);
-        fp = fopen(fullpath, "r");
-    }
-    ESP_RETURN_ON_FALSE(fp != NULL, ESP_ERR_NOT_FOUND, TAG,
-                        "Cannot find any rcp image, please build rcp firmware in esp-idf's openthread");
+    FILE *fp = fopen(fullpath, "r");
+    ESP_RETURN_ON_FALSE(fp != NULL, ESP_ERR_NOT_FOUND, TAG, "Can not find %s_%d image",
+                        s_handle.update_config.firmware_dir, update_seq);
+
     esp_br_subfile_info_t subfile;
     seek_to_subfile(fp, FILETAG_RCP_FLASH_ARGS, &subfile);
     int num_flash_binaries = subfile.size / sizeof(rcp_flash_arg_t);
