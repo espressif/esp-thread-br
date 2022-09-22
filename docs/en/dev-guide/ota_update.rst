@@ -17,7 +17,7 @@ In addition to the UART connection to the RCP chip, two extra GPIO pins are requ
 Download and Update the Border Router Firmware
 -----------------------------------------------
 
-Create a HTTPS server providing the OTA image file, excute the follow command on your Linux Host machine:
+Create a HTTPS server providing the OTA image file, excute the follow command in the directory ``ota_server_storage`` on your Linux Host machine:
 
 .. code-block:: bash
 
