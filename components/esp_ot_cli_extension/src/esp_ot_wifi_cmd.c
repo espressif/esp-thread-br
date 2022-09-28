@@ -12,6 +12,8 @@
 #include "esp_netif_types.h"
 #include "esp_openthread_border_router.h"
 #include "esp_openthread_lock.h"
+#include "esp_ot_cli_extension.h"
+#include "esp_ot_ip.h"
 #include "esp_wifi.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -33,6 +35,7 @@ void esp_ot_wifi_netif_init(void)
     assert(esp_netif);
 }
 
+ESP_EVENT_DECLARE_BASE(OT_CLI_EVENT);
 static void event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data)
 {
     if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED) {
@@ -55,6 +58,15 @@ static void wifi_join(const char *ssid, const char *psk)
         wifi_event_group = xEventGroupCreate();
         wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
         esp_wifi_init(&cfg);
+
+        // To do: Need to consider the position of register and unregister.
+        ESP_ERROR_CHECK(esp_event_handler_register(OT_CLI_EVENT, OT_CLI_EVENT_IP_ADD_ADDRESS,
+                                                   &esp_netif_action_add_ip6_address,
+                                                   esp_netif_get_handle_from_ifkey("WIFI_STA_DEF")));
+        ESP_ERROR_CHECK(esp_event_handler_register(OT_CLI_EVENT, OT_CLI_EVENT_IP_DELETE_ADDRESS,
+                                                   &esp_netif_action_remove_ip6_address,
+                                                   esp_netif_get_handle_from_ifkey("WIFI_STA_DEF")));
+
         ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, &event_handler, NULL));
         ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &event_handler, NULL));
         ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, WIFI_EVENT_STA_CONNECTED, &event_handler, NULL));

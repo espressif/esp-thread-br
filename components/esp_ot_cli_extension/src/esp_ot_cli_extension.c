@@ -3,20 +3,24 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
-
 #include "esp_ot_cli_extension.h"
+#include "esp_event_base.h"
 #include "esp_openthread.h"
 #include "esp_ot_curl.h"
 #include "esp_ot_dns64.h"
+#include "esp_ot_ip.h"
 #include "esp_ot_iperf.h"
 #include "esp_ot_ota_commands.h"
 #include "esp_ot_tcp_socket.h"
 #include "esp_ot_udp_socket.h"
 #include "esp_ot_wifi_cmd.h"
+#include "stdint.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/portmacro.h"
 #include "freertos/task.h"
 #include "openthread/cli.h"
+
+ESP_EVENT_DEFINE_BASE(OT_CLI_EVENT);
 
 static const otCliCommand kCommands[] = {
 #if CONFIG_OPENTHREAD_CLI_SOCKET
@@ -41,7 +45,7 @@ static const otCliCommand kCommands[] = {
 #if CONFIG_OPENTHREAD_DNS64_CLIENT
     {"dns64server", esp_openthread_process_dns64_server},
 #endif // CONFIG_OPENTHREAD_DNS64_CLIENT
-};
+    {"ip", esp_ot_process_ip}};
 
 void esp_cli_custom_command_init()
 {

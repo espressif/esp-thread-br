@@ -9,6 +9,10 @@
 extern "C" {
 #endif
 
+#include "stdint.h"
+
+typedef enum { OT_CLI_EVENT_IP_ADD_ADDRESS = 0, OT_CLI_EVENT_IP_DELETE_ADDRESS } ot_cli_event_t;
+
 /**
  * @brief Init the custom command.
  *
