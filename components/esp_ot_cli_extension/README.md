@@ -143,6 +143,7 @@ For running iperf, you need to have two Thread devices on the same network.
 -p <port>           :     server port to listen on/connect to
 -l <len_send_buf>   :     the length of send buffer
 -f <output_format>  :     the output format of the report (Mbit/sec, Kbit/sec, bit/sec; default Mbit/sec)
+-ot                 :     users can create multi iperf tasks with -ot
 ---example---
 create a tcp server :     iperf -V -s -i 3 -p 5001 -t 60 -f M
 create a udp client :     iperf -V -c <addr> -u -i 3 -t 60 -p 5001 -l 512 -f B
@@ -316,6 +317,7 @@ After downloading the device will restart and update itself with the new firmwar
 ```
 
 This command will enforce a RCP update regardless of the RCP version.
+If the '-ot' is used, users can create multi iperf tasks.
 
 ### tcpsockserver
 
