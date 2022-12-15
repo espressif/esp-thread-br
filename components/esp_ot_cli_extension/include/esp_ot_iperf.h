@@ -18,6 +18,20 @@ extern "C" {
  */
 otError esp_ot_process_iperf(void *aContext, uint8_t aArgsLength, char *aArgs[]);
 
+#define OT_IPERF_MAX_NUMS 4
+typedef struct ot_iperf_para {
+    uint8_t run;
+    uint8_t stop;
+    int order;
+    uint32_t interval;
+    uint32_t time;
+    uint32_t length;
+    uint16_t local_port;
+    uint16_t remote_port;
+    char remote_ipaddr[50];
+    uint64_t data_nums;
+} OT_IPERF_PARA;
+
 #ifdef __cplusplus
 }
 #endif
