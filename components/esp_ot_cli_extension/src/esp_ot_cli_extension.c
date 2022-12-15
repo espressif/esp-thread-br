@@ -5,6 +5,7 @@
  */
 
 #include "esp_ot_cli_extension.h"
+#include "esp_i154_report.h"
 #include "esp_openthread.h"
 #include "esp_ot_curl.h"
 #include "esp_ot_dns64.h"
@@ -41,6 +42,7 @@ static const otCliCommand kCommands[] = {
 #if CONFIG_OPENTHREAD_DNS64_CLIENT
     {"dns64server", esp_openthread_process_dns64_server},
 #endif // CONFIG_OPENTHREAD_DNS64_CLIENT
+    {"i154txrx", esp_i154_process_txrx_report},
 };
 
 void esp_cli_custom_command_init()
