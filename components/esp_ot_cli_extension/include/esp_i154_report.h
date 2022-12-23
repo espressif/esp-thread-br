@@ -17,7 +17,7 @@ extern "C" {
 #define CLEAR_I154_REPORT 1
 
 /**
- * @brief User command "curl" process.
+ * @brief User command "i154txrx" process.
  *
  */
 otError esp_i154_process_txrx_report(void *aContext, uint8_t aArgsLength, char *aArgs[]);

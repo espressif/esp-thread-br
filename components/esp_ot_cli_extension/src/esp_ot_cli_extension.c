@@ -42,7 +42,9 @@ static const otCliCommand kCommands[] = {
 #if CONFIG_OPENTHREAD_DNS64_CLIENT
     {"dns64server", esp_openthread_process_dns64_server},
 #endif // CONFIG_OPENTHREAD_DNS64_CLIENT
+#if SOC_IEEE802154_SUPPORTED
     {"i154txrx", esp_i154_process_txrx_report},
+#endif 
 };
 
 void esp_cli_custom_command_init()

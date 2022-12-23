@@ -25,7 +25,10 @@ if(CONFIG_OPENTHREAD_CLI_CURL)
     list(APPEND srcs   "src/esp_ot_curl.c")
 endif()
 
-list(APPEND srcs   "src/esp_i154_report.c")
+if(CONFIG_SOC_IEEE802154_SUPPORTED)
+    list(APPEND srcs   "src/esp_i154_report.c")
+endif()
+
 
 set(include "include")
 idf_component_register(SRCS "${srcs}"
