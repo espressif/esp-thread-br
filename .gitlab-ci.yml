@@ -53,6 +53,8 @@ pre_commit:
   - idf.py build
   - idf.py set-target esp32s3
   - idf.py build
+  - idf.py --preview set-target esp32c6
+  - idf.py build
 
 build_examples:
     stage: build
