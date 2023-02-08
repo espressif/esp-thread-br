@@ -183,6 +183,10 @@ static void ot_task_worker(void *ctx)
 
     assert(openthread_netif != NULL);
 
+#if CONFIG_OPENTHREAD_UPDATE_RCP_STARTUP
+    update_rcp();
+#endif
+
     // Initialize the OpenThread stack
     esp_openthread_register_rcp_failure_handler(update_rcp);
     ESP_ERROR_CHECK(esp_openthread_init(&s_openthread_platform_config));

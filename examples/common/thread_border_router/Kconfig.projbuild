@@ -84,4 +84,9 @@ menu "ESP Thread Border Router Example"
         help
             If enabled, a web server will be provided to configure and query Thread network via a Web GUI. 
 
+    config OPENTHREAD_UPDATE_RCP_STARTUP
+        bool "Enable upate RCP on boot"
+        default False
+        help
+          If enabled, the rcp firmware will be update in the Thread Border Router start-up.
 endmenu
