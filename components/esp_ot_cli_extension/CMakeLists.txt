@@ -10,7 +10,8 @@ if(CONFIG_OPENTHREAD_CLI_SOCKET)
 endif()
 
 if(CONFIG_OPENTHREAD_CLI_WIFI)
-    list(APPEND srcs   "src/esp_ot_wifi_cmd.c")
+    list(APPEND srcs   "src/esp_ot_wifi_cmd.c"
+                       "src/esp_ot_dut.c")
 endif()
 
 if(CONFIG_OPENTHREAD_CLI_OTA)

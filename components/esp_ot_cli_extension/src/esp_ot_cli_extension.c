@@ -9,6 +9,7 @@
 #include "esp_ot_curl.h"
 #include "esp_ot_dns64.h"
 #include "esp_ot_ip.h"
+#include "esp_ot_dut.h"
 #include "esp_ot_iperf.h"
 #include "esp_ot_ota_commands.h"
 #include "esp_ot_tcp_socket.h"
@@ -32,6 +33,7 @@ static const otCliCommand kCommands[] = {
 #endif // CONFIG_OPENTHREAD_CLI_IPERF
 #if CONFIG_OPENTHREAD_CLI_WIFI
     {"wifi", esp_ot_process_wifi_cmd},
+    {"dut", esp_ot_process_dut},
 #endif // CONFIG_OPENTHREAD_CLI_WIFI
 #if CONFIG_OPENTHREAD_CLI_OTA
     {"ota", esp_openthread_process_ota_command},
