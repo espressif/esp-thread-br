@@ -210,7 +210,7 @@ esp_err_t esp_rcp_update_init(const esp_rcp_update_config_t *update_config)
 
     s_handle.update_config = *update_config;
     load_rcp_update_seq(&s_handle);
-    ESP_LOGI(TAG, "RCP: using update sequence %d\n", s_handle.update_seq);
+    ESP_LOGI(TAG, "RCP: using update sequence %d", s_handle.update_seq);
     return ESP_OK;
 }
 
