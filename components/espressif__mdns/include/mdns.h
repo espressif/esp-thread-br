@@ -20,6 +20,7 @@ extern "C" {
 #define MDNS_TYPE_OPT               0x0029
 #define MDNS_TYPE_NSEC              0x002F
 #define MDNS_TYPE_ANY               0x00FF
+#define MDNS_ANSWER_NSEC_TTL        4500
 
 /**
  * @brief   Asynchronous query handle
@@ -767,6 +768,8 @@ esp_err_t mdns_unregister_netif(esp_netif_t *esp_netif);
  *     - ESP_ERR_NO_MEM         memory error
  */
 esp_err_t mdns_netif_action(esp_netif_t *esp_netif, mdns_event_actions_t event_action);
+
+mdns_ip_addr_t *mdns_get_host_addr(const char *hostname);
 
 #ifdef __cplusplus
 }

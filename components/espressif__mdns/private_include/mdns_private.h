@@ -71,7 +71,7 @@
 #define MDNS_ANSWER_SRV             0x02
 #define MDNS_ANSWER_A               0x01
 #define MDNS_ANSWER_AAAA            0x10
-#define MDNS_ANSWER_NSEC            0x20
+#define MDNS_ANSWER_NSEC            0x2f
 #define MDNS_ANSWER_SDPTR           0x80
 #define MDNS_ANSWER_AAAA_SIZE       16
 
@@ -89,11 +89,7 @@
 #define MDNS_PACKET_QUEUE_LEN       16                      // Maximum packets that can be queued for parsing
 #define MDNS_ACTION_QUEUE_LEN       16                      // Maximum actions pending to the server
 #define MDNS_TXT_MAX_LEN            1024                    // Maximum string length of text data in TXT record
-#if defined(CONFIG_LWIP_IPV6) && defined(CONFIG_MDNS_RESPOND_REVERSE_QUERIES)
-#define MDNS_NAME_MAX_LEN           (64+4)                  // Need to account for IPv6 reverse queries (64 char address  + ".ip6" )
-#else
 #define MDNS_NAME_MAX_LEN           64                      // Maximum string length of hostname, instance, service and proto
-#endif
 #define MDNS_NAME_BUF_LEN           (MDNS_NAME_MAX_LEN+1)   // Maximum char buffer size to hold hostname, instance, service or proto
 #define MDNS_MAX_PACKET_SIZE        1460                    // Maximum size of mDNS  outgoing packet
 
@@ -384,7 +380,6 @@ typedef struct mdns_server_s {
     mdns_srv_item_t *services;
     SemaphoreHandle_t lock;
     QueueHandle_t action_queue;
-    SemaphoreHandle_t action_sema;
     mdns_tx_packet_t *tx_queue_head;
     mdns_search_once_t *search_once;
     esp_timer_handle_t timer_handle;
@@ -395,6 +390,7 @@ typedef struct {
     union {
         struct {
             char *hostname;
+            TaskHandle_t calling_task;
         } hostname_set;
         char *instance;
         struct {

@@ -45,7 +45,7 @@ mdns_server_t *_mdns_server = NULL;
 static mdns_host_item_t *_mdns_host_list = NULL;
 static mdns_host_item_t _mdns_self_host;
 
-static const char *TAG = "mdns";
+static const char *TAG = "MDNS";
 
 static volatile TaskHandle_t _mdns_service_task_handle = NULL;
 static SemaphoreHandle_t _mdns_service_semaphore = NULL;
@@ -81,6 +81,24 @@ struct mdns_interfaces {
     const mdns_predef_if_t predef_if;
     mdns_if_t duplicate;
 };
+
+static uint64_t s_bitmap = 0x00;
+static uint16_t s_bitsize = 0;
+
+void _mdns_bitmap_add_rr(uint16_t rr)
+{
+    assert(rr < sizeof(s_bitmap) * 8);
+    s_bitmap |= ((uint64_t)1 << (8 * (rr / 8) + 7 - rr % 8));
+    if ((rr / 8) + 1 > s_bitsize) {
+        s_bitsize = (rr / 8) + 1;
+    }
+}
+
+void _mdns_bitmap_clear()
+{
+    s_bitmap = 0;
+    s_bitsize = 0;
+}
 
 /*
  * @brief  Internal collection of mdns supported interfaces
@@ -299,6 +317,12 @@ static mdns_host_item_t *mdns_get_host_item(const char *hostname)
     return NULL;
 }
 
+mdns_ip_addr_t *mdns_get_host_addr(const char *hostname)
+{
+    mdns_host_item_t *host = mdns_get_host_item(hostname);
+    return host->address_list;
+}
+
 static bool _mdns_can_add_more_services(void)
 {
     mdns_srv_item_t *s = _mdns_server->services;
@@ -437,8 +461,8 @@ static const uint8_t *_mdns_read_fqdn(const uint8_t *packet, const uint8_t *star
             if (name->parts == 1 && buf[0] != '_'
                     && (strcasecmp(buf, MDNS_DEFAULT_DOMAIN) != 0)
                     && (strcasecmp(buf, "arpa") != 0)
-#ifndef CONFIG_MDNS_RESPOND_REVERSE_QUERIES
                     && (strcasecmp(buf, "ip6") != 0)
+#ifndef CONFIG_MDNS_RESPOND_REVERSE_QUERIES
                     && (strcasecmp(buf, "in-addr") != 0)
 #endif
                ) {
@@ -573,6 +597,9 @@ static inline uint8_t _mdns_append_type(uint8_t *packet, uint16_t *index, uint8_
         _mdns_append_u16(packet, index, mdns_class);
     } else if (type == MDNS_ANSWER_AAAA) {
         _mdns_append_u16(packet, index, MDNS_TYPE_AAAA);
+        _mdns_append_u16(packet, index, mdns_class);
+    } else if (type == MDNS_ANSWER_NSEC) {
+        _mdns_append_u16(packet, index, MDNS_ANSWER_NSEC);
         _mdns_append_u16(packet, index, mdns_class);
     } else {
         return 0;
@@ -816,6 +843,81 @@ static uint16_t _mdns_append_ptr_record(uint8_t *packet, uint16_t *index, const 
     }
     _mdns_set_u16(packet, data_len_location, part_length);
     record_length += part_length;
+    return record_length;
+}
+
+/**
+ * @brief  appends NSEC record for service to a packet, incrementing the index
+ *
+ * @param  packet       MDNS packet
+ * @param  index        offset in the packet
+ * @param  server       the server that is hosting the service
+ * @param  service      the service to add record for
+ *
+ * @return length of added data: 0 on error or length on success
+ */
+static uint16_t _mdns_append_nsec_record(uint8_t *packet, uint16_t *index, const char *hostname, const char *service,
+                                         const char *proto, bool flush, bool bye)
+{
+    const char *str[4];
+    uint16_t record_length = 0;
+    uint8_t part_length;
+
+    str[0] = hostname;
+    str[1] = service;
+    str[2] = proto;
+    str[3] = MDNS_DEFAULT_DOMAIN;
+
+    if (_str_null_or_empty(str[0])) {
+        return 0;
+    }
+
+    part_length = _mdns_append_fqdn(packet, index, str, 4, MDNS_MAX_PACKET_SIZE);
+    if (!part_length) {
+        return 0;
+    }
+    record_length += part_length;
+
+    part_length = _mdns_append_type(packet, index, MDNS_ANSWER_NSEC, flush, bye ? 0 : MDNS_ANSWER_NSEC_TTL);
+    if (!part_length) {
+        return 0;
+    }
+    record_length += part_length;
+
+    /* nsec data length */
+    uint16_t nsec_index = *index - 2;
+    uint16_t nsec_length = 0;
+    record_length += 2;
+
+    /* nsec next domain name */
+    part_length = _mdns_append_fqdn(packet, index, str, 4, MDNS_MAX_PACKET_SIZE);
+    if (!part_length) {
+        return 0;
+    }
+    record_length += part_length;
+    nsec_length += part_length;
+
+    if (s_bitsize == 0) {
+        _mdns_set_u16(packet, nsec_index, nsec_length);
+        printf("response nsec\n");
+        return record_length;
+    }
+
+    /* window block 0 */
+
+    /* bitmap size */
+    part_length = _mdns_append_u16(packet, index, s_bitsize);
+    record_length += part_length;
+    nsec_length += part_length;
+
+    /* bitmap data*/
+    memcpy(packet + *index, &s_bitmap, s_bitsize);
+    record_length += s_bitsize;
+    nsec_length += s_bitsize;
+    *index += s_bitsize;
+
+    _mdns_set_u16(packet, nsec_index, nsec_length);
+    printf("response nsec\n");
     return record_length;
 }
 
@@ -1162,7 +1264,7 @@ static uint16_t _mdns_append_question(uint8_t *packet, uint16_t *index, mdns_out
 {
     uint8_t part_length;
 #ifdef CONFIG_MDNS_RESPOND_REVERSE_QUERIES
-    if (q->host && (strstr(q->host, "in-addr") || strstr(q->host, "ip6"))) {
+    if (q->host && strstr(q->host, "in-addr")) {
         part_length = append_fqdn_dots(packet, index, q->host, false);
         if (!part_length) {
             return 0;
@@ -1275,7 +1377,7 @@ static uint8_t _mdns_append_host_answer(uint8_t *packet, uint16_t *index, mdns_h
  */
 static uint8_t _mdns_append_reverse_ptr_record(uint8_t *packet, uint16_t *index, const char *name)
 {
-    if (strstr(name, "in-addr") == NULL && strstr(name, "ip6") == NULL) {
+    if (strstr(name, "in-addr") == NULL) {
         return 0;
     }
 
@@ -1339,20 +1441,23 @@ static uint8_t _mdns_append_answer(uint8_t *packet, uint16_t *index, mdns_out_an
         if (answer->service) {
             return _mdns_append_service_ptr_answers(packet, index, answer->service, answer->flush, answer->bye);
 #ifdef CONFIG_MDNS_RESPOND_REVERSE_QUERIES
-        } else if (answer->host && answer->host->hostname &&
-                   (strstr(answer->host->hostname, "in-addr") || strstr(answer->host->hostname, "ip6"))) {
+        } else if (answer->host && answer->host->hostname && strstr(answer->host->hostname, "in-addr")) {
             return _mdns_append_reverse_ptr_record(packet, index, answer->host->hostname) > 0;
 #endif /* CONFIG_MDNS_RESPOND_REVERSE_QUERIES */
         } else {
+            _mdns_bitmap_add_rr(answer->type);
             return _mdns_append_ptr_record(packet, index,
                                            answer->custom_instance, answer->custom_service, answer->custom_proto,
                                            answer->flush, answer->bye) > 0;
         }
     } else if (answer->type == MDNS_TYPE_SRV) {
+        _mdns_bitmap_add_rr(answer->type);
         return _mdns_append_srv_record(packet, index, answer->service, answer->flush, answer->bye) > 0;
     } else if (answer->type == MDNS_TYPE_TXT) {
+        _mdns_bitmap_add_rr(answer->type);
         return _mdns_append_txt_record(packet, index, answer->service, answer->flush, answer->bye) > 0;
     } else if (answer->type == MDNS_TYPE_SDPTR) {
+        _mdns_bitmap_add_rr(answer->type);
         return _mdns_append_sdptr_record(packet, index, answer->service, answer->flush, answer->bye) > 0;
     } else if (answer->type == MDNS_TYPE_A) {
         if (answer->host == &_mdns_self_host) {
@@ -1369,6 +1474,7 @@ static uint8_t _mdns_append_answer(uint8_t *packet, uint16_t *index, mdns_out_an
             if (!_mdns_if_is_dup(tcpip_if)) {
                 return 1;
             }
+            _mdns_bitmap_add_rr(answer->type);
             mdns_if_t other_if = _mdns_get_other_if (tcpip_if);
             if (esp_netif_get_ip_info(_mdns_get_esp_netif(other_if), &if_ip_info)) {
                 return 1;
@@ -1380,34 +1486,44 @@ static uint8_t _mdns_append_answer(uint8_t *packet, uint16_t *index, mdns_out_an
         } else if (answer->host != NULL) {
             return _mdns_append_host_answer(packet, index, answer->host, ESP_IPADDR_TYPE_V4, answer->flush, answer->bye);
         }
+    } else if (answer->type == MDNS_TYPE_NSEC) {
+        if (_mdns_append_nsec_record(packet, index, answer->host->hostname, answer->service->service,
+                                     answer->service->proto, answer->flush, answer->bye) <= 0) {
+            return 0;
+        }
+        return 1;
     }
 #if CONFIG_LWIP_IPV6
     else if (answer->type == MDNS_TYPE_AAAA) {
         if (answer->host == &_mdns_self_host) {
-            struct esp_ip6_addr if_ip6;
+            struct esp_ip6_addr if_ip6s[CONFIG_LWIP_IPV6_NUM_ADDRESSES];
+            uint8_t count = 0;
             if (!_mdns_server->interfaces[tcpip_if].pcbs[MDNS_IP_PROTOCOL_V6].pcb && _mdns_server->interfaces[tcpip_if].pcbs[MDNS_IP_PROTOCOL_V6].state != PCB_DUP) {
                 return 0;
             }
-            if (esp_netif_get_ip6_linklocal(_mdns_get_esp_netif(tcpip_if), &if_ip6)) {
-                return 0;
+            count = esp_netif_get_all_ip6(_mdns_get_esp_netif(tcpip_if), if_ip6s);
+            assert(count <= CONFIG_LWIP_IPV6_NUM_ADDRESSES);
+            for (int i = 0; i < count; i++) {
+                if (_ipv6_address_is_zero(if_ip6s[i])) {
+                    return 0;
+                }
+                if (_mdns_append_aaaa_record(packet, index, _mdns_server->hostname, (uint8_t *)if_ip6s[i].addr, answer->flush, answer->bye) <= 0) {
+                    return 0;
+                }
             }
-            if (_ipv6_address_is_zero(if_ip6)) {
-                return 0;
-            }
-            if (_mdns_append_aaaa_record(packet, index, _mdns_server->hostname, (uint8_t *)if_ip6.addr, answer->flush, answer->bye) <= 0) {
-                return 0;
-            }
+            _mdns_bitmap_add_rr(answer->type);
             if (!_mdns_if_is_dup(tcpip_if)) {
-                return 1;
+                return count;
             }
-            mdns_if_t other_if = _mdns_get_other_if (tcpip_if);
-            if (esp_netif_get_ip6_linklocal(_mdns_get_esp_netif(other_if), &if_ip6)) {
-                return 1;
+            mdns_if_t other_if = _mdns_get_other_if(tcpip_if);
+            struct esp_ip6_addr other_ip6;
+            if (esp_netif_get_ip6_linklocal(_mdns_get_esp_netif(other_if), &other_ip6)) {
+                return count;
             }
-            if (_mdns_append_aaaa_record(packet, index, _mdns_server->hostname, (uint8_t *)if_ip6.addr, answer->flush, answer->bye) > 0) {
-                return 2;
+            if (_mdns_append_aaaa_record(packet, index, _mdns_server->hostname, (uint8_t *)other_ip6.addr, answer->flush, answer->bye) > 0) {
+                return 1 + count;
             }
-            return 1;
+            return count;
         } else if (answer->host != NULL) {
             return _mdns_append_host_answer(packet, index, answer->host, ESP_IPADDR_TYPE_V6, answer->flush, answer->bye);
         }
@@ -1429,6 +1545,8 @@ static void _mdns_dispatch_tx_packet(mdns_tx_packet_t *p)
     mdns_out_question_t *q;
     mdns_out_answer_t *a;
     uint8_t count;
+
+    _mdns_bitmap_clear();
 
     _mdns_set_u16(packet, MDNS_HEAD_FLAGS_OFFSET, p->flags);
     _mdns_set_u16(packet, MDNS_HEAD_ID_OFFSET, p->id);
@@ -1715,10 +1833,14 @@ static bool _mdns_create_answer_from_service(mdns_tx_packet_t *packet, mdns_serv
         mdns_parsed_question_t *question, bool shared, bool send_flush)
 {
     mdns_host_item_t *host = mdns_get_host_item(service->hostname);
+    if (!host->address_list) {
+        if (!_mdns_alloc_answer(&packet->additional, MDNS_TYPE_NSEC, service, host, send_flush, false))
+            return false;
+    }
     if (question->type == MDNS_TYPE_PTR || question->type == MDNS_TYPE_ANY) {
         if (!_mdns_alloc_answer(&packet->answers, MDNS_TYPE_PTR, service, NULL, false, false) ||
-                !_mdns_alloc_answer(&packet->answers, MDNS_TYPE_SRV, service, NULL, send_flush, false) ||
-                !_mdns_alloc_answer(&packet->answers, MDNS_TYPE_TXT, service, NULL, send_flush, false) ||
+                !_mdns_alloc_answer(shared ? &packet->additional : &packet->answers, MDNS_TYPE_SRV, service, NULL, send_flush, false) ||
+                !_mdns_alloc_answer(shared ? &packet->additional : &packet->answers, MDNS_TYPE_TXT, service, NULL, send_flush, false) ||
                 !_mdns_alloc_answer(shared ? &packet->additional : &packet->answers, MDNS_TYPE_A, service, host, send_flush,
                                     false) ||
                 !_mdns_alloc_answer(shared ? &packet->additional : &packet->answers, MDNS_TYPE_AAAA, service, host,
@@ -3967,13 +4089,6 @@ void _mdns_disable_pcb(mdns_if_t tcpip_if, mdns_ip_protocol_t ip_protocol)
     _mdns_server->interfaces[tcpip_if].pcbs[ip_protocol].state = PCB_OFF;
 }
 
-#ifdef CONFIG_MDNS_RESPOND_REVERSE_QUERIES
-static inline char nibble_to_hex(int var)
-{
-    return var > 9 ?  var - 10 + 'a' : var + '0';
-}
-#endif
-
 /**
  * @brief  Performs interface changes based on system events or custom commands
  */
@@ -4015,32 +4130,6 @@ static void perform_event_action(mdns_if_t mdns_if, mdns_event_actions_t action)
             }
         }
     }
-
-#ifdef CONFIG_LWIP_IPV6
-    if (action & MDNS_EVENT_IP6_REVERSE_LOOKUP) {
-        esp_ip6_addr_t addr6;
-        if (!esp_netif_get_ip6_linklocal(_mdns_get_esp_netif(mdns_if), &addr6) && !_ipv6_address_is_zero(addr6)) {
-            uint8_t *paddr = (uint8_t *)&addr6.addr;
-            const char sub[] = "ip6";
-            const size_t query_name_size = 4 * sizeof(addr6.addr) /* (2 nibbles + 2 dots)/per byte of IP address */ + sizeof(sub);
-            char *reverse_query_name = malloc(query_name_size);
-            if (reverse_query_name) {
-                char *ptr = &reverse_query_name[query_name_size];   // point to the end
-                memcpy(ptr - sizeof(sub), sub, sizeof(sub));        // copy the IP sub-domain
-                ptr -= sizeof(sub) + 1;                             // move before the sub-domain
-                while (reverse_query_name < ptr) {                  // continue populating reverse query from the end
-                    *ptr-- = '.';                                   // nibble by nibble, until we reach the beginning
-                    *ptr-- = nibble_to_hex(((*paddr) >> 4) & 0x0F);
-                    *ptr-- = '.';
-                    *ptr-- = nibble_to_hex((*paddr) & 0x0F);
-                    paddr++;
-                }
-                ESP_LOGD(TAG, "Registered reverse query: %s.arpa", reverse_query_name);
-                _mdns_delegate_hostname_add(reverse_query_name, NULL);
-            }
-        }
-    }
-#endif /* CONFIG_LWIP_IPV6 */
 #endif /* CONFIG_MDNS_RESPOND_REVERSE_QUERIES */
 }
 
@@ -4817,7 +4906,7 @@ static void _mdns_execute_action(mdns_action_t *action)
         _mdns_server->hostname = action->data.hostname_set.hostname;
         _mdns_self_host.hostname = action->data.hostname_set.hostname;
         _mdns_restart_all_pcbs();
-        xSemaphoreGive(_mdns_server->action_sema);
+        xTaskNotifyGive(action->data.hostname_set.calling_task);
         break;
     case ACTION_INSTANCE_SET:
         _mdns_send_bye_all_pcbs_no_instance(false);
@@ -5360,12 +5449,6 @@ esp_err_t mdns_init(void)
         goto free_lock;
     }
 
-    _mdns_server->action_sema = xSemaphoreCreateBinary();
-    if (!_mdns_server->action_sema) {
-        err = ESP_ERR_NO_MEM;
-        goto free_queue;
-    }
-
 #if CONFIG_MDNS_PREDEF_NETIF_STA || CONFIG_MDNS_PREDEF_NETIF_AP
     if ((err = esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, mdns_preset_if_handle_system_event, NULL)) != ESP_OK) {
         goto free_event_handlers;
@@ -5421,8 +5504,6 @@ free_all_and_disable_pcbs:
 free_event_handlers:
     unregister_predefined_handlers();
 #endif
-    vSemaphoreDelete(_mdns_server->action_sema);
-free_queue:
     vQueueDelete(_mdns_server->action_queue);
 free_lock:
     vSemaphoreDelete(_mdns_server->lock);
@@ -5472,7 +5553,6 @@ void mdns_free(void)
         }
         free(h);
     }
-    vSemaphoreDelete(_mdns_server->action_sema);
     vSemaphoreDelete(_mdns_server->lock);
     free(_mdns_server);
     _mdns_server = NULL;
@@ -5499,12 +5579,13 @@ esp_err_t mdns_hostname_set(const char *hostname)
     }
     action->type = ACTION_HOSTNAME_SET;
     action->data.hostname_set.hostname = new_hostname;
+    action->data.hostname_set.calling_task = xTaskGetCurrentTaskHandle();
     if (xQueueSend(_mdns_server->action_queue, &action, (TickType_t)0) != pdPASS) {
         free(new_hostname);
         free(action);
         return ESP_ERR_NO_MEM;
     }
-    xSemaphoreTake(_mdns_server->action_sema, portMAX_DELAY);
+    xTaskNotifyWait(0, 0x01, NULL, portMAX_DELAY);
     return ESP_OK;
 }
 
@@ -5513,7 +5594,7 @@ esp_err_t mdns_delegate_hostname_add(const char *hostname, const mdns_ip_addr_t 
     if (!_mdns_server) {
         return ESP_ERR_INVALID_STATE;
     }
-    if (_str_null_or_empty(hostname) || strlen(hostname) > (MDNS_NAME_BUF_LEN - 1) || address_list == NULL) {
+    if (_str_null_or_empty(hostname) || strlen(hostname) > (MDNS_NAME_BUF_LEN - 1)) {
         return ESP_ERR_INVALID_ARG;
     }
     char *new_hostname = strndup(hostname, MDNS_NAME_BUF_LEN - 1);
