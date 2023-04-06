@@ -12,6 +12,7 @@ set(EXTRA_COMPONENT_DIRS
     $ENV{IDF_PATH}/examples/common_components/protocol_examples_common
     ${CMAKE_CURRENT_SOURCE_DIR}/../../components/esp_ot_cli_extension
     ${CMAKE_CURRENT_SOURCE_DIR}/../../components/espressif__mdns
+    $ENV{ESP_OPENTHREAD_PATH}/components
 )
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
