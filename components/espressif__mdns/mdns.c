@@ -1833,7 +1833,7 @@ static bool _mdns_create_answer_from_service(mdns_tx_packet_t *packet, mdns_serv
         mdns_parsed_question_t *question, bool shared, bool send_flush)
 {
     mdns_host_item_t *host = mdns_get_host_item(service->hostname);
-    if (!host->address_list) {
+    if (host && host!=(&_mdns_self_host) && !host->address_list) {
         if (!_mdns_alloc_answer(&packet->additional, MDNS_TYPE_NSEC, service, host, send_flush, false))
             return false;
     }
