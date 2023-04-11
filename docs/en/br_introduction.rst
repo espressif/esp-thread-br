@@ -68,5 +68,13 @@ It provides the following features:
 1.4. Web GUI
 ------------
 
-.. todo::
-   Add introduction to Web GUI after implementing it.
+The ESP Thread Border Router solution provides practical functions by visual GUI, which includes Thread network discovery, network formation and status query.
+
+Access the Web GUI by visiting the local IPv4 address of ESP Thread Border Router in your browser window.
+
+.. figure:: ../images/thread-border-router-main-gui.png
+   :align: center
+   :alt: ESP-Thread-Border-Router GUI
+   :figclass: align-center
+
+More user's guidance reference to `esp-thread-br web-gui <https://github.com/espressif/esp-thread-br/blob/main/components/esp_ot_br_server/README.md>`_
