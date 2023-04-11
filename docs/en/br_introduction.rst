@@ -77,4 +77,4 @@ Access the Web GUI by visiting the local IPv4 address of ESP Thread Border Route
    :alt: ESP-Thread-Border-Router GUI
    :figclass: align-center
 
-More user's guidance reference to `esp-thread-br web-gui <https://github.com/espressif/esp-thread-br/blob/main/components/esp_ot_br_server/README.md>`_
+More user's guidance for web gui can reference to `README <https://github.com/espressif/esp-thread-br/blob/main/components/esp_ot_br_server/README.md>`_
