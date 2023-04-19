@@ -28,9 +28,9 @@ function click_copy_network_info_to_form(arg) {
     LQI : row.eq(7).text(),
   };
 
-  document.getElementsByName("network_name")[0].value = data.network_name;
-  document.getElementsByName("extended_panid")[0].value = data.extended_panid;
-  document.getElementsByName("panid")[0].value = data.panid;
+  document.getElementsByName("networkName")[0].value = data.network_name;
+  document.getElementsByName("extPanId")[0].value = data.extended_panid;
+  document.getElementsByName("panId")[0].value = data.panid;
   document.getElementsByName("channel")[0].value = data.channel;
 
   item = document.getElementById("form_tip");
@@ -63,9 +63,9 @@ function fill_avai_thread_network_table(data) {
       "<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>"; // clear table
   var rows = '';
   var row_id = 1;
-  if (data.content.threadNetworks == false)
+  if (data.error)
     return;
-  data.content.threadNetworks.forEach(function(keys) {
+  data.result.forEach(function(keys) {
     rows += '<tr>'
     for (var k in keys) {
       rows += '<td>' + keys[k] + '</td>'
@@ -78,11 +78,12 @@ function fill_avai_thread_network_table(data) {
     row_id++;
   });
   document.getElementById("table_available_networks").innerHTML = rows;
+  console.log(data.message);
 }
 function get_threadScan_httpServer() {
 
   $.ajax({
-    url : '/thread/api/scan',
+    url : '/available_network',
     async : true,
     contentType : 'application/json;charset=utf-8',
     type : 'GET',
@@ -100,13 +101,13 @@ function get_threadScan_httpServer() {
 -------------------------------------------------------------------- */
 function handle_form_response_message(arg, form_id) {
   item = document.getElementById(form_id);
-  if (arg.hasOwnProperty("content")) {
-    if (arg.content.hasOwnProperty("fail")) {
-      item.style.color = "red";
-      item.innerHTML = arg.content.fail;
-    } else {
+  if (arg.hasOwnProperty("error") && !arg.error) {
+    if (arg.result == "successful") {
       item.style.color = "green";
-      item.innerHTML = arg.content.success;
+      item.innerHTML = arg.message;
+    } else {
+      item.style.color = "red";
+      item.innerHTML = arg.message;
     }
   } else {
     item.style.color = "red";
@@ -139,15 +140,10 @@ function upload_form_network_param_package() {
   item.style.color = "green";
   item.style.display = 'block';
 
-  var root = {
-    version : OT_SERVER_PACKAGE_VERSION,
-    content : {
-      form : $("#network_form").serializeJson(),
-    }
-  };
+  var root = $("#network_form").serializeJson();
 
   $.ajax({
-    url : '/thread/api/form',
+    url : '/form_network',
     async : true,
     contentType : 'application/json;charset=utf-8',
     type : 'POST',
@@ -166,88 +162,90 @@ function upload_form_network_param_package() {
                             Status
 -------------------------------------------------------------------- */
 function decode_thread_status_package(package) {
-  if (package.version == OT_SERVER_PACKAGE_VERSION) {
-    document.getElementById("ipv6-link_local_address").innerHTML =
-        package.content.ipv6.link_local_address;
-    document.getElementById("ipv6-routing_local_address").innerHTML =
-        package.content.ipv6.routing_local_address;
-    document.getElementById("ipv6-mesh_local_address").innerHTML =
-        package.content.ipv6.mesh_local_address;
-    document.getElementById("ipv6-mesh_local_prefix").innerHTML =
-        package.content.ipv6.mesh_local_prefix;
+  if (package.error)
+    return;
 
-    document.getElementById("network-name").innerHTML =
-        package.content.network.name;
-    document.getElementById("network-panid").innerHTML =
-        package.content.network.panid;
-    document.getElementById("network-partition_id").innerHTML =
-        package.content.network.partition_id;
-    document.getElementById("network-xpanid").innerHTML =
-        package.content.network.xpanid;
+  document.getElementById("ipv6-link_local_address").innerHTML =
+      package.result["IPv6:LinkLocalAddress"];
+  document.getElementById("ipv6-routing_local_address").innerHTML =
+      package.result["IPv6:RoutingLocalAddress"];
+  document.getElementById("ipv6-mesh_local_address").innerHTML =
+      package.result["IPv6:MeshLocalAddress"];
+  document.getElementById("ipv6-mesh_local_prefix").innerHTML =
+      package.result["IPv6:MeshLocalPrefix"];
 
-    document.getElementById("openThread-version").innerHTML =
-        package.content.information.version;
-    document.getElementById("openThread-version_api").innerHTML =
-        package.content.information.version_api;
-    document.getElementById("openThread-role").innerHTML =
-        package.content.information.role;
-    document.getElementById("openThread-PSKc").innerHTML =
-        package.content.information.PSKc;
+  document.getElementById("network-name").innerHTML =
+      package.result["Network:Name"];
+  document.getElementById("network-panid").innerHTML =
+      package.result["Network:PANID"];
+  document.getElementById("network-partition_id").innerHTML =
+      package.result["Network:PartitionID"];
+  document.getElementById("network-xpanid").innerHTML =
+      package.result["Network:XPANID"];
 
-    document.getElementById("rcp-channel").innerHTML =
-        package.content.rcp.channel;
+  document.getElementById("openThread-version").innerHTML =
+      package.result["OpenThread:Version"];
+  document.getElementById("openThread-version_api").innerHTML =
+      package.result["OpenThread:Version API"];
+  document.getElementById("openThread-role").innerHTML =
+      package.result["RCP:Role"];
+  document.getElementById("openThread-PSKc").innerHTML =
+      package.result["OpenThread:PSKc"];
 
-    document.getElementById("rcp-EUI64").innerHTML = package.content.rcp.EUI64;
-    document.getElementById("rcp-txpower").innerHTML =
-        package.content.rcp.txpower;
-    document.getElementById("rcp-version").innerHTML =
-        package.content.rcp.version;
+  document.getElementById("rcp-channel").innerHTML =
+      package.result["RCP:Channel"];
+  document.getElementById("rcp-EUI64").innerHTML = package.result["RCP:EUI64"];
+  document.getElementById("rcp-txpower").innerHTML =
+      package.result["RCP:TxPower"];
+  document.getElementById("rcp-version").innerHTML =
+      package.result["RCP:Version"];
 
-    document.getElementById("WPAN-service").innerHTML =
-        package.content.wpan.service;
+  document.getElementById("WPAN-service").innerHTML =
+      package.result["WPAN service"];
 
-    document.getElementById("t-ipv6-link_local_address").innerHTML =
-        package.content.ipv6.link_local_address;
-    document.getElementById("t-ipv6-routing_local_address").innerHTML =
-        package.content.ipv6.routing_local_address;
-    document.getElementById("t-ipv6-mesh_local_address").innerHTML =
-        package.content.ipv6.mesh_local_address;
-    document.getElementById("t-ipv6-mesh_local_prefix").innerHTML =
-        package.content.ipv6.mesh_local_prefix;
+  document.getElementById("t-ipv6-link_local_address").innerHTML =
+      package.result["IPv6:LinkLocalAddress"];
+  document.getElementById("t-ipv6-routing_local_address").innerHTML =
+      package.result["IPv6:RoutingLocalAddress"];
+  document.getElementById("t-ipv6-mesh_local_address").innerHTML =
+      package.result["IPv6:MeshLocalAddress"];
+  document.getElementById("t-ipv6-mesh_local_prefix").innerHTML =
+      package.result["IPv6:MeshLocalPrefix"];
 
-    document.getElementById("t-network-name").innerHTML =
-        package.content.network.name;
-    document.getElementById("t-network-panid").innerHTML =
-        package.content.network.panid;
-    document.getElementById("t-network-partition_id").innerHTML =
-        package.content.network.partition_id;
-    document.getElementById("t-network-xpanid").innerHTML =
-        package.content.network.xpanid;
+  document.getElementById("t-network-name").innerHTML =
+      package.result["Network:Name"];
+  document.getElementById("t-network-panid").innerHTML =
+      package.result["Network:PANID"];
+  document.getElementById("t-network-partition_id").innerHTML =
+      package.result["Network:PartitionID"];
+  document.getElementById("t-network-xpanid").innerHTML =
+      package.result["Network:XPANID"];
 
-    document.getElementById("t-openThread-version").innerHTML =
-        package.content.information.version;
-    document.getElementById("t-openThread-version_api").innerHTML =
-        package.content.information.version_api;
-    document.getElementById("t-openThread-role").innerHTML =
-        package.content.information.role;
-    document.getElementById("t-openThread-PSKc").innerHTML =
-        package.content.information.PSKc;
+  document.getElementById("t-openThread-version").innerHTML =
+      package.result["OpenThread:Version"];
+  document.getElementById("t-openThread-version_api").innerHTML =
+      package.result["OpenThread:Version API"];
+  document.getElementById("t-openThread-role").innerHTML =
+      package.result["RCP:Role"];
+  document.getElementById("t-openThread-PSKc").innerHTML =
+      package.result["OpenThread:PSKc"];
 
-    document.getElementById("t-rcp-channel").innerHTML =
-        package.content.rcp.channel;
-    document.getElementById("t-rcp-EUI64").innerHTML =
-        package.content.rcp.EUI64;
-    document.getElementById("t-rcp-txpower").innerHTML =
-        package.content.rcp.txpower;
-    document.getElementById("t-rcp-version").innerHTML =
-        package.content.rcp.version;
+  document.getElementById("t-rcp-channel").innerHTML =
+      package.result["RCP:Channel"];
+  document.getElementById("t-rcp-EUI64").innerHTML = package.result["RCP:EUI64"]
+  document.getElementById("t-rcp-txpower").innerHTML =
+      package.result["RCP:TxPower"];
+  document.getElementById("t-rcp-version").innerHTML =
+      package.result["RCP:Version"];
 
-    document.getElementById("t-WPAN-service").innerHTML =
-        package.content.wpan.service;
-  }
-} function get_threadStatus_httpServer() {
+  document.getElementById("t-WPAN-service").innerHTML =
+      package.result["WPAN service"];
+  console.log(package.message);
+}
+
+function get_threadStatus_httpServer() {
   $.ajax({
-    url : '/thread/api/status',
+    url : '/get_properties',
     async : true,
     contentType : 'application/json;charset=utf-8',
     type : 'GET',
@@ -259,4 +257,35 @@ function decode_thread_status_package(package) {
     },
     error : function(arg) { console.log(arg) }
   })
+}
+
+function parse_response_result(arg) {
+  console.log(arg.error);
+  console.log(arg.result);
+  console.log(arg.message);
+}
+
+function get_threadJoin_httpServer() {
+  var root = {
+    index : 4,
+    CredentialType : "networkKeyType",
+    networkKey : "00112233445566778899aabbccddeeff",
+    prefix : "fd11:22::",
+    pskd : "1234567890",
+    defaultRoute : 1
+  }
+
+             $.ajax({
+               url : '/join_network',
+               async : true,
+               contentType : 'application/json;charset=utf-8',
+               type : 'POST',
+               dataType : "json",
+               data : JSON.stringify(root),
+               success : function(arg) {
+                 console.log(arg);
+                 parse_response_result(arg);
+               },
+               error : function(arg) { console.log(arg) }
+             })
 }

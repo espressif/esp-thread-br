@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <stdint.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -136,6 +137,22 @@ typedef struct thread_network_form_param {
 thread_network_form_param_t form_param_json_convert2_struct(cJSON *content);
 void free_network_form_param(thread_network_form_param_t *param);
 
+/*---------------------------------------------
+        Join Thread Network
+-----------------------------------------------*/
+#define ESP_CREDENTIAL_TYPE_NETWORK_KEY "networkKeyType"
+#define ESP_CREDENTIAL_TYPE_PSKD "pskdType"
+typedef struct thread_network_join_param {
+    int index;
+    uint8_t credentialType[16];
+    otNetworkKey networkKey;
+    char *prefix;
+    char *pskd;
+    bool defaultRoute;
+} thread_network_join_param_t;
+
+esp_err_t join_param_json_convert2_struct(cJSON *content, thread_network_join_param_t *param);
+void free_network_join_param(thread_network_join_param_t *param);
 #ifdef __cplusplus
 }
 #endif

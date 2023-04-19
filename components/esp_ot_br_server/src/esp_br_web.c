@@ -6,16 +6,19 @@
 
 #include "esp_br_web.h"
 #include "cJSON.h"
+#include "esp_br_web_library.h"
 #include "esp_br_web_package.h"
 #include "esp_check.h"
 #include "esp_err.h"
 #include "esp_event.h"
 #include "esp_http_server.h"
 #include "esp_log.h"
+#include "esp_openthread.h"
 #include "esp_spiffs.h"
 #include "esp_vfs.h"
 #include "http_parser.h"
 #include "protocol_examples_common.h"
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -25,6 +28,7 @@
 #define VFS_PATH_MAXNUM 15
 #define SERVER_IPV4_LEN 16
 #define FILE_CHUNK_SIZE 1024
+#define MAX_URI_NUMS 10
 #define WEB_TAG "obtr_web"
 
 /**
@@ -109,22 +113,24 @@ static cJSON *http_request_convert2_json(httpd_req_t *req)
  *      -   ESP_ERR_HTTPD_INVALID_REQ : Invalid request pointer
  *      -   ESP_FAIL: On failure
  */
-static esp_err_t thread_scan_networks_get_handler(httpd_req_t *req)
+static esp_err_t thread_networks_scan_get_handler(httpd_req_t *req)
 {
     ESP_LOGI(WEB_TAG, "<==================== Thread Discover ======================>");
     ESP_LOGI(WEB_TAG, "Start to scan Thread networks");
     ESP_LOGI(WEB_TAG, "<==========================================================>");
     esp_err_t ret = ESP_OK;
-    cJSON *json_ret = encode_available_thread_networks_package();
-    const char *send_msg = cJSON_Print(json_ret);
-    ESP_LOGD(WEB_TAG, "send: %s\r\n", send_msg);
+    char *msg = NULL;
+    cJSON *response = scan_available_openthread_networks();
+    ESP_GOTO_ON_FALSE(response, ESP_FAIL, exit, WEB_TAG, "Failed to scan Thread available networks");
+    msg = cJSON_Print(response);
+    ESP_LOGD(WEB_TAG, "send: %s\r\n", msg);
 
     ESP_GOTO_ON_ERROR(httpd_resp_set_type(req, "application/json"), exit, WEB_TAG, "Failed to set http type");
-    ESP_GOTO_ON_ERROR(httpd_resp_sendstr(req, send_msg), exit, WEB_TAG, "Failed to send http respond");
+    ESP_GOTO_ON_ERROR(httpd_resp_sendstr(req, msg), exit, WEB_TAG, "Failed to send http respond");
 
 exit:
-    cJSON_free((void *)send_msg);
-    cJSON_Delete(json_ret);
+    cJSON_free((void *)msg);
+    cJSON_Delete(response);
     return ret;
 }
 
@@ -139,13 +145,23 @@ exit:
  *      -   ESP_OK: ESP_OK: on success
  *      -   ESP_FAIL: on failure.
  */
-static esp_err_t thread_join_network_post_handler(httpd_req_t *req)
+static esp_err_t thread_network_join_post_handler(httpd_req_t *req)
 {
     esp_err_t ret = ESP_OK;
+    cJSON *response = NULL;
+    char *msg = NULL;
     cJSON *root = http_request_convert2_json(req);
     ESP_GOTO_ON_FALSE(root, ESP_FAIL, exit, WEB_TAG, "Failed to parse the JOIN package");
 
+    thread_network_join_param_t param;
+
+    ESP_GOTO_ON_ERROR(join_param_json_convert2_struct(root, &param), exit, WEB_TAG, "Failed to convert JOIN json");
+    ESP_GOTO_ON_FALSE((response = join_openthread_network(param)), ESP_FAIL, exit, WEB_TAG,
+                      "Failed to JOIN openthread network");
+    msg = cJSON_Print(response);
+    ESP_GOTO_ON_ERROR(httpd_resp_sendstr(req, msg), exit, WEB_TAG, "Failed to send http respond");
 exit:
+    cJSON_Delete(response);
     cJSON_Delete(root);
     return ret;
 }
@@ -164,25 +180,43 @@ exit:
  *      -   ESP_ERR_HTTPD_RESP_SEND   : Error in raw send
  *      -   ESP_ERR_HTTPD_INVALID_REQ : Invalid request
  */
-static esp_err_t thread_form_network_post_handler(httpd_req_t *req)
+static esp_err_t thread_network_form_post_handler(httpd_req_t *req)
 {
     esp_err_t ret = ESP_OK;
-    cJSON *root = http_request_convert2_json(req);
-    cJSON *content = cJSON_GetObjectItem(root, "content");
     cJSON *response = NULL;
-    char *send_msg = NULL;
-    ESP_GOTO_ON_FALSE(content, ESP_FAIL, exit, WEB_TAG, "Failed to parse the FORM package");
+    char *msg = NULL;
+    cJSON *root = http_request_convert2_json(req);
 
-    response = form_openthread_network(content);
-    send_msg = cJSON_Print(response);
-    ESP_GOTO_ON_FALSE(!httpd_resp_sendstr(req, send_msg), ESP_FAIL, exit, WEB_TAG, "Failed to send httpd respond");
-    ESP_LOGD(WEB_TAG, "send: %s", send_msg);
+    msg = cJSON_Print(root);
+    ESP_LOGW(WEB_TAG, "recv: %s", msg);
+
+    ESP_GOTO_ON_FALSE((response = form_openthread_network(root)), ESP_FAIL, exit, WEB_TAG,
+                      "Failed to form Thread network");
+    msg = cJSON_Print(response);
+    ESP_GOTO_ON_FALSE(!httpd_resp_sendstr(req, msg), ESP_FAIL, exit, WEB_TAG, "Failed to send httpd respons");
 
 exit:
     cJSON_free(root);
-    cJSON_free((void *)send_msg);
+    cJSON_free((void *)msg);
     cJSON_Delete(response);
     return ret;
+}
+
+static esp_err_t thread_network_add_prefix_post_handler(httpd_req_t *req)
+{
+    return ESP_OK;
+}
+static esp_err_t thread_network_delete_prefix_post_handler(httpd_req_t *req)
+{
+    return ESP_OK;
+}
+static esp_err_t thread_network_commission_post_handler(httpd_req_t *req)
+{
+    return ESP_OK;
+}
+static esp_err_t thread_network_topology_post_handler(httpd_req_t *req)
+{
+    return ESP_OK;
 }
 
 /*-----------------------------------------------------
@@ -199,19 +233,19 @@ exit:
  *      -   ESP_ERR_HTTPD_RESP_SEND   : Error in raw send
  *      -   ESP_ERR_HTTPD_INVALID_REQ : Invalid request
  */
-static esp_err_t thread_status_get_handler(httpd_req_t *req)
+static esp_err_t thread_network_status_get_handler(httpd_req_t *req)
 {
     esp_err_t ret = ESP_OK;
-    cJSON *pkg = encode_thread_status_package(); /* encode json package */
-    char *send_msg = NULL;
+    char *msg = NULL;
+    cJSON *response = obtain_thread_network_information(); /* encode json package */
     ESP_GOTO_ON_FALSE(!httpd_resp_set_type(req, "application/json"), ESP_FAIL, exit, WEB_TAG,
                       "Failed to send httpd application/json type");
-    send_msg = cJSON_Print(pkg);
-    ESP_GOTO_ON_FALSE(!httpd_resp_sendstr(req, send_msg), ESP_FAIL, exit, WEB_TAG, "Failed to send httpd respond");
+    msg = cJSON_Print(response);
+    ESP_GOTO_ON_FALSE(!httpd_resp_sendstr(req, msg), ESP_FAIL, exit, WEB_TAG, "Failed to send httpd respond");
 
 exit:
-    free((void *)send_msg);
-    cJSON_Delete(pkg);
+    free((void *)msg);
+    cJSON_Delete(response);
 
     return ret;
 }
@@ -432,11 +466,12 @@ static esp_err_t start_esp_br_http_server(const char *base_path, const char *hos
     strlcpy(server_data->base_path, base_path, sizeof(server_data->base_path));
 
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
-
+    config.max_uri_handlers = MAX_URI_NUMS;
+    config.max_resp_headers = MAX_URI_NUMS;
     // Use the URI wildcard matching function to allow the same handler to respond to multiple different target URIs
     // that match the wildcard scheme
     config.uri_match_fn = httpd_uri_match_wildcard;
-    config.stack_size = 5 * 1024;
+    config.stack_size = 6 * 1024;
     g_server.port = config.server_port;
 
     // start http_server
@@ -446,27 +481,47 @@ static esp_err_t start_esp_br_http_server(const char *base_path, const char *hos
                                     .method = HTTP_GET,
                                     .handler = default_urls_get_handler,
                                     .user_ctx = server_data};
-    httpd_uri_t thread_status_uris_get = {.uri = "/thread/api/status", // Thread STATUS API
-                                          .method = HTTP_GET,
-                                          .handler = thread_status_get_handler,
-                                          .user_ctx = server_data};
-    httpd_uri_t thread_scan_network_uris_get = {.uri = "/thread/api/scan", // Thread SCAN API
+    httpd_uri_t thread_network_status_uris_get = {.uri = "/get_properties", // Thread STATUS API
+                                                  .method = HTTP_GET,
+                                                  .handler = thread_network_status_get_handler,
+                                                  .user_ctx = server_data};
+    httpd_uri_t thread_network_scan_uris_get = {.uri = "/available_network", // Thread SCAN API
                                                 .method = HTTP_GET,
-                                                .handler = thread_scan_networks_get_handler,
+                                                .handler = thread_networks_scan_get_handler,
                                                 .user_ctx = server_data};
-    httpd_uri_t thread_join_network_uris_post = {.uri = "/thread/api/scan/join", // Thread JOIN API
+    httpd_uri_t thread_network_join_uris_post = {.uri = "/join_network", // Thread JOIN API
                                                  .method = HTTP_POST,
-                                                 .handler = thread_join_network_post_handler,
+                                                 .handler = thread_network_join_post_handler,
                                                  .user_ctx = server_data};
-    httpd_uri_t thread_form_network_uris_post = {.uri = "/thread/api/form", // Thread FORM API
+    httpd_uri_t thread_network_form_uris_post = {.uri = "/form_network", // Thread FORM API
                                                  .method = HTTP_POST,
-                                                 .handler = thread_form_network_post_handler,
+                                                 .handler = thread_network_form_post_handler,
                                                  .user_ctx = server_data};
+    httpd_uri_t thread_network_add_prefix_uris_post = {.uri = "/add_prefix", // Thread ADD PREFIX API
+                                                       .method = HTTP_POST,
+                                                       .handler = thread_network_add_prefix_post_handler,
+                                                       .user_ctx = server_data};
+    httpd_uri_t thread_network_delete_prefix_uris_post = {.uri = "/delete_prefix", // Thread DELETE PREFIX API
+                                                          .method = HTTP_POST,
+                                                          .handler = thread_network_delete_prefix_post_handler,
+                                                          .user_ctx = server_data};
+    httpd_uri_t thread_network_commission_uris_post = {.uri = "/commission", // Thread COMMISSION API
+                                                       .method = HTTP_POST,
+                                                       .handler = thread_network_commission_post_handler,
+                                                       .user_ctx = server_data};
+    httpd_uri_t thread_network_topology_uris_post = {.uri = "/topology", // Thread TOPOLOGY API
+                                                     .method = HTTP_POST,
+                                                     .handler = thread_network_topology_post_handler,
+                                                     .user_ctx = server_data};
 
-    httpd_register_uri_handler(g_server.handle, &thread_status_uris_get);
-    httpd_register_uri_handler(g_server.handle, &thread_scan_network_uris_get);
-    httpd_register_uri_handler(g_server.handle, &thread_join_network_uris_post);
-    httpd_register_uri_handler(g_server.handle, &thread_form_network_uris_post);
+    httpd_register_uri_handler(g_server.handle, &thread_network_status_uris_get);
+    httpd_register_uri_handler(g_server.handle, &thread_network_scan_uris_get);
+    httpd_register_uri_handler(g_server.handle, &thread_network_join_uris_post);
+    httpd_register_uri_handler(g_server.handle, &thread_network_form_uris_post);
+    httpd_register_uri_handler(g_server.handle, &thread_network_add_prefix_uris_post);
+    httpd_register_uri_handler(g_server.handle, &thread_network_delete_prefix_uris_post);
+    httpd_register_uri_handler(g_server.handle, &thread_network_commission_uris_post);
+    httpd_register_uri_handler(g_server.handle, &thread_network_topology_uris_post);
     httpd_register_uri_handler(g_server.handle, &default_uris_get);
 
     // Show the login address in the console

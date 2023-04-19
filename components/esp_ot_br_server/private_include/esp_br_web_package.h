@@ -20,17 +20,19 @@ typedef struct web_data_package {
 } web_data_package_t;
 
 esp_err_t verify_ot_server_package(cJSON *root);
+cJSON *respond_package(cJSON *error, cJSON *result, cJSON *message);
 
-cJSON *encode_thread_status_package(void);
+cJSON *obtain_thread_network_information(void);
 esp_err_t decode_thread_status_package(web_data_package_t *arg);
 
-cJSON *encode_available_thread_networks_package(void);
-esp_err_t decode_available_thread_networks_package(web_data_package_t *arg);
+cJSON *scan_available_openthread_networks(void);
 
 cJSON *form_openthread_network(cJSON *content);
 cJSON *thread_network_add_on_mesh_prefix(cJSON *content);
 cJSON *thread_network_delete_on_mesh_prefix(cJSON *content);
 
+void get_available_networklist_info(thread_network_list_t *list, uint8_t *count);
+cJSON *join_openthread_network(thread_network_join_param_t param);
 #ifdef __cplusplus
 }
 #endif

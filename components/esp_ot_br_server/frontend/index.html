@@ -129,6 +129,10 @@
           </table>
         </div>
         <div class="row">
+          <button class="btn-submit" style="margin-top: 1%; margin-left: 100px;"
+            onclick="get_threadJoin_httpServer()">TEST</button>
+        </div>
+        <div class="row">
           <button class="btn-submit" style="margin-top: 1%; margin-left: 1275px;"
             onclick="get_threadScan_httpServer()">SCAN</button>
         </div>
@@ -159,13 +163,13 @@
                   <span>
                     <p style="font-size: 16px; font-weight:700;">Network Name <span style="color: red;">*</span></p>
                   </span>
-                  <input name="network_name" type="text" class="form-control" value="OpenThread-0x99">
+                  <input name="networkName" type="text" class="form-control" value="OpenThread-0x99">
                 </div>
                 <div class="col-md-6 form-group">
                   <span>
                     <p style="font-size: 16px; font-weight:700;">Network Key <span style="color: red;">*</span></p>
                   </span>
-                  <input name="key" type="text" class="form-control" value="00112233445566778899aabbccddeeff">
+                  <input name="networkKey" type="text" class="form-control" value="00112233445566778899aabbccddeeff">
                 </div>
               </div>
               <div class="row">
@@ -173,7 +177,7 @@
                   <span>
                     <p style="font-size: 16px; font-weight:700;">PANID <span style="color: red;">*</span></p>
                   </span>
-                  <input name="panid" type="text" class="form-control" value="0x1234">
+                  <input name="panId" type="text" class="form-control" value="0x1234">
                 </div>
                 <div class="col-md-6 form-group">
                   <span>
@@ -189,7 +193,7 @@
                     <span>
                       <p style="font-size: 16px; font-weight:700;">Network Extended PANID </p>
                     </span>
-                    <input name="extended_panid" type="text" class="form-control" value="1111111122222222">
+                    <input name="extPanId" type="text" class="form-control" value="1111111122222222">
                   </div>
                   <div class="col-md-6 form-group">
                     <span>
@@ -201,12 +205,12 @@
                 <div class="row">
                   <div class="col-md-12 form-group">
                     <p style="font-size: 16px; font-weight:700;">On-mesh Prefix</p>
-                    <input name="on_mesh_prefix" type="text" class="form-control" value="fd11:22::">
+                    <input name="prefix" type="text" class="form-control" value="fd11:22::">
                   </div>
                 </div>
                 <div class="row">
                   <div class="col-md-3 form-checkbox">
-                    <input type="checkbox" checked="check" name="default_route" />
+                    <input type="checkbox" checked="check" name="defaultRoute" />
                     <span style="font-size: 16px;">Default Route</span>
                   </div>
                 </div>
@@ -382,7 +386,7 @@
                 <p id="t-openThread-role" class="tab-elem-value">none</p>
                 <div class="d-flex align-items-center mt-4">
                   <h4>PSKc</h4>
-                </div>
+                </div>PSKc
                 <p id="t-openThread-PSKc" class="tab-elem-value">none</p>
               </div>
             </div>
