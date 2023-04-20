@@ -26,46 +26,29 @@
 #include "freertos/portmacro.h"
 #include "freertos/semphr.h"
 #include "openthread/border_router.h"
+#include "openthread/commissioner.h"
 #include "openthread/dataset.h"
 #include "openthread/dataset_ftd.h"
 #include "openthread/error.h"
 #include "openthread/instance.h"
 #include "openthread/ip6.h"
 #include "openthread/netdata.h"
+#include "openthread/server.h"
 #include "openthread/thread_ftd.h"
+
 #define PACKAGE_TAG "web_package"
 
 /*----------------------------------------------------------------------
-                       server package
+                    response message
 ----------------------------------------------------------------------*/
+
 /**
- * @brief The function is to check the received package whether is correct or not simply.
+ * @brief The functio is to encode @param msg to the json type of package.
  *
- * @param[in] root is the json type of received package.
- * @return
- *      -   ESP_OK: valid received package
- *      -   ESP_FAIL: invalid package
+ * @param[in] res is an instance to indicate the state of received package .
+ * @param[in] msg is astring indicate the content of package.
+ * @return the cJSON type of the response package.
  */
-esp_err_t verify_ot_server_package(cJSON *root)
-{
-    // cJSON *temp = cJSON_GetObjectItem(root, "version");
-    // ESP_RETURN_ON_FALSE(temp, ESP_FAIL, PACKAGE_TAG, "Invalid server package");
-    // ESP_RETURN_ON_FALSE(!strcmp(temp->valuestring, WEB_PACKAGE_PACKAGE_VERSION_NUMBER), ESP_FAIL, PACKAGE_TAG,
-    //                     "The version number of package is mismatch");
-    return ESP_OK;
-}
-
-/*----------------------------------------------------------------------
-                       server response message
-----------------------------------------------------------------------*/
-/**
- * @brief Enum the case of response to client's request
- */
-typedef enum {
-    RESPONSE_RESULT_SUCCESS,
-    RESPONSE_RESULT_FAIL,
-} repsonse_result_t;
-
 cJSON *respond_package(cJSON *error, cJSON *result, cJSON *message)
 {
     ESP_RETURN_ON_FALSE(error && result && message, NULL, PACKAGE_TAG, "Failed to pack response result");
@@ -77,24 +60,30 @@ cJSON *respond_package(cJSON *error, cJSON *result, cJSON *message)
 }
 
 /**
- * @brief The functio is to encode @param msg to the json type of package.
+ * @brief The function to add the bits field for prefix, which is without it
  *
- * @param[in] res is an instance to indicate the state of received package .
- * @param[in] msg is astring indicate the content of package.
- * @return the cJSON type of the response package.
+ * @param[in] prefix is the value entered.
  */
-static cJSON *encode_response_client_package(repsonse_result_t res, char *msg)
+static void add_prefix_field(char *prefix)
 {
-    web_data_package_t pg = {.version = WEB_PACKAGE_PACKAGE_VERSION_NUMBER, .content = NULL};
-    cJSON *root = cJSON_CreateObject();
-    cJSON_AddItemToObject(root, "version", cJSON_CreateString(pg.version));
-    cJSON *content = cJSON_CreateObject();
-    if (res == RESPONSE_RESULT_SUCCESS)
-        cJSON_AddItemToObject(content, "success", cJSON_CreateString(msg));
-    else
-        cJSON_AddItemToObject(content, "fail", cJSON_CreateString(msg));
-    cJSON_AddItemToObject(root, "content", content);
-    return root;
+    if (prefix == NULL || strstr(prefix, "/"))
+        return;
+    strcat(prefix, "/64");
+    return;
+}
+
+static esp_err_t parse_ipv6_prefix_from_string(char *string, otIp6Prefix *prefix)
+{
+    ESP_RETURN_ON_FALSE(string, ESP_ERR_INVALID_ARG, PACKAGE_TAG, "Invaild string[NULL]");
+    add_prefix_field(string);
+    char *pos = strstr(string, "/");
+    ESP_RETURN_ON_FALSE(pos, ESP_ERR_INVALID_ARG, PACKAGE_TAG, "Failed to convert string[%s] to prefix", string);
+    prefix->mLength = atoi(pos + 1);
+    *pos = '\0';
+    ESP_RETURN_ON_FALSE(!otIp6AddressFromString(string, &prefix->mPrefix), ESP_FAIL, PACKAGE_TAG,
+                        "Failed to get prefix from string[%s]", string);
+
+    return ESP_OK;
 }
 
 /*----------------------------------------------------------------------
@@ -141,18 +130,11 @@ static esp_err_t get_openthread_rcp(otInstance *ins, thread_rcp_status_t *rcp)
 {
     otError error = OT_ERROR_NONE;
     ESP_RETURN_ON_FALSE(ins && rcp, ESP_FAIL, PACKAGE_TAG, "Invalid instance or openthread rcp");
-    char output[64] = "";
     rcp->channel = otLinkGetChannel(ins);                    /* 1. channel */
     error = otPlatRadioGetTransmitPower(ins, &rcp->txpower); /* 2. txPower */
     otLinkGetFactoryAssignedIeeeEui64(ins, &rcp->EUI64);     /* 3. eui */
-    sprintf(output, "%s", otPlatRadioGetVersionString(ins)); /* 4. rcp Version */
-    rcp->version = (char *)malloc(sizeof(output));
-    if (rcp->version != NULL)
-        memcpy(rcp->version, output, sizeof(output));
-    else {
-        ESP_LOGW(PACKAGE_TAG, "Failed to malloc memory for rcp version");
-        return ESP_FAIL;
-    }
+    rcp->version = (char *)otPlatRadioGetVersionString(ins); /* 4. rcp Version */
+
     return !error ? ESP_OK : ESP_FAIL;
 }
 
@@ -212,33 +194,23 @@ static esp_err_t get_openthread_status(openthread_status_t *thread_status)
  */
 cJSON *obtain_thread_network_information()
 {
-    esp_err_t ret = ESP_OK;
+    otError ret = OT_ERROR_NONE;
     cJSON *error = NULL;
     cJSON *result = NULL;
     cJSON *message = NULL;
 
     openthread_status_t status;
 
-    ESP_GOTO_ON_ERROR(get_openthread_status(&status), exit, PACKAGE_TAG, "Failed to get openthread status");
-    result = ot_status_struct_convert2_json(&status); /* MUST be an object */
+    ESP_GOTO_ON_FALSE(!get_openthread_status(&status), OT_ERROR_FAILED, exit, PACKAGE_TAG,
+                      "Failed to get openthread status");
+    result = ot_status_struct_convert2_json(&status); /* status MUST be an object */
 
 exit:
     free_ot_status(&status);
     error = cJSON_CreateNumber((uint32_t)ret);
-    result = ret ? NULL : result;
-    message = ret ? cJSON_CreateString("On Failure") : cJSON_CreateString("On success");
+    result = ret ? cJSON_CreateString("failed") : result;
+    message = ret ? cJSON_CreateString("Get Properties: Failure") : cJSON_CreateString("Get Properties: Success");
     return respond_package(error, result, message);
-}
-
-/**
- * @brief The function is to decode the thread status to the json style
- *
- * @param[in] package is the pointer of web_package instance
- * @return ESP_OK
- */
-esp_err_t decode_thread_status_package(web_data_package_t *package)
-{
-    return ESP_OK;
 }
 
 /*----------------------------------------------------------------------
@@ -313,17 +285,6 @@ exit:
     return ret;
 }
 
-void get_available_networklist_info(thread_network_list_t *list, uint8_t *count)
-{
-    ESP_RETURN_ON_FALSE(!list, , PACKAGE_TAG, "Failed to get networklist information");
-    if (g_networkList) {
-        list = g_networkList;
-        *count = g_networkList_count;
-    } else {
-        list = NULL;
-        *count = 0;
-    }
-}
 /**
  * @brief The function is to pack the Thread networks list to the json style,
  *        which callback @function "otThreadDiscover()" to get the result of discovering available networks.
@@ -333,7 +294,7 @@ void get_available_networklist_info(thread_network_list_t *list, uint8_t *count)
  */
 cJSON *scan_available_openthread_networks()
 {
-    esp_err_t ret = ESP_OK;
+    otError ret = OT_ERROR_NONE;
     cJSON *error = NULL;
     cJSON *result = NULL;
     cJSON *message = NULL;
@@ -348,11 +309,11 @@ cJSON *scan_available_openthread_networks()
 
     if (!semaphore_discover_done)
         semaphore_discover_done = xSemaphoreCreateBinary(); /* create a binary semaphore */
-    ESP_GOTO_ON_FALSE(!get_openthread_available_networks(), ESP_FAIL, exit, PACKAGE_TAG,
+    ESP_GOTO_ON_FALSE(!get_openthread_available_networks(), OT_ERROR_FAILED, exit, PACKAGE_TAG,
                       "Failed to get thread network list");
     xSemaphoreTake(semaphore_discover_done, portMAX_DELAY); /* wait for scanning to be over */
 
-    ESP_GOTO_ON_FALSE(g_networkList, ESP_ERR_INVALID_ARG, exit, PACKAGE_TAG, "Invalid network list");
+    ESP_GOTO_ON_FALSE(g_networkList, OT_ERROR_INVALID_ARGS, exit, PACKAGE_TAG, "Invalid network list");
 
     thread_network_list_t *head = g_networkList->next; /* skip head node */
 
@@ -364,8 +325,8 @@ cJSON *scan_available_openthread_networks()
 
 exit:
     error = cJSON_CreateNumber((uint32_t)ret);
-    result = ret ? NULL : networks;
-    message = ret ? cJSON_CreateString("Failed to scan network") : cJSON_CreateString("Scan success");
+    result = ret ? cJSON_CreateString("failed") : networks;
+    message = ret ? cJSON_CreateString("Available Network: Failure") : cJSON_CreateString("Available Network: Success");
     return respond_package(error, result, message);
 }
 
@@ -373,33 +334,20 @@ exit:
                        form thread network
 ----------------------------------------------------------------------*/
 /**
- * @brief The function to add the bits field for prefix, which is without it
- *
- * @param[in] prefix is the value entered.
- */
-void add_prefix_field(char *prefix)
-{
-    if (prefix == NULL || strstr(prefix, "/"))
-        return;
-    strcat(prefix, "/64");
-    return;
-}
-
-/**
  * @brief The function to check the network's parameter, create new network, config network and start it
  *
- * @param[in] content is a cJSON pointer points an api of 'form' agreement package's content
- * @return the cSJON type about @param content
+ * @param[in] root is a cJSON pointer points an api of 'form' agreement package's content
+ * @return the cSJON type about @param root
  */
-cJSON *form_openthread_network(cJSON *content)
+cJSON *form_openthread_network(const thread_network_form_param_t *param)
 {
-    thread_network_form_param_t param = form_param_json_convert2_struct(content);
-    esp_err_t ret = ESP_OK;
+    otError ret = OT_ERROR_NONE;
     cJSON *error = NULL;
     cJSON *result = NULL;
     cJSON *message = NULL;
-    if (param.check != FORM_ERROR_NONE) {
-        switch (param.check) {
+
+    if (param->check != FORM_ERROR_NONE) {
+        switch (param->check) {
         case FORM_ERROR_TYPE:
             ESP_LOGW(PACKAGE_TAG, "Package type error");
             message = cJSON_CreateString("Package type error");
@@ -429,156 +377,60 @@ cJSON *form_openthread_network(cJSON *content)
             message = cJSON_CreateString("None");
             break;
         }
-        error = cJSON_CreateNumber((uint32_t)ESP_FAIL);
+        error = cJSON_CreateNumber((uint32_t)OT_ERROR_FAILED);
         result = cJSON_CreateString("failed");
         return respond_package(error, result, message);
     }
 
     otInstance *ins = esp_openthread_get_instance();
     otOperationalDataset dataset;
-    add_prefix_field(param.on_mesh_prefix);
+    add_prefix_field(param->on_mesh_prefix);
 
     esp_openthread_lock_acquire(portMAX_DELAY);
-    ret = ESP_FAIL;
-    if (otThreadSetEnabled(ins, false)) /* thread stop */
-    {
-        ESP_LOGW(PACKAGE_TAG, "Failed to stop Thread");
-        message = cJSON_CreateString("Failed to stop Thread");
-        goto exit;
-    } else {
-        ESP_LOGI(PACKAGE_TAG, "thread stop");
-    }
+    ret = OT_ERROR_FAILED;
+    ERROR_EXIT(otThreadSetEnabled(ins, false), exit, PACKAGE_TAG, "Failed to stop Thread");
+    ESP_LOGI(PACKAGE_TAG, "thread stop");
 
-    if (otIp6SetEnabled(ins, false)) /* ifconfig down */
-    {
-        ESP_LOGW(PACKAGE_TAG, "Failed to execute config down");
-        message = cJSON_CreateString("Failed to execute config down");
-        goto exit;
-    } else {
-        ESP_LOGI(PACKAGE_TAG, "ifconfig down");
-    }
+    ERROR_EXIT(otIp6SetEnabled(ins, false), exit, PACKAGE_TAG, "Failed to execute config down");
+    ESP_LOGI(PACKAGE_TAG, "ifconfig down");
 
-    if (otDatasetCreateNewNetwork(ins, &dataset)) /* create active network */
-    {
-        ESP_LOGW(PACKAGE_TAG, "Failed to create new network");
-        message = cJSON_CreateString("Failed to create network");
-        goto exit;
-    } else {
-        dataset.mNetworkName = param.network_name;
-        dataset.mNetworkKey = param.key;
-        dataset.mChannel = param.channel;
-        dataset.mExtendedPanId = param.extended_panid;
-        dataset.mPanId = param.panid;
-        ESP_LOGI(PACKAGE_TAG, "create new network");
-    }
+    ERROR_EXIT(otDatasetCreateNewNetwork(ins, &dataset), exit, PACKAGE_TAG, "Failed to create new network");
+    dataset.mNetworkName = param->network_name;
+    dataset.mNetworkKey = param->key;
+    dataset.mChannel = param->channel;
+    dataset.mExtendedPanId = param->extended_panid;
+    dataset.mPanId = param->panid;
+    ESP_LOGI(PACKAGE_TAG, "dataset init new");
 
-    if (otDatasetSetActive(ins, &dataset)) /* form active dataset */
-    {
-        ESP_LOGW(PACKAGE_TAG, "Failed to set active dataset");
-        message = cJSON_CreateString("Failed to active dataset");
-        goto exit;
-    } else {
-        ESP_LOGI(PACKAGE_TAG, "active dataset");
-    }
+    ERROR_EXIT(otDatasetSetActive(ins, &dataset), exit, PACKAGE_TAG, "Failed to set active dataset");
+    ESP_LOGI(PACKAGE_TAG, "dataset submit active");
 
-    if (otIp6SetEnabled(ins, true)) /* ifconfig up */
-    {
-        ESP_LOGW(PACKAGE_TAG, "Failed to execute ifconfig up");
-        message = cJSON_CreateString("Failed to execute ifconfig up");
-        goto exit;
-    } else {
-        ESP_LOGI(PACKAGE_TAG, "ifconfig up");
-    }
+    ERROR_EXIT(otIp6SetEnabled(ins, true), exit, PACKAGE_TAG, "Failed to execute ifconfig up");
+    ESP_LOGI(PACKAGE_TAG, "ifconfig up");
 
-    if (otThreadSetEnabled(ins, true)) /* thread start */
-    {
-        ESP_LOGW(PACKAGE_TAG, "Failed to start thread");
-        message = cJSON_CreateString("Failed to start thread");
-        goto exit;
-    } else {
-        ESP_LOGI(PACKAGE_TAG, "thread start");
-    }
+    ERROR_EXIT(otThreadSetEnabled(ins, true), exit, PACKAGE_TAG, "Failed to start thread");
+    ESP_LOGI(PACKAGE_TAG, "thread start");
 
+    ret = OT_ERROR_NONE;
     ESP_LOGI(PACKAGE_TAG, "<==================== Thread Form ======================>");
-    ESP_LOGD(PACKAGE_TAG, "NetWorkName: %s", param.network_name.m8);
-    ESP_LOGD(PACKAGE_TAG, "Prefix: %s", param.on_mesh_prefix);
-    ESP_LOGD(PACKAGE_TAG, "Panid: 0x%hx", param.panid);
-    ESP_LOGD(PACKAGE_TAG, "Channel: %d", param.channel);
-    ESP_LOGD(PACKAGE_TAG, "Default route: %d", param.default_route);
+    ESP_LOGD(PACKAGE_TAG, "NetWorkName: %s", param->network_name.m8);
+    ESP_LOGD(PACKAGE_TAG, "Prefix: %s", param->on_mesh_prefix);
+    ESP_LOGD(PACKAGE_TAG, "Panid: 0x%hx", param->panid);
+    ESP_LOGD(PACKAGE_TAG, "Channel: %d", param->channel);
+    ESP_LOGD(PACKAGE_TAG, "Default route: %d", param->default_route);
     ESP_LOGI(PACKAGE_TAG, "Form network successfully"); /* form successfully */
     ESP_LOGI(PACKAGE_TAG, "<==========================================================>");
-    ret = ESP_OK;
-    message = cJSON_CreateString("Form network successfully");
 
-    free_network_form_param(&param);
 exit:
     esp_openthread_lock_release();
     error = cJSON_CreateNumber((uint32_t)ret);
     result = ret ? cJSON_CreateString("failed") : cJSON_CreateString("successful");
-    message = ret ? cJSON_CreateString("Form Network: Failure") : cJSON_CreateString("Form network: Successfully");
+    message = ret ? cJSON_CreateString("Form Network: Failure") : cJSON_CreateString("Form Network: Success");
     return respond_package(error, result, message);
 }
 
-cJSON *thread_network_add_on_mesh_prefix(cJSON *content)
-{
-    cJSON *add_prefix = cJSON_GetObjectItem(content, "add_prefix");
-    cJSON *ret = NULL;
-    cJSON *temp = NULL;
-
-    char *on_mesh_prefix = NULL;
-    if (!(add_prefix)) {
-        ret = encode_response_client_package(RESPONSE_RESULT_FAIL, "Package type error");
-        return ret;
-    }
-
-    if ((temp = cJSON_GetObjectItem(add_prefix, "on_mesh_prefix"))) {
-        on_mesh_prefix = (char *)malloc(strlen(temp->valuestring) + 5);
-        memcpy(on_mesh_prefix, temp->valuestring, strlen(temp->valuestring) + 1);
-    }
-
-    add_prefix_field(on_mesh_prefix); /* the prefix need to point the length of field */
-
-    ESP_LOGI(PACKAGE_TAG, "<================= Add Thread Prefix ======================>");
-    ESP_LOGD(PACKAGE_TAG, "On mesh prefix: %s", on_mesh_prefix);
-    ESP_LOGI(PACKAGE_TAG, "Add mesh prefix successful"); /* successfully */
-    ESP_LOGI(PACKAGE_TAG, "<==========================================================>");
-    ret = encode_response_client_package(RESPONSE_RESULT_SUCCESS, "Add mesh prefix successful");
-
-    free(on_mesh_prefix);
-    return ret;
-}
-
-cJSON *thread_network_delete_on_mesh_prefix(cJSON *content)
-{
-    cJSON *delete_prefix = cJSON_GetObjectItem(content, "delete_prefix");
-    cJSON *ret = NULL;
-    cJSON *temp = NULL;
-
-    char *on_mesh_prefix = NULL;
-    if (!(delete_prefix)) {
-        ret = encode_response_client_package(RESPONSE_RESULT_FAIL, "Package type is error");
-        return ret;
-    }
-
-    if ((temp = cJSON_GetObjectItem(delete_prefix, "on_mesh_prefix"))) {
-        on_mesh_prefix = (char *)malloc(strlen(temp->valuestring) + 1);
-        memcpy(on_mesh_prefix, temp->valuestring, strlen(temp->valuestring) + 1);
-    }
-
-    add_prefix_field(on_mesh_prefix); /* the prefix need to point the length of field */
-
-    ESP_LOGI(PACKAGE_TAG, "<================= Delete Thread Prefix ======================>");
-    ESP_LOGD(PACKAGE_TAG, "On mesh prefix: %s", on_mesh_prefix);
-    ESP_LOGI(PACKAGE_TAG, "Delete mesh prefix successful"); /* successfully */
-    ESP_LOGI(PACKAGE_TAG, "<==========================================================>");
-    ret = encode_response_client_package(RESPONSE_RESULT_SUCCESS, "Delete mesh prefix successful");
-
-    free(on_mesh_prefix);
-    return ret;
-}
-
 /*----------------------------------------------------------------------
-                       form thread network
+                       join thread network
 ----------------------------------------------------------------------*/
 static otError s_join_state = OT_ERROR_NONE;
 static void handle_join_network(otError error, void *context)
@@ -595,96 +447,233 @@ static void handle_join_network(otError error, void *context)
     }
 }
 
-esp_err_t parse_ot_prefix_from_string(char *string, otIp6Prefix *prefix)
+esp_err_t network_prefix_add(otBorderRouterConfig *config)
 {
-    ESP_RETURN_ON_FALSE(string, ESP_ERR_INVALID_ARG, PACKAGE_TAG, "Invaild string[NULL]");
-    char *pos = strstr(string, "/");
-    ESP_RETURN_ON_FALSE(pos, ESP_ERR_INVALID_ARG, PACKAGE_TAG, "Failed to convert string[%s] to prefix", string);
-    prefix->mLength = atoi(pos + 1);
-    *pos = '\0';
-    ESP_RETURN_ON_FALSE(!otIp6AddressFromString(string, &prefix->mPrefix), ESP_FAIL, PACKAGE_TAG,
-                        "Failed to get prefix from string[%s]", string);
+    char prefix_str[OT_IP6_ADDRESS_STRING_SIZE];
+    otIp6AddressToString(&config->mPrefix.mPrefix, prefix_str, OT_IP6_ADDRESS_STRING_SIZE);
+    ESP_LOGW(PACKAGE_TAG, "Add on mesh prefix: %s/%d", prefix_str, config->mPrefix.mLength);
 
+    ESP_RETURN_ON_FALSE(!otBorderRouterAddOnMeshPrefix(esp_openthread_get_instance(), config), ESP_FAIL, PACKAGE_TAG,
+                        "Failed to add mesh prefix");
     return ESP_OK;
 }
 
-cJSON *join_openthread_network(thread_network_join_param_t param)
+cJSON *join_openthread_network(const thread_network_join_param_t *param)
 {
     /* factory reset */
     // otInstanceFactoryReset(esp_openthread_get_instance());
 
     /* join active dataset */
-    esp_err_t ret = ESP_OK;
+    otError ret = OT_ERROR_NONE;
     thread_network_list_t *list = g_networkList;
     uint8_t count = g_networkList_count;
     otInstance *ins = esp_openthread_get_instance();
     otOperationalDataset dataset;
     otBorderRouterConfig config;
-    cJSON *error = NULL;
-    cJSON *result = NULL;
-    cJSON *message = NULL;
-    char prefix_str[OT_IP6_ADDRESS_STRING_SIZE];
 
-    if (!memcmp(param.credentialType, ESP_CREDENTIAL_TYPE_NETWORK_KEY, sizeof(ESP_CREDENTIAL_TYPE_NETWORK_KEY))) {
-        ESP_GOTO_ON_FALSE(list && count, ESP_FAIL, exit, PACKAGE_TAG, "The available networklist is empty");
-        ESP_GOTO_ON_FALSE(param.index <= count, ESP_FAIL, exit, PACKAGE_TAG, "The joined network index[%d] is invalid",
-                          param.index);
+    if (!memcmp(param->credentialType, ESP_CREDENTIAL_TYPE_NETWORK_KEY, sizeof(ESP_CREDENTIAL_TYPE_NETWORK_KEY))) {
+        FALSE_RETURN(list && count, OT_ERROR_INVALID_ARGS, PACKAGE_TAG,
+                     "Try against after scanning the available network");
+        FALSE_RETURN(param->index <= count, OT_ERROR_INVALID_ARGS, PACKAGE_TAG,
+                     "The joined network index[%d] is invalid", param->index);
         while (list) {
-            if (list->network->id == param.index)
+            if (list->network->id == param->index)
                 break;
             list = list->next;
         }
 
-        ESP_GOTO_ON_FALSE(list, ESP_FAIL, exit, PACKAGE_TAG, "Cannot to find network");
+        FALSE_RETURN(list, OT_ERROR_INVALID_STATE, PACKAGE_TAG, "Cannot find network");
 
         esp_openthread_lock_acquire(portMAX_DELAY);
 
-        ESP_GOTO_ON_FALSE(!otIp6SetEnabled(ins, false), ESP_FAIL, exit, PACKAGE_TAG, "Failed to set ifconfig down");
-        ESP_GOTO_ON_FALSE(!otDatasetCreateNewNetwork(ins, &dataset), ESP_FAIL, exit, PACKAGE_TAG,
-                          "Failed to create new network");
+        ERROR_EXIT(otIp6SetEnabled(ins, false), exit, PACKAGE_TAG, "Failed to set ifconfig down");
+        ERROR_EXIT(otDatasetCreateNewNetwork(ins, &dataset), exit, PACKAGE_TAG, "Failed to create new network");
 
         dataset.mChannel = list->network->channel;
         dataset.mPanId = list->network->panid;
-        dataset.mNetworkKey = param.networkKey;
+        dataset.mNetworkKey = param->networkKey;
 
-        ESP_GOTO_ON_FALSE(!otDatasetSetActive(ins, &dataset), ESP_FAIL, exit, PACKAGE_TAG, "Failed to active dataset");
-        ESP_GOTO_ON_FALSE(!otIp6SetEnabled(ins, true), ESP_FAIL, exit, PACKAGE_TAG, "Failed to set ifconfig up");
-    } else if ((!memcmp(param.credentialType, ESP_CREDENTIAL_TYPE_PSKD, sizeof(ESP_CREDENTIAL_TYPE_PSKD)))) {
-        ESP_GOTO_ON_FALSE(!otIp6SetEnabled(ins, false), ESP_FAIL, exit, PACKAGE_TAG, "Failed to set ifconfig down");
-        ESP_GOTO_ON_FALSE(!otIp6SetEnabled(ins, true), ESP_FAIL, exit, PACKAGE_TAG, "Failed to set ifconfig up");
+        ERROR_EXIT(otDatasetSetActive(ins, &dataset), exit, PACKAGE_TAG, "Failed to active dataset");
+        ERROR_EXIT(otIp6SetEnabled(ins, true), exit, PACKAGE_TAG, "Failed to set ifconfig up");
+    } else if ((!memcmp(param->credentialType, ESP_CREDENTIAL_TYPE_PSKD, sizeof(ESP_CREDENTIAL_TYPE_PSKD)))) {
+        ERROR_EXIT(otIp6SetEnabled(ins, false), exit, PACKAGE_TAG, "Failed to set ifconfig down");
+        ERROR_EXIT(otIp6SetEnabled(ins, true), exit, PACKAGE_TAG, "Failed to set ifconfig up");
 
         s_join_state = OT_ERROR_GENERIC;
-        ESP_GOTO_ON_FALSE(!otJoinerStart(ins, param.pskd, NULL, "openthread-esp32", CONFIG_IDF_TARGET,
-                                         "a17d2505a0-091f68ed7", NULL, &handle_join_network, NULL),
-                          ESP_FAIL, exit, PACKAGE_TAG, "Failed to start joiner");
+        ERROR_EXIT(otJoinerStart(ins, param->pskd, NULL, "openthread-esp32", CONFIG_IDF_TARGET, "a17d2505a0-091f68ed7",
+                                 NULL, &handle_join_network, NULL),
+                   exit, PACKAGE_TAG, "Failed to start joiner");
 
         vTaskDelay(pdMS_TO_TICKS(2000));
-        ESP_GOTO_ON_ERROR(s_join_state, exit, PACKAGE_TAG, "Failed to join network");
+        ERROR_EXIT(s_join_state, exit, PACKAGE_TAG, "Failed to join network");
     } else {
         return NULL;
     }
-    ESP_GOTO_ON_FALSE(!otThreadSetEnabled(ins, true), ESP_FAIL, exit, PACKAGE_TAG, "Failed to thread start");
+    ERROR_EXIT(otThreadSetEnabled(ins, true), exit, PACKAGE_TAG, "Failed to thread start");
 
     memset(&config, 0x00, sizeof(otBorderRouterConfig));
     config.mPreferred = true;
     config.mSlaac = true;
     config.mStable = true;
     config.mOnMesh = true;
-    config.mDefaultRoute = (bool)param.defaultRoute;
+    config.mDefaultRoute = (bool)param->defaultRoute;
+    ERROR_EXIT(parse_ipv6_prefix_from_string(param->prefix, &config.mPrefix), exit, PACKAGE_TAG,
+               "Failed to parse prefix");
+    ERROR_EXIT(network_prefix_add(&config), exit, PACKAGE_TAG, "add to set thread prefix");
 
-    ESP_GOTO_ON_ERROR(parse_ot_prefix_from_string(param.prefix, &config.mPrefix), exit, PACKAGE_TAG,
-                      "Failed to parse prefix");
-
-    otIp6AddressToString(&config.mPrefix.mPrefix, prefix_str, OT_IP6_ADDRESS_STRING_SIZE);
-    ESP_LOGW(PACKAGE_TAG, "Add on mesh prefix: %s/%d", prefix_str, config.mPrefix.mLength);
-
-    ESP_GOTO_ON_FALSE(!otBorderRouterAddOnMeshPrefix(ins, &config), ESP_FAIL, exit, PACKAGE_TAG,
-                      "Failed to add mesh prefix");
+    ESP_LOGI(PACKAGE_TAG, "<================== Join Thread Network====================>");
+    ESP_LOGI(PACKAGE_TAG, "Join network successful"); /* successfully */
+    ESP_LOGI(PACKAGE_TAG, "<==========================================================>");
 
 exit:
     esp_openthread_lock_release();
-    error = cJSON_CreateNumber((uint32_t)ret);
-    result = ret ? cJSON_CreateString("On failure") : cJSON_CreateString("On success");
-    message = ret ? cJSON_CreateString("Failed to join network") : cJSON_CreateString("Join success");
+    cJSON *error = cJSON_CreateNumber((uint32_t)ret);
+    cJSON *result = ret ? cJSON_CreateString("failed") : cJSON_CreateString("successful");
+    cJSON *message = ret ? cJSON_CreateString(" Join Network: Failure") : cJSON_CreateString("Join Network: Success");
+    return respond_package(error, result, message);
+}
+
+cJSON *add_openthread_network_prefix(cJSON *root)
+{
+    otError ret = OT_ERROR_NONE;
+    char *prefix = NULL;
+    bool default_route = false;
+    otBorderRouterConfig config;
+
+    FALSE_RETURN(root, OT_ERROR_INVALID_ARGS, PACKAGE_TAG, "Failed to parse the json type of prefix");
+    prefix = cJSON_GetStringValue(cJSON_GetObjectItem(root, "prefix"));
+    default_route = (bool)cJSON_GetNumberValue(cJSON_GetObjectItem(root, "defaultRoute"));
+    FALSE_RETURN(prefix && default_route, OT_ERROR_INVALID_ARGS, PACKAGE_TAG,
+                 "Failed to get prefix or parameter from root");
+
+    memset(&config, 0x00, sizeof(otBorderRouterConfig));
+    config.mPreferred = true;
+    config.mSlaac = true;
+    config.mStable = true;
+    config.mOnMesh = true;
+    config.mDefaultRoute = default_route;
+    FALSE_RETURN(!parse_ipv6_prefix_from_string(prefix, &config.mPrefix), OT_ERROR_FAILED, PACKAGE_TAG,
+                 "Failed to parse prefix");
+    esp_openthread_lock_acquire(portMAX_DELAY);
+    ERROR_EXIT(network_prefix_add(&config), exit, PACKAGE_TAG, "Failed to set set thread prefix");
+#if OPENTHREAD_CONFIG_BORDER_ROUTER_ENABLE
+    ERROR_EXIT(otBorderRouterRegister(ins), exit, PACKAGE_TAG, "Failed to register in data net");
+#else
+    ERROR_EXIT(otServerRegister(esp_openthread_get_instance()), exit, PACKAGE_TAG, "Failed to register in data net");
+#endif
+    ESP_LOGI(PACKAGE_TAG, "<================== Add Network Prefix ====================>");
+    ESP_LOGI(PACKAGE_TAG, "On mesh prefix: %s", cJSON_GetStringValue(cJSON_GetObjectItem(root, "prefix")));
+    ESP_LOGI(PACKAGE_TAG, "Add mesh prefix successful"); /* successfully */
+    ESP_LOGI(PACKAGE_TAG, "<==========================================================>");
+exit:
+    esp_openthread_lock_release();
+    cJSON *error = cJSON_CreateNumber((uint32_t)ret);
+    cJSON *result = ret ? cJSON_CreateString("failed") : cJSON_CreateString("successful");
+    cJSON *message = ret ? cJSON_CreateString("Add Prefix: Failure") : cJSON_CreateString("Add Prefix: Success");
+    return respond_package(error, result, message);
+}
+
+cJSON *delete_openthread_network_prefix(cJSON *root)
+{
+    otError ret = OT_ERROR_NONE;
+    char *str_prefix = NULL;
+    otIp6Prefix ip6_prefix;
+    FALSE_RETURN(root, OT_ERROR_INVALID_ARGS, PACKAGE_TAG, "Failed to parse the json type of prefix");
+    str_prefix = cJSON_GetStringValue(cJSON_GetObjectItem(root, "prefix"));
+    FALSE_RETURN(str_prefix, OT_ERROR_INVALID_ARGS, PACKAGE_TAG, "Failed to get prefix");
+    FALSE_RETURN(!parse_ipv6_prefix_from_string(str_prefix, &ip6_prefix), OT_ERROR_FAILED, PACKAGE_TAG,
+                 "Failed to parse prefix");
+
+    esp_openthread_lock_acquire(portMAX_DELAY);
+    ERROR_EXIT(otBorderRouterRemoveOnMeshPrefix(esp_openthread_get_instance(), &ip6_prefix), exit, PACKAGE_TAG,
+               "Failed to set set thread prefix");
+#if OPENTHREAD_CONFIG_BORDER_ROUTER_ENABLE
+    ERROR_EXIT(otBorderRouterRegister(ins), ESP_FAIL, exit, PACKAGE_TAG, "Failed to register in data net");
+#else
+    ERROR_EXIT(otServerRegister(esp_openthread_get_instance()), exit, PACKAGE_TAG, "Failed to register in data net");
+#endif
+    ESP_LOGI(PACKAGE_TAG, "<================= Delete Network Prefix ===================>");
+    ESP_LOGI(PACKAGE_TAG, "On mesh prefix: %s", cJSON_GetStringValue(cJSON_GetObjectItem(root, "prefix")));
+    ESP_LOGI(PACKAGE_TAG, "Delete mesh prefix successful"); /* successfully */
+    ESP_LOGI(PACKAGE_TAG, "<==========================================================>");
+exit:
+    esp_openthread_lock_release();
+    cJSON *error = cJSON_CreateNumber((uint32_t)ret);
+    cJSON *result = ret ? cJSON_CreateString("failed") : cJSON_CreateString("successful");
+    cJSON *message = ret ? cJSON_CreateString("Delete Prefix: Failure") : cJSON_CreateString("Delete Prefix: Success");
+    return respond_package(error, result, message);
+}
+
+/*----------------------------------------------------------------------
+                       join thread network
+----------------------------------------------------------------------*/
+static void handle_commissioner_state_changed(otCommissionerState state, void *ctx)
+{
+    ESP_LOGW(PACKAGE_TAG, "Commissioner State: %d", state);
+}
+static void handle_commissioner_join_event(otCommissionerJoinerEvent event, const otJoinerInfo *info,
+                                           const otExtAddress *address, void *aContext)
+{
+    static const char *const kEventStrings[] = {
+        "start",    // (0) OT_COMMISSIONER_JOINER_START
+        "connect",  // (1) OT_COMMISSIONER_JOINER_CONNECTED
+        "finalize", // (2) OT_COMMISSIONER_JOINER_FINALIZE
+        "end",      // (3) OT_COMMISSIONER_JOINER_END
+        "remove",   // (4) OT_COMMISSIONER_JOINER_REMOVED
+    };
+
+    ESP_LOGI(PACKAGE_TAG, "Commissioner: Joiner %s", kEventStrings[(uint8_t)event]);
+    if (address) {
+        ESP_LOGI(PACKAGE_TAG, "Commissioner: Joiner address %x:%x:%x:%x:%x:%x:%x:%x", address->m8[7], address->m8[6],
+                 address->m8[5], address->m8[4], address->m8[3], address->m8[2], address->m8[1], address->m8[0]);
+    }
+}
+
+cJSON *openthread_network_commissioner(cJSON *root)
+{
+    char *pskd = NULL;
+    otInstance *ins = esp_openthread_get_instance();
+    otError ret = OT_ERROR_NONE;
+
+    FALSE_RETURN(root, OT_ERROR_INVALID_ARGS, PACKAGE_TAG, "Failed to parse pskd");
+    pskd = cJSON_GetStringValue(cJSON_GetObjectItem(root, "pskd"));
+    FALSE_RETURN(pskd, OT_ERROR_INVALID_ARGS, PACKAGE_TAG, "Failed to get pskd value");
+
+    esp_openthread_lock_acquire(portMAX_DELAY);
+    for (int i = 0; i < 5; i++) {
+        switch (otCommissionerGetState(ins)) {
+        case OT_COMMISSIONER_STATE_DISABLED:
+            ESP_LOGI(PACKAGE_TAG, "commissioner[disable]");
+            ERROR_EXIT(
+                otCommissionerStart(ins, &handle_commissioner_state_changed, &handle_commissioner_join_event, NULL),
+                exit, PACKAGE_TAG, "Failed to start commission");
+            break;
+        case OT_COMMISSIONER_STATE_PETITION:
+            ESP_LOGI(PACKAGE_TAG, "commissioner[petition]");
+            break;
+        case OT_COMMISSIONER_STATE_ACTIVE: {
+            otJoinerDiscerner discerner;
+            uint32_t timeout = 120; // s
+            memset(&discerner, 0, sizeof(discerner));
+            ESP_LOGI(PACKAGE_TAG, "commissioner[active]");
+
+            if (discerner.mLength) {
+                ERROR_EXIT(otCommissionerAddJoinerWithDiscerner(ins, &discerner, pskd, timeout), exit, PACKAGE_TAG,
+                           "Failed to add joiner with discerner");
+            } else {
+                ERROR_EXIT(otCommissionerAddJoiner(ins, NULL, pskd, timeout), exit, PACKAGE_TAG,
+                           "Failed to add joiner");
+            }
+        } break;
+        default:
+            ESP_LOGE(PACKAGE_TAG, "Invaild commissioner state");
+            break;
+        }
+    }
+exit:
+    esp_openthread_lock_release();
+    cJSON *error = cJSON_CreateNumber((uint32_t)ret);
+    cJSON *result = ret ? cJSON_CreateString("failed") : cJSON_CreateString("successful");
+    cJSON *message = ret ? cJSON_CreateString("Commissioner: Failure") : cJSON_CreateString("Commissioner: Process");
     return respond_package(error, result, message);
 }

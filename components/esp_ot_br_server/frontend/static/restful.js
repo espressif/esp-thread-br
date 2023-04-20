@@ -38,6 +38,12 @@ function click_copy_network_info_to_form(arg) {
   item.style.display = "block";
   item.innerHTML = "Form update."
 }
+
+function parse_response_result(arg) {
+  console.log(arg.error);
+  console.log(arg.result);
+  console.log(arg.message);
+}
 /* --------------------------------------------------------------------
                             discover
 -------------------------------------------------------------------- */
@@ -80,7 +86,7 @@ function fill_avai_thread_network_table(data) {
   document.getElementById("table_available_networks").innerHTML = rows;
   console.log(data.message);
 }
-function get_threadScan_httpServer() {
+function scan_thread_network_httpServer() {
 
   $.ajax({
     url : '/available_network',
@@ -91,6 +97,7 @@ function get_threadScan_httpServer() {
     data : "",
     success : function(arg) {
       console.log(arg);
+      parse_response_result(arg);
       fill_avai_thread_network_table(arg);
     },
     error : function(arg) { console.log(arg) }
@@ -135,7 +142,7 @@ $.fn.serializeJson =
   return serializeObj;
 }
 
-function upload_form_network_param_package() {
+function upload_network_form_httpServer() {
   item = document.getElementById("form_tip");
   item.style.color = "green";
   item.style.display = 'block';
@@ -151,6 +158,7 @@ function upload_form_network_param_package() {
     data : JSON.stringify(root),
     success : function(arg) {
       console.log(arg);
+      parse_response_result(arg);
       if (arg != {})
         handle_form_response_message(arg, "form_tip");
     },
@@ -243,7 +251,7 @@ function decode_thread_status_package(package) {
   console.log(package.message);
 }
 
-function get_threadStatus_httpServer() {
+function get_thread_network_status_httpServer() {
   $.ajax({
     url : '/get_properties',
     async : true,
@@ -253,19 +261,17 @@ function get_threadStatus_httpServer() {
     data : "",
     success : function(arg) {
       console.log(arg);
+      parse_response_result(arg);
       decode_thread_status_package(arg);
     },
     error : function(arg) { console.log(arg) }
   })
 }
 
-function parse_response_result(arg) {
-  console.log(arg.error);
-  console.log(arg.result);
-  console.log(arg.message);
-}
-
-function get_threadJoin_httpServer() {
+/* --------------------------------------------------------------------
+                            join
+-------------------------------------------------------------------- */
+function join_thread_network_httpServer() {
   var root = {
     index : 4,
     CredentialType : "networkKeyType",
@@ -277,6 +283,70 @@ function get_threadJoin_httpServer() {
 
              $.ajax({
                url : '/join_network',
+               async : true,
+               contentType : 'application/json;charset=utf-8',
+               type : 'POST',
+               dataType : "json",
+               data : JSON.stringify(root),
+               success : function(arg) {
+                 console.log(arg);
+                 parse_response_result(arg);
+               },
+               error : function(arg) { console.log(arg) }
+             })
+}
+
+/* --------------------------------------------------------------------
+                            setting
+-------------------------------------------------------------------- */
+function add_prefix_to_thread_network_httpServer() {
+  var root = {prefix : "fd11:22::", defaultRoute : 1}
+
+             $.ajax({
+               url : '/add_prefix',
+               async : true,
+               contentType : 'application/json;charset=utf-8',
+               type : 'POST',
+               dataType : "json",
+               data : JSON.stringify(root),
+               success : function(arg) {
+                 console.log(arg);
+                 parse_response_result(arg);
+               },
+               error : function(arg) { console.log(arg) }
+             })
+}
+
+function delete_prefix_from_thread_network_httpServer() {
+  var root = {
+    prefix : "fd11:22::",
+  }
+
+             $.ajax({
+               url : '/delete_prefix',
+               async : true,
+               contentType : 'application/json;charset=utf-8',
+               type : 'POST',
+               dataType : "json",
+               data : JSON.stringify(root),
+               success : function(arg) {
+                 console.log(arg);
+                 parse_response_result(arg);
+               },
+               error : function(arg) { console.log(arg) }
+             })
+}
+
+/* --------------------------------------------------------------------
+                            commission
+-------------------------------------------------------------------- */
+function thread_network_commissioner_httpServer() {
+  var root = {
+    pskd : "1234567890",
+  }
+
+             $.ajax({
+               url : '/commission',
                async : true,
                contentType : 'application/json;charset=utf-8',
                type : 'POST',

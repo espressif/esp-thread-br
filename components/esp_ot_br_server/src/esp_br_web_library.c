@@ -105,38 +105,6 @@ esp_err_t string_to_hex(char str[], uint8_t hex[], size_t size)
  *
  * @param[in] status is the pointer points to the address of a status's instance
  * @return The cJSON type of openthread status.
- * @note return example as follows:
- * {
-      "ipv6": {
-        "link_local_address":	 "fe80:0:0:0:78a1:d169:3527:868e",
-        "routing_local_address": "fdee:c9fa:497b:93f4:0:ff:fe00:c000",
-        "mesh_local_address":	 "fdee:c9fa:497b:93f4:72c:703b:d2d5:f53b",
-        "mesh_local_prefix":	 "fdee:c9fa:497b:93f4::/64"
-
-        },
-      "network":{
-         "name": 			"OpenThread-b91e",
-         "panid": 			"0xb91e",
-         "partition_id": 	"337494241",
-         "xpanid":		    "487f:73e0::/25"
-        },
-      "information":{
-          "version":     	"3",
-          "version_api":  	"292",
-          "role":           "leader",
-          "PSKc": 			"2226:bea9:8819:102e:bac2:4b16:776b:3189"
-        },
-      "rcp":{
-            "channel":      "23",
-            "EUI64":        "84f7:3a0:65:7a14:7f2a:840:7cc6:fd3f",
-            "txpower":      "127",
-            "version":      "openthread-esp32/20f5e180ee-; esp32h2;  2022-0W (1262285) OPENTHREAD: Dropping unsupported
- mldv2 record of type 6 6-14 06:24:58 UTC"
-        },
-      "wpan": {
-            "service":      "associated"
-            }
-        }
  */
 
 cJSON *ot_status_struct_convert2_json(openthread_status_t *status)
@@ -173,14 +141,14 @@ cJSON *ot_status_struct_convert2_json(openthread_status_t *status)
     sprintf(format, "%d", status->information.version_api);
     cJSON_AddStringToObject(root, "OpenThread:Version API", format);
     cJSON_AddStringToObject(root, "RCP:Role", otThreadDeviceRoleToString(status->information.role));
-    otIp6AddressToString((const otIp6Address *)&status->information.PSKc, address, OT_IP6_ADDRESS_STRING_SIZE);
-    cJSON_AddStringToObject(root, "OpenThread:PSKc", address);
+    hex_to_string(status->information.PSKc.m8, format, sizeof(otPskc));
+    cJSON_AddStringToObject(root, "OpenThread:PSKc", format);
 
     sprintf(format, "%d", status->rcp.channel);
     cJSON_AddStringToObject(root, "RCP:Channel", format);
-    sprintf(format, "%02x:%02x:%02x:%02x:%02x:%02x:%02x:%02x", status->rcp.EUI64.m8[7], status->rcp.EUI64.m8[6],
-            status->rcp.EUI64.m8[5], status->rcp.EUI64.m8[4], status->rcp.EUI64.m8[3], status->rcp.EUI64.m8[2],
-            status->rcp.EUI64.m8[1], status->rcp.EUI64.m8[0]);
+    sprintf(format, "%02x:%02x:%02x:%02x:%02x:%02x:%02x:%02x", status->rcp.EUI64.m8[0], status->rcp.EUI64.m8[1],
+            status->rcp.EUI64.m8[2], status->rcp.EUI64.m8[3], status->rcp.EUI64.m8[4], status->rcp.EUI64.m8[5],
+            status->rcp.EUI64.m8[6], status->rcp.EUI64.m8[7]);
     cJSON_AddStringToObject(root, "RCP:EUI64", format);
     sprintf(format, "%d", status->rcp.txpower);
     cJSON_AddStringToObject(root, "RCP:TxPower", format);
@@ -212,8 +180,6 @@ openthread_status_t *ot_status_json_convert2_struct(cJSON *root)
  */
 void free_ot_status(openthread_status_t *status)
 {
-    if (status->rcp.version != NULL)
-        free(status->rcp.version);
 }
 
 /*----------------------------------------------------------------------
@@ -224,18 +190,6 @@ void free_ot_status(openthread_status_t *status)
  *
  * @param[in] network is a pointer points to the address of a availabel network's instance
  * @return thread_avai_network_t struct for @param root
- * @note return example as follows:
- * {
-    "id":           "1",
-    "NetworkName":  "OpenThread-73e0",
-    "ExtendedPanId": "dead00beef00cafe",
-    "PanId":        "0x1234",
-    "ExtAddress":   "3ac7652ac0c19d21",
-    "Channel":      "21",
-    "Rssi":         "-61",
-    "LQI":          "0"
-    }
- *
  */
 cJSON *network_struct_convert2_json(thread_network_information_t *network)
 {
@@ -401,84 +355,77 @@ void free_available_network(thread_network_information_t *network)
  * @brief The function is to convert to json type of network form parameter to struct.
  *
  * @param[in] content is the cJSON type of network's paramter,
- *  @note input example as follows:
- *   {
- *          "networkName":  "OpenThread-0x99",
- *           "networkKey":   "00112233445566778899aabbccddeeff",
- *           "panId":        "0x1234",
- *           "channel":      "15",
- *           "extPanId":     "1111111122222222",
- *           "passphrase":   "j01Nme",
- *           "prefix":       "fd11:22::",
- *           "defaultRoute": "on"
- *   }
  * @return the struct of thread network form parameter
  */
-thread_network_form_param_t form_param_json_convert2_struct(cJSON *content)
+esp_err_t form_param_json_convert2_struct(cJSON *root, thread_network_form_param_t *param)
 {
-    thread_network_form_param_t param;
-    param.check = FORM_ERROR_NONE;
-    cJSON *form = content;
-    if (!(form)) {
-        param.check = FORM_ERROR_TYPE;
-        return param;
+    esp_err_t ret = ESP_OK;
+    param->check = FORM_ERROR_NONE;
+    if (!(root)) {
+        param->check = FORM_ERROR_TYPE;
+        return ESP_FAIL;
     }
 
-    cJSON *temp = cJSON_GetObjectItem(form, "networkName");
+    cJSON *temp = cJSON_GetObjectItem(root, "networkName");
     if (!(temp) || strlen(temp->valuestring) > sizeof(otNetworkName)) {
-        param.check = FORM_ERROR_NETWORK_NAME;
-        return param;
+        param->check = FORM_ERROR_NETWORK_NAME;
+        return ESP_FAIL;
     } else {
-        memcpy(param.network_name.m8, temp->valuestring,
+        memcpy(param->network_name.m8, temp->valuestring,
                sizeof(otNetworkName) < strlen(temp->valuestring) + 1 ? sizeof(otNetworkName)
                                                                      : strlen(temp->valuestring) + 1);
     }
-    if (!(temp = cJSON_GetObjectItem(form, "channel"))) {
-        param.check = FORM_ERROR_NETWORK_CHANNEL;
-        return param;
+    if (!(temp = cJSON_GetObjectItem(root, "channel"))) {
+        param->check = FORM_ERROR_NETWORK_CHANNEL;
+        return ESP_FAIL;
     }
 
-    param.channel = 0;
-    while (*temp->valuestring != '\0') param.channel = param.channel * 10 + *(temp->valuestring++) - '0';
-    if (param.channel < 11 || param.channel > 26) {
-        param.check = FORM_ERROR_NETWORK_CHANNEL;
-        return param;
+    param->channel = 0;
+    while (*temp->valuestring != '\0') param->channel = param->channel * 10 + *(temp->valuestring++) - '0';
+    if (param->channel < 11 || param->channel > 26) {
+        param->check = FORM_ERROR_NETWORK_CHANNEL;
+        return ESP_FAIL;
     }
 
-    if (!(temp = cJSON_GetObjectItem(form, "panId")) || sscanf(temp->valuestring, "0x%hx", &param.panid) != 1) {
-        param.check = FORM_ERROR_NETWORK_PANID;
-        return param;
+    if (!(temp = cJSON_GetObjectItem(root, "panId")) || sscanf(temp->valuestring, "0x%hx", &param->panid) != 1) {
+        param->check = FORM_ERROR_NETWORK_PANID;
+        return ESP_FAIL;
     }
 
-    if (!(temp = cJSON_GetObjectItem(form, "extPanId")) || strlen(temp->valuestring) != OT_EXT_PAN_ID_SIZE * 2 ||
-        string_to_hex(temp->valuestring, param.extended_panid.m8, OT_EXT_PAN_ID_SIZE)) {
-        param.check = FORM_ERROR_NETWORK_EXTPANID;
-        return param;
+    if (!(temp = cJSON_GetObjectItem(root, "extPanId")) || strlen(temp->valuestring) != OT_EXT_PAN_ID_SIZE * 2 ||
+        string_to_hex(temp->valuestring, param->extended_panid.m8, OT_EXT_PAN_ID_SIZE)) {
+        param->check = FORM_ERROR_NETWORK_EXTPANID;
+        return ESP_FAIL;
     }
 
-    if ((temp = cJSON_GetObjectItem(form, "prefix"))) {
-        param.on_mesh_prefix = (char *)malloc(strlen(temp->valuestring) + 5);
-        memcpy(param.on_mesh_prefix, temp->valuestring, strlen(temp->valuestring) + 1);
+    if ((temp = cJSON_GetObjectItem(root, "prefix"))) {
+        param->on_mesh_prefix = (char *)malloc(strlen(temp->valuestring) + 4);
+        memcpy(param->on_mesh_prefix, temp->valuestring, strlen(temp->valuestring) + 1);
     }
 
-    if (!(temp = cJSON_GetObjectItem(form, "networkKey")) || strlen(temp->valuestring) != OT_NETWORK_KEY_SIZE * 2 ||
-        string_to_hex(temp->valuestring, param.key.m8, OT_NETWORK_KEY_SIZE)) {
-        param.check = FORM_ERROR_NETWORK_KEY;
-        return param;
+    if (!(temp = cJSON_GetObjectItem(root, "networkKey")) || strlen(temp->valuestring) != OT_NETWORK_KEY_SIZE * 2 ||
+        string_to_hex(temp->valuestring, param->key.m8, OT_NETWORK_KEY_SIZE)) {
+        param->check = FORM_ERROR_NETWORK_KEY;
+        return ESP_FAIL;
     }
 
-    if ((temp = cJSON_GetObjectItem(form, "passphrase"))) {
-        param.passphrase = (char *)malloc(strlen(temp->valuestring) + 1);
-        memcpy(param.passphrase, temp->valuestring, strlen(temp->valuestring) + 1);
+    if ((temp = cJSON_GetObjectItem(root, "passphrase"))) {
+        param->passphrase = (char *)malloc(strlen(temp->valuestring) + 1);
+        memcpy(param->passphrase, temp->valuestring, strlen(temp->valuestring) + 1);
     }
 
-    temp = cJSON_GetObjectItem(form, "defaultRoute");
+    temp = cJSON_GetObjectItem(root, "defaultRoute");
     if (temp == NULL || temp->type == cJSON_NULL)
-        param.default_route = false;
+        param->default_route = false;
     else
-        param.default_route = true;
+        param->default_route = true;
 
-    return param;
+    return ret;
+}
+
+void network_form_param_init(thread_network_form_param_t *param)
+{
+    memset(param, 0x00, sizeof(thread_network_form_param_t));
 }
 
 void free_network_form_param(thread_network_form_param_t *param)
@@ -490,31 +437,41 @@ void free_network_form_param(thread_network_form_param_t *param)
 /*----------------------------------------------------------------------
                        Join Thread netWork
 -----------------------------------------------------------------------*/
-esp_err_t join_param_json_convert2_struct(cJSON *content, thread_network_join_param_t *param)
+void network_join_param_init(thread_network_join_param_t *param)
 {
-    cJSON *join = content;
-    cJSON *temp = cJSON_GetObjectItem(join, "index");
+    memset(param, 0x00, sizeof(thread_network_join_param_t));
+}
+
+void free_network_join_param(thread_network_join_param_t *param)
+{
+    free(param->prefix);
+    free(param->pskd);
+}
+
+esp_err_t join_param_json_convert2_struct(cJSON *root, thread_network_join_param_t *param)
+{
+    cJSON *temp = cJSON_GetObjectItem(root, "index");
     if ((temp) && temp->valueint >= 0) {
         param->index = temp->valueint;
     } else {
         return ESP_ERR_INVALID_ARG;
     }
 
-    temp = cJSON_GetObjectItem(join, "credentialType");
+    temp = cJSON_GetObjectItem(root, "credentialType");
     if (temp && temp->valuestring && strlen(temp->valuestring) < sizeof(param->credentialType)) {
         memcpy(param->credentialType, temp->valuestring, strlen(temp->valuestring) + 1);
     } else {
         return ESP_ERR_INVALID_ARG;
     }
 
-    temp = cJSON_GetObjectItem(join, "networkKey");
+    temp = cJSON_GetObjectItem(root, "networkKey");
     if (temp && temp->valuestring && strlen(temp->valuestring) == OT_NETWORK_KEY_SIZE * 2) {
         string_to_hex(temp->valuestring, param->networkKey.m8, OT_NETWORK_KEY_SIZE);
     } else {
         return ESP_ERR_INVALID_ARG;
     }
 
-    temp = cJSON_GetObjectItem(join, "pskd");
+    temp = cJSON_GetObjectItem(root, "pskd");
     if (temp && temp->valuestring) {
         param->pskd = malloc(strlen(temp->valuestring) + 1);
         memcpy(param->pskd, temp->valuestring, strlen(temp->valuestring) + 1);
@@ -522,7 +479,7 @@ esp_err_t join_param_json_convert2_struct(cJSON *content, thread_network_join_pa
         return ESP_ERR_INVALID_ARG;
     }
 
-    temp = cJSON_GetObjectItem(join, "prefix");
+    temp = cJSON_GetObjectItem(root, "prefix");
     if (temp && temp->valuestring) {
         if (!strstr(temp->valuestring, "/")) {
             param->prefix = malloc(strlen(temp->valuestring) + 4);
@@ -536,16 +493,10 @@ esp_err_t join_param_json_convert2_struct(cJSON *content, thread_network_join_pa
         return ESP_ERR_INVALID_ARG;
     }
 
-    temp = cJSON_GetObjectItem(join, "defaultRoute");
+    temp = cJSON_GetObjectItem(root, "defaultRoute");
     if (temp && temp->type != cJSON_NULL && temp->valueint)
         param->defaultRoute = true;
     else
         param->defaultRoute = false;
     return ESP_OK;
-}
-
-void free_network_join_param(thread_network_join_param_t *param)
-{
-    free(param->prefix);
-    free(param->pskd);
 }

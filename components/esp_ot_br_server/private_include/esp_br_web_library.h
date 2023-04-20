@@ -134,7 +134,8 @@ typedef struct thread_network_form_param {
     check_form_param_t check;
 } thread_network_form_param_t;
 
-thread_network_form_param_t form_param_json_convert2_struct(cJSON *content);
+void network_form_param_init(thread_network_form_param_t *param);
+esp_err_t form_param_json_convert2_struct(cJSON *root, thread_network_form_param_t *param);
 void free_network_form_param(thread_network_form_param_t *param);
 
 /*---------------------------------------------
@@ -151,7 +152,8 @@ typedef struct thread_network_join_param {
     bool defaultRoute;
 } thread_network_join_param_t;
 
-esp_err_t join_param_json_convert2_struct(cJSON *content, thread_network_join_param_t *param);
+void network_join_param_init(thread_network_join_param_t *param);
+esp_err_t join_param_json_convert2_struct(cJSON *root, thread_network_join_param_t *param);
 void free_network_join_param(thread_network_join_param_t *param);
 #ifdef __cplusplus
 }

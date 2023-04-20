@@ -5,9 +5,9 @@
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
   <title>ESP32-OpenThread-AIOT</title>
+  <link href="/favicon.ico" rel="icon">
   <link href="/static/style.css" type="text/css" rel="stylesheet">
   <script src="/static/restful.js" defer="true"></script>
-  <link href="/favicon.ico" rel="icon">
 
   <link href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" rel="stylesheet">
   <script src="https://cdn.staticfile.org/jquery/1.10.2/jquery.min.js"></script>
@@ -95,7 +95,7 @@
       <div class="container">
         <div class="section-header default-margin">
           <h2><span style="color: #0ea2bd">Discover</span> Thread Network</h2>
-          <p>the available thread network would be scan here, one of the networks can be opt-in.</p>
+          <p>Here, you can scan for available Thread networks, and choose to join one of them.</p>
         </div>
         <div class="row">
           <table class="pure-table pure-table-horizontal">
@@ -128,13 +128,10 @@
             </tbody>
           </table>
         </div>
-        <div class="row">
-          <button class="btn-submit" style="margin-top: 1%; margin-left: 100px;"
-            onclick="get_threadJoin_httpServer()">TEST</button>
-        </div>
-        <div class="row">
-          <button class="btn-submit" style="margin-top: 1%; margin-left: 1275px;"
-            onclick="get_threadScan_httpServer()">SCAN</button>
+          <div class="row">
+            <button class="btn-submit" style="margin-top: 1%; margin-left: 1275px;"
+              onclick="scan_thread_network_httpServer()">SCAN</button>
+          </div>         
         </div>
       </div>
     </section>
@@ -142,15 +139,15 @@
       <div class="container">
         <div class="section-header default-margin">
           <h2><span style="color: #0ea2bd">Form</span> Thread Network</h2>
-          <p>In this section, you can input some parameters to structure the thread network</p>
+          <p>Here, the ESP-OpenThread network would be form using the parameter provided by you.</p>
         </div>
         <div class="part">
           <div class="submit-form">
             <div class="row">
-              <div class="col-md-4">
-                <h4>Inputing Relating Value in Form.</h4>
+              <div class="col-md-8">
+                <h4>Inputing the parameter of ESP-OpenThread in Form.</h4>
               </div>
-              <div class="col-md-4 col-md-offset-4">
+              <div class="col-md-4">
                 <h4 id="form_tip"
                   style="color: green; font-weight: 200; font-family: 'Times New Roman', Times, serif; display: none;">
                   upload...</h4>
@@ -218,8 +215,23 @@
               <div class="row" style="float: right;">
                 <a id="form-more-tip" style="font-size:16px" onclick="click_for_more_form_param()">for more &#x21B5;</a>
               </div>
-              <button type="button" class="btn btn-primary" onclick="upload_form_network_param_package()">Form or
-                Join</button>
+              <div class="row">
+                <div class="col-md-3">
+                    <button type="button" class="btn btn-primary" onclick="upload_network_form_httpServer()">Form or Join</button>
+                </div>
+                <div class="col-md-2">
+                  <button type="button" class="btn btn-primary" style="display: block;" onclick="join_thread_network_httpServer()">Join</button>
+                </div>
+                <div class="col-md-2">
+                  <button type="button" class="btn btn-primary" style="display: block;" onclick="add_prefix_to_thread_network_httpServer()">Add Prefix</button>
+                </div>
+                <div class="col-md-2">
+                   <button type="button" class="btn btn-primary" style="display: block;" onclick="delete_prefix_from_thread_network_httpServer()">Delete Prefix</button>
+                </div>
+                <div class="col-md-2">
+                  <button type="button" class="btn btn-primary" style="display: block;" onclick="thread_network_commissioner_httpServer()">Commission</button> 
+                </div>
+              </div>
             </form>
           </div><!-- End blog comments -->
         </div>
@@ -228,13 +240,13 @@
     <section id="Status" class="sub-section">
       <div class="container">
         <div class="section-header default-margin">
-          <h2>Thread Network <span style="color: #0ea2bd" onclick="get_threadStatus_httpServer()">Status</span> </h2>
-          <p>The ESP-OpenThread status can be check here, include ipv6, network, openthread, rcp and WPAN and so on.</p>
+          <h2>Thread Network <span style="color: #0ea2bd" onclick="get_thread_network_status_httpServer()">Status</span> </h2>
+          <p>The status of the ESP-OpenThread network, including its IPv6, network, OpenThread, RCP, WPAN, and other components, would be displayed here.</p>
         </div>
         <div class="row g-4 g-lg-5">
           <ul class="nav nav-pills mb-3">
             <li><a class="nav-link active" data-bs-toggle="pill" id="link_0"
-                onclick="get_threadStatus_httpServer()">OverView</a></li>
+                onclick="get_thread_network_status_httpServer()">OverView</a></li>
             <li><a class="nav-link" data-bs-toggle="pill" id="link_1">IPv6</a></li>
             <li><a class="nav-link" data-bs-toggle="pill" id="link_2">Network</a></li>
             <li><a class="nav-link" data-bs-toggle="pill" id="link_3">OpenThread</a></li>
@@ -245,7 +257,7 @@
             <div class="tab-pane active" id="tab0">
               <div class="row">
                 <div class="col-lg-3">
-                  <h4 class="tab-pane-elem" style="font-weight: bold; font-style:normal; color: black"> IP Address:</h4>
+                  <h4 class="tab-pane-elem" style="font-weight: bold; font-style:normal; color: black"> [ IP Address ]</h4>
                   <div class="d-flex align-items-center mt-4">
                     <h4>Link Local Address</h4>
                   </div>
@@ -264,7 +276,7 @@
                   <p id="ipv6-mesh_local_prefix" class="tab-elem-value">none</p>
                 </div>
                 <div class="col-lg-2">
-                  <h4 class="tab-pane-elem" style="font-weight: bold; font-style:normal; color: black"> Network Information:</h4>
+                  <h4 class="tab-pane-elem" style="font-weight: bold; font-style:normal; color: black"> [ Network Information ]</h4>
                   <div class="d-flex align-items-center mt-4">
                     <h4>Name</h4>
                   </div>
@@ -283,7 +295,7 @@
                   <p id="network-xpanid" class="tab-elem-value">none</p>
                 </div>
                 <div class="col-lg-3">
-                  <h4 class="tab-pane-elem" style="font-weight: bold; font-style:normal; color: black"> OpenThread Parameter:</h4>
+                  <h4 class="tab-pane-elem" style="font-weight: bold; font-style:normal; color: black"> [ OpenThread Parameter ]</h4>
                   <div class="d-flex align-items-center mt-4">
                     <h4>Version</h4>
                   </div>
@@ -302,7 +314,7 @@
                   <p id="openThread-PSKc" class="tab-elem-value">none</p>
                 </div>
                 <div class="col-lg-2">
-                  <h4 class="tab-pane-elem" style="font-weight: bold; font-style:normal; color: black"> RCP Information:</h4>
+                  <h4 class="tab-pane-elem" style="font-weight: bold; font-style:normal; color: black"> [ RCP Information ]</h4>
                   <div class="d-flex align-items-center mt-4">
                     <h4>Channel</h4>
                   </div>
@@ -321,7 +333,7 @@
                   <p id="rcp-version" class="tab-elem-value">none</p>
                 </div>
                 <div class="col-lg-2">
-                  <h4 class="tab-pane-elem" style="font-weight: bold; font-style:normal; color: black"> WPAN Status:</h4>
+                  <h4 class="tab-pane-elem" style="font-weight: bold; font-style:normal; color: black"> [ WPAN Status ]</h4>
                   <div class="d-flex align-items-center mt-4">
                     <h4>Service</h4>
                   </div>
@@ -432,8 +444,8 @@
           <div class="col-md-11">
             <div class="info">
               <h3>Get in Touch</h3>
-              <p>There are some contact information maybe help to you, include Sales Questions, Technical Inquiries,
-                Get-Samples and Comments & Suggestions.</p>
+              <p>The following is a list of contact information that may be helpful to you, including Sales Questions, Technical Inquiries, 
+                  Get-Samples, and Comments & Suggestions.</p>
               <div class="info-item">
                 <div>
                   <h4>Technical Inquiries:</h4>

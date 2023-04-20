@@ -96,7 +96,7 @@ static cJSON *http_request_convert2_json(httpd_req_t *req)
     buf[total_len] = '\0';
     cJSON *root = cJSON_Parse(buf);
 
-    return verify_ot_server_package(root) ? NULL : root;
+    return root;
 }
 
 /*-----------------------------------------------------
@@ -121,7 +121,7 @@ static esp_err_t thread_networks_scan_get_handler(httpd_req_t *req)
     esp_err_t ret = ESP_OK;
     char *msg = NULL;
     cJSON *response = scan_available_openthread_networks();
-    ESP_GOTO_ON_FALSE(response, ESP_FAIL, exit, WEB_TAG, "Failed to scan Thread available networks");
+    ESP_GOTO_ON_FALSE(response, ESP_FAIL, exit, WEB_TAG, "Failed to SCAN Thread available networks");
     msg = cJSON_Print(response);
     ESP_LOGD(WEB_TAG, "send: %s\r\n", msg);
 
@@ -150,19 +150,22 @@ static esp_err_t thread_network_join_post_handler(httpd_req_t *req)
     esp_err_t ret = ESP_OK;
     cJSON *response = NULL;
     char *msg = NULL;
+    thread_network_join_param_t param;
+
     cJSON *root = http_request_convert2_json(req);
     ESP_GOTO_ON_FALSE(root, ESP_FAIL, exit, WEB_TAG, "Failed to parse the JOIN package");
 
-    thread_network_join_param_t param;
-
-    ESP_GOTO_ON_ERROR(join_param_json_convert2_struct(root, &param), exit, WEB_TAG, "Failed to convert JOIN json");
-    ESP_GOTO_ON_FALSE((response = join_openthread_network(param)), ESP_FAIL, exit, WEB_TAG,
+    network_join_param_init(&param);
+    ESP_GOTO_ON_FALSE(!join_param_json_convert2_struct(root, &param), ESP_FAIL, exit, WEB_TAG,
+                      "Failed to convert JOIN json");
+    ESP_GOTO_ON_FALSE((response = join_openthread_network(&param)), ESP_FAIL, exit, WEB_TAG,
                       "Failed to JOIN openthread network");
     msg = cJSON_Print(response);
     ESP_GOTO_ON_ERROR(httpd_resp_sendstr(req, msg), exit, WEB_TAG, "Failed to send http respond");
 exit:
     cJSON_Delete(response);
     cJSON_Delete(root);
+    free_network_join_param(&param);
     return ret;
 }
 
@@ -185,12 +188,14 @@ static esp_err_t thread_network_form_post_handler(httpd_req_t *req)
     esp_err_t ret = ESP_OK;
     cJSON *response = NULL;
     char *msg = NULL;
+    thread_network_form_param_t param;
     cJSON *root = http_request_convert2_json(req);
+    ESP_GOTO_ON_FALSE(root, ESP_FAIL, exit, WEB_TAG, "Failed to parse the FORM package");
 
-    msg = cJSON_Print(root);
-    ESP_LOGW(WEB_TAG, "recv: %s", msg);
-
-    ESP_GOTO_ON_FALSE((response = form_openthread_network(root)), ESP_FAIL, exit, WEB_TAG,
+    network_form_param_init(&param);
+    ESP_GOTO_ON_FALSE(!form_param_json_convert2_struct(root, &param), OT_ERROR_INVALID_ARGS, exit, WEB_TAG,
+                      "Failed to parse form network");
+    ESP_GOTO_ON_FALSE((response = form_openthread_network(&param)), ESP_FAIL, exit, WEB_TAG,
                       "Failed to form Thread network");
     msg = cJSON_Print(response);
     ESP_GOTO_ON_FALSE(!httpd_resp_sendstr(req, msg), ESP_FAIL, exit, WEB_TAG, "Failed to send httpd respons");
@@ -199,20 +204,67 @@ exit:
     cJSON_free(root);
     cJSON_free((void *)msg);
     cJSON_Delete(response);
+    free_network_form_param(&param);
     return ret;
 }
 
 static esp_err_t thread_network_add_prefix_post_handler(httpd_req_t *req)
 {
-    return ESP_OK;
+    esp_err_t ret = ESP_OK;
+    cJSON *response = NULL;
+    char *msg = NULL;
+    cJSON *root = http_request_convert2_json(req);
+    ESP_GOTO_ON_FALSE(root, ESP_FAIL, exit, WEB_TAG, "Failed to parse the add prefix package");
+    msg = cJSON_Print(root);
+    ESP_LOGW(WEB_TAG, "recv:%s", msg);
+
+    ESP_GOTO_ON_FALSE((response = add_openthread_network_prefix(root)), ESP_FAIL, exit, WEB_TAG,
+                      "Failed to ADD Thread network prefix");
+    msg = cJSON_Print(response);
+    ESP_GOTO_ON_FALSE(!httpd_resp_sendstr(req, msg), ESP_FAIL, exit, WEB_TAG, "Failed to send httpd respons");
+exit:
+    cJSON_free(root);
+    cJSON_free((void *)msg);
+    cJSON_Delete(response);
+    return ret;
 }
 static esp_err_t thread_network_delete_prefix_post_handler(httpd_req_t *req)
 {
-    return ESP_OK;
+    esp_err_t ret = ESP_OK;
+    cJSON *response = NULL;
+    char *msg = NULL;
+    cJSON *root = http_request_convert2_json(req);
+    ESP_GOTO_ON_FALSE(root, ESP_FAIL, exit, WEB_TAG, "Failed to parse the delete prefix package");
+    msg = cJSON_Print(root);
+    ESP_LOGW(WEB_TAG, "recv:%s", msg);
+
+    ESP_GOTO_ON_FALSE((response = delete_openthread_network_prefix(root)), ESP_FAIL, exit, WEB_TAG,
+                      "Failed to DELETE Thread network prefix");
+    msg = cJSON_Print(response);
+    ESP_GOTO_ON_FALSE(!httpd_resp_sendstr(req, msg), ESP_FAIL, exit, WEB_TAG, "Failed to send httpd respons");
+exit:
+    cJSON_free(root);
+    cJSON_free((void *)msg);
+    cJSON_Delete(response);
+    return ret;
 }
 static esp_err_t thread_network_commission_post_handler(httpd_req_t *req)
 {
-    return ESP_OK;
+    esp_err_t ret = ESP_OK;
+    cJSON *response = NULL;
+    char *msg = NULL;
+    cJSON *root = http_request_convert2_json(req);
+    ESP_GOTO_ON_FALSE(root, ESP_FAIL, exit, WEB_TAG, "Failed to parse the add prefix package");
+
+    ESP_GOTO_ON_FALSE((response = openthread_network_commissioner(root)), ESP_FAIL, exit, WEB_TAG,
+                      "Failed to start Thread network COMMISSIONER");
+    msg = cJSON_Print(response);
+    ESP_GOTO_ON_FALSE(!httpd_resp_sendstr(req, msg), ESP_FAIL, exit, WEB_TAG, "Failed to send httpd respons");
+exit:
+    cJSON_free(root);
+    cJSON_free((void *)msg);
+    cJSON_Delete(response);
+    return ret;
 }
 static esp_err_t thread_network_topology_post_handler(httpd_req_t *req)
 {

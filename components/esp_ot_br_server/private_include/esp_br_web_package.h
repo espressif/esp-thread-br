@@ -6,33 +6,43 @@
 
 #pragma once
 
+#include "openthread/error.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 #include "esp_br_web_library.h"
 
-#define WEB_PACKAGE_PACKAGE_VERSION_NUMBER "v1.0.0"
-#define WEB_PACKAGE_VERSION_MAX_SIZE 10
-typedef struct web_data_package {
-    char version[WEB_PACKAGE_VERSION_MAX_SIZE];
-    char *content;
-} web_data_package_t;
+#define ERROR_EXIT(x, goto_tag, log_tag, format, ...)                                    \
+    do {                                                                                 \
+        otError err_rc_ = (otError)(x);                                                  \
+        if (unlikely(err_rc_ != OT_ERROR_NONE)) {                                        \
+            ESP_LOGE(log_tag, "%s(%d): " format, __FUNCTION__, __LINE__, ##__VA_ARGS__); \
+            ret = err_rc_;                                                               \
+            goto goto_tag;                                                               \
+        }                                                                                \
+    } while (0)
 
-esp_err_t verify_ot_server_package(cJSON *root);
+#define FALSE_RETURN(a, err_code, log_tag, format, ...)                                   \
+    do {                                                                                  \
+        if (unlikely(!(a))) {                                                             \
+            ESP_LOGE(log_tag, "%s(%d): " format, __FUNCTION__, __LINE__, ##__VA_ARGS__);  \
+            cJSON *root = cJSON_CreateObject();                                           \
+            cJSON_AddItemToObject(root, "error", cJSON_CreateNumber((uint32_t)err_code)); \
+            cJSON_AddItemToObject(root, "result", cJSON_CreateString("failed"));          \
+            cJSON_AddItemToObject(root, "message", cJSON_CreateString(format));           \
+            return root;                                                                  \
+        }                                                                                 \
+    } while (0)
+
 cJSON *respond_package(cJSON *error, cJSON *result, cJSON *message);
-
 cJSON *obtain_thread_network_information(void);
-esp_err_t decode_thread_status_package(web_data_package_t *arg);
-
 cJSON *scan_available_openthread_networks(void);
-
-cJSON *form_openthread_network(cJSON *content);
-cJSON *thread_network_add_on_mesh_prefix(cJSON *content);
-cJSON *thread_network_delete_on_mesh_prefix(cJSON *content);
-
-void get_available_networklist_info(thread_network_list_t *list, uint8_t *count);
-cJSON *join_openthread_network(thread_network_join_param_t param);
+cJSON *form_openthread_network(const thread_network_form_param_t *param);
+cJSON *join_openthread_network(const thread_network_join_param_t *param);
+cJSON *add_openthread_network_prefix(cJSON *root);
+cJSON *delete_openthread_network_prefix(cJSON *root);
+cJSON *openthread_network_commissioner(cJSON *root);
 #ifdef __cplusplus
 }
 #endif
