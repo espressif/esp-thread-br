@@ -20,8 +20,10 @@ extern "C" {
 #include "openthread/dataset.h"
 #include "openthread/ip6.h"
 #include "openthread/netdata.h"
+#include "openthread/netdiag.h"
 #include "openthread/thread_ftd.h"
 
+#define ESP_OPENTHREAD_INVALID_RLOC16 "0xffff"
 /*---------------------------------------------
         Usual Method
 -----------------------------------------------*/
@@ -155,6 +157,46 @@ typedef struct thread_network_join_param {
 void network_join_param_init(thread_network_join_param_t *param);
 esp_err_t join_param_json_convert2_struct(cJSON *root, thread_network_join_param_t *param);
 void free_network_join_param(thread_network_join_param_t *param);
+
+/*---------------------------------------------
+        Thread Network Topology
+-----------------------------------------------*/
+typedef struct thread_diagnosticTlv_list {
+    struct thread_diagnosticTlv_list *next;
+    otNetworkDiagTlv *diagTlv;
+} thread_diagnosticTlv_list_t;
+
+esp_err_t init_thread_diagnosticTlv_list(thread_diagnosticTlv_list_t *list);
+esp_err_t append_thread_diagnosticTlv_list(thread_diagnosticTlv_list_t *list, otNetworkDiagTlv diagTlv);
+void destroy_thread_diagnosticTlv_list(thread_diagnosticTlv_list_t *list);
+
+#define DIAGSET_NODE_MAX_TIMEOUT_SECOND 5
+typedef struct thread_diagnosticTlv_set {
+    char name[7];
+    time_t timeout; /* if timeout <=0,remove diagTlv_next list. */
+    struct thread_diagnosticTlv_set *next;
+    thread_diagnosticTlv_list_t *diagTlv_next;
+} thread_diagnosticTlv_set_t;
+
+esp_err_t init_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set, const char *name);
+esp_err_t update_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set, char *name,
+                                          thread_diagnosticTlv_list_t *list);
+void destroy_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set);
+
+cJSON *dailnosticTlv_set_convert2_json(thread_diagnosticTlv_set_t *set);
+
+typedef struct thread_node_informaiton {
+    uint32_t role;
+    uint32_t router_number;
+    uint16_t rloc16;
+    otExtendedPanId extended_panid;
+    otExtAddress extended_address;
+    otIp6Address rloc_address;
+    otLeaderData leader_data;
+    otNetworkName network_name;
+} thread_node_informaiton_t;
+
+cJSON *thread_node_struct_convert2_json(thread_node_informaiton_t *node);
 #ifdef __cplusplus
 }
 #endif

@@ -21,6 +21,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include "openthread/error.h"
 
 #define MAX_FILE_SIZE (200 * 1024) // 200 KB
 #define MAX_FILE_SIZE_STR "200KB"
@@ -260,11 +261,63 @@ exit:
     cJSON_Delete(response);
     return ret;
 }
-static esp_err_t thread_network_topology_post_handler(httpd_req_t *req)
+static esp_err_t thread_network_topology_get_handler(httpd_req_t *req)
 {
-    return ESP_OK;
+    // ESP_RETURN_ON_FALSE(req, ESP_FAIL, WEB_TAG, "Failed to parse the diagnostics of http request");
+    ESP_LOGI(WEB_TAG, "<==================== Thread Topology =======================>");
+    ESP_LOGI(WEB_TAG, "Thread diagnostic Tlv Start.");
+    ESP_LOGI(WEB_TAG, "<============================================================>");
+    esp_err_t ret = ESP_OK;
+    char *msg = NULL;
+    cJSON *root = NULL;
+    cJSON *error = NULL;
+    cJSON *message = NULL;
+    cJSON *result = get_thread_network_tolplogy();
+    ESP_LOGW(WEB_TAG, "get_thread_network_tolplogy\r\n");
+    ESP_GOTO_ON_FALSE(result, ESP_FAIL, exit, WEB_TAG, "Failed to get Thread Network Topology");
+    error = !result ? cJSON_CreateNumber((uint32_t)OT_ERROR_NONE) : cJSON_CreateNumber((uint32_t)OT_ERROR_FAILED);
+    message = !result ? cJSON_CreateString("Topology: Failure") : cJSON_CreateString("Topology: Success");
+    ESP_LOGW(WEB_TAG, "result\n");
+    root = respond_package(error, result, message);
+    msg = cJSON_Print(root);
+    ESP_LOGD(WEB_TAG, "send: %s\r\n", msg);
+    ESP_LOGW(WEB_TAG, "topology\r\n");
+    ESP_GOTO_ON_ERROR(httpd_resp_set_type(req, "application/json"), exit, WEB_TAG, "Failed to set http type");
+    ESP_GOTO_ON_ERROR(httpd_resp_sendstr(req, msg), exit, WEB_TAG, "Failed to send http respond");
+
+exit:
+    cJSON_free((void *)msg);
+    cJSON_Delete(root);
+    return ret;
 }
 
+static esp_err_t thread_network_current_node_get_handler(httpd_req_t *req)
+{
+    // ESP_RETURN_ON_FALSE(req, ESP_FAIL, WEB_TAG, "Failed to parse the node information of http request");
+    ESP_LOGI(WEB_TAG, "<==================== Information ======================>");
+    ESP_LOGI(WEB_TAG, "Extract Thread Node Information");
+    ESP_LOGI(WEB_TAG, "<=======================================================>");
+    esp_err_t ret = ESP_OK;
+    char *msg = NULL;
+    cJSON *root = NULL;
+    cJSON *error = NULL;
+    cJSON *message = NULL;
+    cJSON *result = get_current_thread_node_information();
+    ESP_GOTO_ON_FALSE(result, ESP_FAIL, exit, WEB_TAG, "Failed to get current thread node information");
+    error = !result ? cJSON_CreateNumber((uint32_t)OT_ERROR_NONE) : cJSON_CreateNumber((uint32_t)OT_ERROR_FAILED);
+    message = !result ? cJSON_CreateString("Get Node: Failure") : cJSON_CreateString("Get Node: Success");
+    root = respond_package(error, result, message);
+
+    msg = cJSON_Print(root);
+    ESP_LOGW(WEB_TAG, "send: %s\r\n", msg);
+    ESP_GOTO_ON_ERROR(httpd_resp_set_type(req, "application/json"), exit, WEB_TAG, "Failed to set http type");
+    ESP_GOTO_ON_ERROR(httpd_resp_sendstr(req, msg), exit, WEB_TAG, "Failed to send http respond");
+
+exit:
+    cJSON_free((void *)msg);
+    cJSON_Delete(root);
+    return ret;
+}
 /*-----------------------------------------------------
  Note：Openthread Status
 -----------------------------------------------------*/
@@ -519,7 +572,7 @@ static esp_err_t start_esp_br_http_server(const char *base_path, const char *hos
     // Use the URI wildcard matching function to allow the same handler to respond to multiple different target URIs
     // that match the wildcard scheme
     config.uri_match_fn = httpd_uri_match_wildcard;
-    config.stack_size = 6 * 1024;
+    config.stack_size = 10 * 1024;
     g_server.port = config.server_port;
 
     // start http_server
@@ -557,10 +610,14 @@ static esp_err_t start_esp_br_http_server(const char *base_path, const char *hos
                                                        .method = HTTP_POST,
                                                        .handler = thread_network_commission_post_handler,
                                                        .user_ctx = server_data};
-    httpd_uri_t thread_network_topology_uris_post = {.uri = "/topology", // Thread TOPOLOGY API
-                                                     .method = HTTP_POST,
-                                                     .handler = thread_network_topology_post_handler,
+    httpd_uri_t thread_network_topology_uris_post = {.uri = "/diagnostics", // Thread TOPOLOGY API
+                                                     .method = HTTP_GET,
+                                                     .handler = thread_network_topology_get_handler,
                                                      .user_ctx = server_data};
+    httpd_uri_t thread_network_node_info_uris_post = {.uri = "/node", // Thread TOPOLOGY API
+                                                      .method = HTTP_GET,
+                                                      .handler = thread_network_current_node_get_handler,
+                                                      .user_ctx = server_data};
 
     httpd_register_uri_handler(g_server.handle, &thread_network_status_uris_get);
     httpd_register_uri_handler(g_server.handle, &thread_network_scan_uris_get);
@@ -570,12 +627,16 @@ static esp_err_t start_esp_br_http_server(const char *base_path, const char *hos
     httpd_register_uri_handler(g_server.handle, &thread_network_delete_prefix_uris_post);
     httpd_register_uri_handler(g_server.handle, &thread_network_commission_uris_post);
     httpd_register_uri_handler(g_server.handle, &thread_network_topology_uris_post);
+    httpd_register_uri_handler(g_server.handle, &thread_network_node_info_uris_post);
     httpd_register_uri_handler(g_server.handle, &default_uris_get);
 
     // Show the login address in the console
     ESP_LOGI(WEB_TAG, "%s\r\n", "<=======================server start========================>");
     ESP_LOGI(WEB_TAG, "http://%s:%d/index.html\r\n", g_server.ip, g_server.port);
     ESP_LOGI(WEB_TAG, "%s\r\n", "<===========================================================>");
+
+    // thread_network_current_node_get_handler(NULL);
+    // thread_network_topology_get_handler(NULL);
     return ESP_OK;
 }
 
@@ -625,5 +686,5 @@ static void ot_task_br_web(void *arg)
 
 void esp_br_web_start(char *base_path)
 {
-    xTaskCreate(ot_task_br_web, "ot_task_br_web", 4096, base_path, 4, NULL);
+    xTaskCreate(ot_task_br_web, "ot_task_br_web", 4096 * 2, base_path, 4, NULL);
 }

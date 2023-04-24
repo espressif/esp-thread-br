@@ -677,3 +677,211 @@ exit:
     cJSON *message = ret ? cJSON_CreateString("Commissioner: Failure") : cJSON_CreateString("Commissioner: Process");
     return respond_package(error, result, message);
 }
+
+/*----------------------------------------------------------------------
+                       thread network Topology
+----------------------------------------------------------------------*/
+/*create a task handle for topology, in order to ctrl daignosticTlv state "Running" or "Suspend" */
+TaskHandle_t g_topology_task_handle = NULL;
+/* a global variable to record the diagnostic Tlv set, which will change
+as the change of thread network topology. */
+thread_diagnosticTlv_set_t *g_diagnosticTlv_set = NULL;
+/* the time for updating the thread networks topology. */
+#define TOPOLOGY_UPDATE_TIMEINTERVAL 1000 /* ms */
+
+/**
+ * @brief The function to update the diagnostic Tlv set with @param key and @param diag_list
+ *
+ * @param[in] key      :Thread's rloc16
+ * @param[in] diag_list:the list which record the diagnostic tlv information
+ */
+static void update_diagnosticTlv(char *key, thread_diagnosticTlv_list_t *diag_list)
+{
+    thread_diagnosticTlv_list_t *head = diag_list->next; /* skip the first invaild node. */
+    free(diag_list->diagTlv);                            /* aviod to lack memory, free the first invaild node. */
+    free(diag_list);
+    update_thread_diagnosticTlv_set(g_diagnosticTlv_set, key, head);
+    printf("%s\n", __func__);
+}
+
+/**
+ * @brief The funtion to get some diagnostic information about Thread's topology and update the diagnostic set.
+ *
+ * @param[in]  aError        The error when failed to get the response.
+ * @param[in]  aMessage      A pointer to the message buffer containing the received Network Diagnostic
+ *                           Get response payload. Available only when @param aError is `OT_ERROR_NONE`.
+ * @param[in]  aMessageInfo  A pointer to the message info for @param aMessage. Available only when
+ *                           @param aError is `OT_ERROR_NONE`.
+ */
+static void get_diagnosticTlv_information(otError aError, const otMessage *aMessage, const otMessageInfo *aMessageInfo)
+{
+    thread_diagnosticTlv_list_t *diag_list = (thread_diagnosticTlv_list_t *)malloc(sizeof(thread_diagnosticTlv_list_t));
+    init_thread_diagnosticTlv_list(diag_list);
+    otNetworkDiagTlv diagTlv;
+    otNetworkDiagIterator iterator = OT_NETWORK_DIAGNOSTIC_ITERATOR_INIT;
+    otError error;
+    char rloc[7];
+    char keyRloc[7] = "0xffee";
+    while ((error = otThreadGetNextDiagnosticTlv(aMessage, &iterator, &diagTlv)) == OT_ERROR_NONE) {
+        if (diagTlv.mType == OT_NETWORK_DIAGNOSTIC_TLV_SHORT_ADDRESS) {
+            sprintf(rloc, "0x%04x", diagTlv.mData.mAddr16);
+            strcpy(keyRloc, rloc);
+        }
+        append_thread_diagnosticTlv_list(diag_list, diagTlv);
+    }
+    update_diagnosticTlv(keyRloc, diag_list);
+    printf("%s\n", __func__);
+}
+
+/**
+ * @brief This function pointer is called when Network Diagnostic Get response is received.
+ *
+ * @param[in]  aError        The error when failed to get the response.
+ * @param[in]  aMessage      A pointer to the message buffer containing the received Network Diagnostic
+ *                           Get response payload. Available only when @p aError is `OT_ERROR_NONE`.
+ * @param[in]  aMessageInfo  A pointer to the message info for @p aMessage. Available only when
+ *                           @p aError is `OT_ERROR_NONE`.
+ * @param[in]  aContext      A pointer to application-specific context.
+ *
+ */
+void diagnosticTlv_callback_handler(otError aError, otMessage *aMessage, const otMessageInfo *aMessageInfo,
+                                    void *aContext)
+{
+    if (aError == OT_ERROR_NONE) /* get function will be executed only aError is OT_ERROR_NONE */
+    {
+        get_diagnosticTlv_information(aError, aMessage, aMessageInfo);
+        printf("%s\n", __func__);
+    }
+}
+
+/* Default TlvTypes for Diagnostic infromation */
+static const uint8_t kAllTlvTypes[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 16, 17, 19};
+/* MulticastAddr */
+static const char *kMulticastAddrAllRouters = "ff02::1";
+
+/**
+ * @brief the function will collect network's topology changes and update the set of diagnostic.
+ *
+ * @return ESP_OK: succeed in get a Network Diagnostic request. ottherwise, fail to do it.
+ */
+static esp_err_t build_thread_network_topology()
+{
+    otError error = OT_ERROR_NONE;
+    otInstance *ins = esp_openthread_get_instance();
+    otIp6Address rloc16address = *otThreadGetRloc(ins);
+    otIp6Address multicastAddress;
+
+    esp_openthread_lock_acquire(portMAX_DELAY);
+    ESP_RETURN_ON_ERROR(error = otThreadSendDiagnosticGet(ins, &rloc16address, kAllTlvTypes, sizeof(kAllTlvTypes),
+                                                          &diagnosticTlv_callback_handler, NULL),
+                        PACKAGE_TAG, "Fail to send diagnostic rloc16address.");
+    ESP_RETURN_ON_ERROR(error = otIp6AddressFromString(kMulticastAddrAllRouters, &multicastAddress), PACKAGE_TAG,
+                        "Fail to convert ipv6 to string.");
+
+    ESP_RETURN_ON_ERROR(error = otThreadSendDiagnosticGet(ins, &multicastAddress, kAllTlvTypes, sizeof(kAllTlvTypes),
+                                                          &diagnosticTlv_callback_handler, NULL),
+                        PACKAGE_TAG, "Fail to send diagnostic multicastAddress.");
+    esp_openthread_lock_release();
+    printf("%s\n", __func__);
+    return ESP_OK;
+}
+
+/**
+ * @brief This function to get current thread node's basic information,inlcude
+ * Network Name. extended_panid,extended_address,rloc and router number.
+ *
+ * @param[in] ins A instance of openthread objdect.
+ * @return A struct of thread's node information.
+ */
+thread_node_informaiton_t get_openthread_node_information(otInstance *ins)
+{
+    thread_node_informaiton_t node;
+    if (otThreadGetLeaderData(ins, &node.leader_data))
+        ESP_LOGW(PACKAGE_TAG, "Fail to get node's leader data.");
+
+    node.role = otThreadGetDeviceRole(ins);
+    node.rloc16 = otThreadGetRloc16(ins);
+    memcpy(&node.extended_address, otLinkGetExtendedAddress(ins), OT_EXT_ADDRESS_SIZE);
+    memcpy(&node.network_name, otThreadGetNetworkName(ins), OT_NETWORK_NAME_MAX_SIZE);
+    memcpy(&node.extended_panid, otThreadGetExtendedPanId(ins), OT_EXT_PAN_ID_SIZE);
+    memcpy(node.rloc_address.mFields.m8, otThreadGetRloc(ins), OT_IP6_ADDRESS_SIZE);
+
+    uint8_t maxRouterId = otThreadGetMaxRouterId(ins);
+    otRouterInfo router_info;
+    node.router_number = 0;
+    for (uint8_t i = 0; i <= maxRouterId; ++i) {
+        if (otThreadGetRouterInfo(ins, i, &router_info) != OT_ERROR_NONE)
+            continue;
+        ++node.router_number;
+    }
+    return node;
+}
+
+/**
+ * @brief This function create freeRTOS task for miantaining the diagnostic Tlv set in fixed time.
+ */
+static void ot_task_thread_network_topology(void *arg)
+{
+    while (true) {
+        if (build_thread_network_topology()) {
+            ESP_LOGW(PACKAGE_TAG, "Failed to build thread_network topology.");
+        } else
+            ESP_LOGI(PACKAGE_TAG, "Update thread networks topology set...");
+        printf("%s\n", __func__);
+        vTaskDelay(TOPOLOGY_UPDATE_TIMEINTERVAL / portTICK_PERIOD_MS);
+    }
+    destroy_thread_diagnosticTlv_set(g_diagnosticTlv_set);
+    vTaskDelete(NULL);
+}
+
+/**
+ * @brief The function to encode Thread's topology information to a agreement package.
+ */
+cJSON *get_current_thread_node_information()
+{
+    thread_node_informaiton_t node = get_openthread_node_information(esp_openthread_get_instance());
+    return thread_node_struct_convert2_json(&node);
+}
+
+static cJSON *encode_thread_network_topology_package()
+{
+    cJSON *root = NULL;
+    if (g_diagnosticTlv_set == NULL) {
+        g_diagnosticTlv_set = (thread_diagnosticTlv_set_t *)malloc(sizeof(thread_diagnosticTlv_set_t));
+        init_thread_diagnosticTlv_set(g_diagnosticTlv_set, ESP_OPENTHREAD_INVALID_RLOC16);
+    }
+    root = dailnosticTlv_set_convert2_json(g_diagnosticTlv_set);
+    printf("%s\n", __func__);
+    return root;
+}
+
+/**
+ * @brief The function is to response Thread topology request,if it will create the Diagnostic task which is NULL.
+ *      the command given by client would ctrl the Diagnostic task's state "Running" or "Suspend".
+ *
+ * @param content A pointer points the command package given by client.
+ * @return the cJSON type of topology data package.
+ */
+cJSON *get_thread_network_tolplogy()
+{
+    // if (g_topology_task_handle == NULL)
+    {
+        if (g_diagnosticTlv_set == NULL) {
+            g_diagnosticTlv_set = (thread_diagnosticTlv_set_t *)malloc(sizeof(thread_diagnosticTlv_set_t));
+            init_thread_diagnosticTlv_set(g_diagnosticTlv_set, ESP_OPENTHREAD_INVALID_RLOC16);
+        }
+        build_thread_network_topology();
+        // xTaskCreate(ot_task_thread_network_topology, "ot_br_server_topology", 4096, NULL, 4,
+        // &g_topology_task_handle);
+        /*for waiting diagnosticTlv to buid Thread's topology. in first time.*/
+        vTaskDelay(pdMS_TO_TICKS(500));
+    }
+
+    /* stop thread diagnosticTlv task */
+    // eTaskState task_state = eTaskGetState(g_topology_task_handle);
+    // if (task_state != eDeleted && task_state != eSuspended)
+    //     vTaskSuspend(g_topology_task_handle);
+    cJSON *root = encode_thread_network_topology_package();
+    printf("%s\n", __func__);
+    return root;
+}

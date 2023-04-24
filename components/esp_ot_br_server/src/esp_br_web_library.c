@@ -498,3 +498,484 @@ esp_err_t join_param_json_convert2_struct(cJSON *root, thread_network_join_param
         param->defaultRoute = false;
     return ESP_OK;
 }
+
+/*----------------------------------------------------------------------
+                    Thread network Topology
+-----------------------------------------------------------------------*/
+/**
+ * @brief The function is to initialize a diagnosticTlv list, malloc memory to @param list's members.
+ *
+ * @param[in] list A pointer to record the diagnosticTlv array.
+ * @return ESP_OK represents to succeed int initialize.
+ */
+esp_err_t init_thread_diagnosticTlv_list(thread_diagnosticTlv_list_t *list)
+{
+    list->next = NULL;
+    list->diagTlv = (otNetworkDiagTlv *)malloc(sizeof(otNetworkDiagTlv));
+    if (list->diagTlv == NULL)
+        return ESP_FAIL;
+    return ESP_OK;
+}
+
+esp_err_t append_thread_diagnosticTlv_list(thread_diagnosticTlv_list_t *list, otNetworkDiagTlv diagTlv)
+{
+    if (list == NULL) {
+        ESP_LOGW(LIBRARY_TAG, "thread diagnostic list is NULL.");
+        return ESP_FAIL;
+    }
+    thread_diagnosticTlv_list_t *head = list;
+    while (head != NULL && head->next != NULL) { // find the end of list.
+        head = head->next;
+    }
+    thread_diagnosticTlv_list_t *node = (thread_diagnosticTlv_list_t *)malloc(sizeof(thread_diagnosticTlv_list_t));
+    if (node != NULL) {
+        node->next = NULL;
+        node->diagTlv = (otNetworkDiagTlv *)malloc(sizeof(otNetworkDiagTlv));
+        if (node->diagTlv != NULL)
+            memcpy(node->diagTlv, &diagTlv, sizeof(diagTlv)); /* need to free */
+        else {
+            ESP_LOGW(LIBRARY_TAG, "Fail to create diagnostic node!");
+            return ESP_FAIL;
+        }
+        head->next = node;
+    } else {
+        ESP_LOGW(LIBRARY_TAG, "Fail to create diagnostic list node!");
+        return ESP_FAIL;
+    }
+    return ESP_OK;
+}
+
+void destroy_thread_diagnosticTlv_list(thread_diagnosticTlv_list_t *list)
+{
+    if (list == NULL)
+        return;
+    thread_diagnosticTlv_list_t *pre = list;
+    thread_diagnosticTlv_list_t *next = list->next;
+    while (next != NULL) {
+        free(pre->diagTlv);
+        free(pre);
+        pre = next;
+        next = pre->next;
+    }
+    free(pre->diagTlv);
+    free(pre); // delete the end node
+    return;
+}
+
+esp_err_t init_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set, const char *name)
+{
+    strcpy(set->name, name);
+    time(&set->timeout);
+    set->next = NULL;
+    set->diagTlv_next = NULL;
+    return ESP_OK;
+}
+
+/**
+ * @brief The function is to update every diagnostic node's timeout, \
+ * if node's timeout > DIAGSET_NODE_MAX_TIMEOUT_SECOND, the node's list will be remove.
+ *
+ * @param[in] set A pointer point to diagnosticTlv set, which records all diagnostic node.
+ */
+static void keep_diagnosticTlv_node_live(thread_diagnosticTlv_set_t *set)
+{
+    thread_diagnosticTlv_set_t *head = set;
+    time_t current_time;
+    time(&current_time);
+    while (head != NULL) {
+        if ((int)difftime(current_time, head->timeout) >= DIAGSET_NODE_MAX_TIMEOUT_SECOND &&
+            head->diagTlv_next != NULL) {
+            ESP_LOGW(LIBRARY_TAG, "Node:%s is timeout.\r\n", head->name);
+            destroy_thread_diagnosticTlv_list(head->diagTlv_next);
+            head->diagTlv_next = NULL;
+        }
+        head = head->next;
+    }
+}
+esp_err_t update_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set, char *name,
+                                          thread_diagnosticTlv_list_t *list)
+{
+    thread_diagnosticTlv_set_t *head = set;
+    if (!head) {
+        ESP_LOGW(LIBRARY_TAG, "diagnostic set is empty.");
+        return ESP_OK;
+    }
+
+    keep_diagnosticTlv_node_live(set);
+
+    while (head) {
+        if (!strcmp(head->name, name)) /* match */
+            break;
+        head = head->next;
+    }
+    if (head == NULL) /* name is mismatch, add new list */
+    {
+        thread_diagnosticTlv_set_t *node = (thread_diagnosticTlv_set_t *)malloc(sizeof(thread_diagnosticTlv_set_t));
+        if (node != NULL) {
+            init_thread_diagnosticTlv_set(node, name);
+            node->diagTlv_next = list;
+            time(&node->timeout);
+        } else
+            ESP_LOGW(LIBRARY_TAG, "Fail to malloc dignosticTlv set.");
+        head = set;
+        while (head->next != NULL) head = head->next;
+        head->next = node;
+        ESP_LOGI(LIBRARY_TAG, "add diagTlv %s to set.", node->name);
+    } else /* update diag list */
+    {
+        destroy_thread_diagnosticTlv_list(head->diagTlv_next);
+        head->diagTlv_next = list;
+        time(&head->timeout);
+        ESP_LOGI(LIBRARY_TAG, "update diagTlv %s.", head->name);
+    }
+    return ESP_OK;
+}
+
+void destroy_thread_diagnosticTlv_set(thread_diagnosticTlv_set_t *set)
+{
+    if (set == NULL)
+        return;
+    thread_diagnosticTlv_set_t *pre = set;
+    thread_diagnosticTlv_set_t *next = set->next;
+    while (next != NULL) {
+        destroy_thread_diagnosticTlv_list(pre->diagTlv_next);
+        free(pre);
+        pre = next;
+        next = pre->next;
+    }
+    destroy_thread_diagnosticTlv_list(pre->diagTlv_next); // destory the last node
+    free(pre);
+    return;
+}
+
+static cJSON *RouteData2Json(const otNetworkDiagRouteData aRouteData)
+{
+    cJSON *routeData = cJSON_CreateObject();
+
+    cJSON_AddItemToObject(routeData, "RouteId", cJSON_CreateNumber(aRouteData.mRouterId));
+    cJSON_AddItemToObject(routeData, "LinkQualityOut", cJSON_CreateNumber(aRouteData.mLinkQualityOut));
+    cJSON_AddItemToObject(routeData, "LinkQualityIn", cJSON_CreateNumber(aRouteData.mLinkQualityIn));
+    cJSON_AddItemToObject(routeData, "RouteCost", cJSON_CreateNumber(aRouteData.mRouteCost));
+
+    return routeData;
+}
+
+static cJSON *Route2Json(const otNetworkDiagRoute aRoute)
+{
+    cJSON *route = cJSON_CreateObject();
+
+    cJSON_AddItemToObject(route, "IdSequence", cJSON_CreateNumber(aRoute.mIdSequence));
+
+    cJSON *RouteData = cJSON_CreateArray();
+    for (uint16_t i = 0; i < aRoute.mRouteCount; ++i) {
+        cJSON *RouteDatavalue = RouteData2Json(aRoute.mRouteData[i]);
+        cJSON_AddItemToArray(RouteData, RouteDatavalue);
+    }
+
+    cJSON_AddItemToObject(route, "RouteData", RouteData);
+
+    return route;
+}
+
+static cJSON *LeaderData2Json(const otLeaderData aLeaderData)
+{
+    cJSON *leaderData = cJSON_CreateObject();
+
+    cJSON_AddItemToObject(leaderData, "PartitionId", cJSON_CreateNumber(aLeaderData.mPartitionId));
+    cJSON_AddItemToObject(leaderData, "Weighting", cJSON_CreateNumber(aLeaderData.mWeighting));
+    cJSON_AddItemToObject(leaderData, "DataVersion", cJSON_CreateNumber(aLeaderData.mDataVersion));
+    cJSON_AddItemToObject(leaderData, "StableDataVersion", cJSON_CreateNumber(aLeaderData.mStableDataVersion));
+    cJSON_AddItemToObject(leaderData, "LeaderRouterId", cJSON_CreateNumber(aLeaderData.mLeaderRouterId));
+
+    return leaderData;
+}
+
+static cJSON *Mode2Json(const otLinkModeConfig aMode)
+{
+    cJSON *mode = cJSON_CreateObject();
+
+    cJSON_AddItemToObject(mode, "RxOnWhenIdle", cJSON_CreateNumber(aMode.mRxOnWhenIdle));
+    cJSON_AddItemToObject(mode, "DeviceType", cJSON_CreateNumber(aMode.mDeviceType));
+    cJSON_AddItemToObject(mode, "NetworkData", cJSON_CreateNumber(aMode.mNetworkData));
+
+    return mode;
+}
+
+static cJSON *Connectivity2Json(const otNetworkDiagConnectivity aConnectivity)
+{
+    cJSON *connectivity = cJSON_CreateObject();
+
+    cJSON_AddItemToObject(connectivity, "ParentPriority", cJSON_CreateNumber(aConnectivity.mParentPriority));
+    cJSON_AddItemToObject(connectivity, "LinkQuality3", cJSON_CreateNumber(aConnectivity.mLinkQuality3));
+    cJSON_AddItemToObject(connectivity, "LinkQuality2", cJSON_CreateNumber(aConnectivity.mLinkQuality2));
+    cJSON_AddItemToObject(connectivity, "LinkQuality1", cJSON_CreateNumber(aConnectivity.mLinkQuality1));
+    cJSON_AddItemToObject(connectivity, "LeaderCost", cJSON_CreateNumber(aConnectivity.mLeaderCost));
+    cJSON_AddItemToObject(connectivity, "IdSequence", cJSON_CreateNumber(aConnectivity.mIdSequence));
+    cJSON_AddItemToObject(connectivity, "ActiveRouters", cJSON_CreateNumber(aConnectivity.mActiveRouters));
+    cJSON_AddItemToObject(connectivity, "SedBufferSize", cJSON_CreateNumber(aConnectivity.mSedBufferSize));
+    cJSON_AddItemToObject(connectivity, "SedDatagramCount", cJSON_CreateNumber(aConnectivity.mSedDatagramCount));
+
+    return connectivity;
+}
+
+static cJSON *IpAddr2Json(const otIp6Address aAddress)
+{
+    char output[64];
+    otIp6AddressToString(&aAddress, output, OT_IP6_ADDRESS_STRING_SIZE);
+    return cJSON_CreateString(output);
+}
+
+static cJSON *MacCounters2Json(const otNetworkDiagMacCounters aMacCounters)
+{
+    cJSON *macCounters = cJSON_CreateObject();
+
+    cJSON_AddItemToObject(macCounters, "IfInUnknownProtos", cJSON_CreateNumber(aMacCounters.mIfInUnknownProtos));
+    cJSON_AddItemToObject(macCounters, "IfInErrors", cJSON_CreateNumber(aMacCounters.mIfInErrors));
+    cJSON_AddItemToObject(macCounters, "IfOutErrors", cJSON_CreateNumber(aMacCounters.mIfOutErrors));
+    cJSON_AddItemToObject(macCounters, "IfInUcastPkts", cJSON_CreateNumber(aMacCounters.mIfInUcastPkts));
+    cJSON_AddItemToObject(macCounters, "IfInBroadcastPkts", cJSON_CreateNumber(aMacCounters.mIfInBroadcastPkts));
+    cJSON_AddItemToObject(macCounters, "IfInDiscards", cJSON_CreateNumber(aMacCounters.mIfInDiscards));
+    cJSON_AddItemToObject(macCounters, "IfOutUcastPkts", cJSON_CreateNumber(aMacCounters.mIfOutUcastPkts));
+    cJSON_AddItemToObject(macCounters, "IfOutBroadcastPkts", cJSON_CreateNumber(aMacCounters.mIfOutBroadcastPkts));
+    cJSON_AddItemToObject(macCounters, "IfOutDiscards", cJSON_CreateNumber(aMacCounters.mIfOutDiscards));
+
+    return macCounters;
+}
+
+static cJSON *ChildTableEntry2Json(const otNetworkDiagChildEntry aChildEntry)
+{
+    cJSON *childEntry = cJSON_CreateObject();
+
+    cJSON_AddItemToObject(childEntry, "ChildId", cJSON_CreateNumber(aChildEntry.mChildId));
+    cJSON_AddItemToObject(childEntry, "Timeout", cJSON_CreateNumber(aChildEntry.mTimeout));
+
+    cJSON *mode = Mode2Json(aChildEntry.mMode);
+    cJSON_AddItemToObject(childEntry, "Mode", mode);
+
+    return childEntry;
+}
+
+// cJSON *dailnosticTlv_set_convert2_json(thread_diagnosticTlv_set_t *set)
+// {
+//     cJSON *root = cJSON_CreateArray();
+//     char output[256];
+//     if (set == NULL)
+//         return NULL;
+//     thread_diagnosticTlv_set_t *head = set->next;
+//     printf("root: %p\n", root);
+//     while (head != NULL) {
+//         cJSON *child = cJSON_CreateObject();
+//         thread_diagnosticTlv_list_t *list = head->diagTlv_next;
+//         while (list != NULL) {
+//             switch (list->diagTlv->mType) {
+//             // case OT_NETWORK_DIAGNOSTIC_TLV_EXT_ADDRESS: {
+//             //     hex_to_string(list->diagTlv->mData.mExtAddress.m8, output, OT_EXT_ADDRESS_SIZE);
+//             //     printf("before: %p\n", root);
+//             //     cJSON_AddItemToObject(child, "ExtAddress", cJSON_CreateString(output));
+//             //     printf("after: %p\n", root);
+//             //     break;
+//             // }
+//             // case OT_NETWORK_DIAGNOSTIC_TLV_SHORT_ADDRESS:
+//             //     cJSON_AddItemToObject(child, "Rloc16", cJSON_CreateNumber(list->diagTlv->mData.mAddr16));
+//             //     break;
+//             // case OT_NETWORK_DIAGNOSTIC_TLV_MODE:
+//             //     cJSON_AddItemToObject(child, "Mode", Mode2Json(list->diagTlv->mData.mMode));
+//             //     break;
+//             // case OT_NETWORK_DIAGNOSTIC_TLV_TIMEOUT:
+//             //     cJSON_AddItemToObject(child, "Timeout", cJSON_CreateNumber(list->diagTlv->mData.mTimeout));
+//             //     break;
+//             // case OT_NETWORK_DIAGNOSTIC_TLV_CONNECTIVITY:
+//             //     cJSON_AddItemToObject(child, "Connectivity",
+//             Connectivity2Json(list->diagTlv->mData.mConnectivity));
+//             //     break;
+//             // case OT_NETWORK_DIAGNOSTIC_TLV_ROUTE:
+//             //     cJSON_AddItemToObject(child, "Route", Route2Json(list->diagTlv->mData.mRoute));
+//             //     break;
+//             // case OT_NETWORK_DIAGNOSTIC_TLV_LEADER_DATA:
+//             //     cJSON_AddItemToObject(child, "LeaderData", LeaderData2Json(list->diagTlv->mData.mLeaderData));
+//             //     break;
+//             // case OT_NETWORK_DIAGNOSTIC_TLV_NETWORK_DATA:
+//             //     hex_to_string(list->diagTlv->mData.mNetworkData.m8, output,
+//             //     list->diagTlv->mData.mNetworkData.mCount); cJSON_AddItemToObject(child, "NetworkData",
+//             //     cJSON_CreateString(output)); break;
+//             case OT_NETWORK_DIAGNOSTIC_TLV_IP6_ADDR_LIST: {
+//                 cJSON *addrList = cJSON_CreateArray();
+//                 if (list->diagTlv->mData.mIp6AddrList.mCount <= 0 || list->diagTlv->mData.mIp6AddrList.mCount >= 15)
+//                     break;
+//                 for (uint16_t i = 0; i < list->diagTlv->mData.mIp6AddrList.mCount; ++i) {
+//                     cJSON_AddItemToArray(addrList, IpAddr2Json(list->diagTlv->mData.mIp6AddrList.mList[i]));
+//                 }
+//                 cJSON_AddItemToObject(child, "IP6AddressList", addrList);
+//                 break;
+//             }
+//             // case OT_NETWORK_DIAGNOSTIC_TLV_MAC_COUNTERS:
+//             //     cJSON_AddItemToObject(child, "MACCounters", MacCounters2Json(list->diagTlv->mData.mMacCounters));
+//             //     break;
+//             // case OT_NETWORK_DIAGNOSTIC_TLV_BATTERY_LEVEL:
+//             //     cJSON_AddItemToObject(child, "BatteryLevel",
+//             cJSON_CreateNumber(list->diagTlv->mData.mBatteryLevel));
+//             //     break;
+//             // case OT_NETWORK_DIAGNOSTIC_TLV_SUPPLY_VOLTAGE:
+//             //     cJSON_AddItemToObject(child, "SupplyVoltage",
+//             //     cJSON_CreateNumber(list->diagTlv->mData.mSupplyVoltage)); break;
+//             case OT_NETWORK_DIAGNOSTIC_TLV_CHILD_TABLE: {
+//                 cJSON *tableList = cJSON_CreateArray();
+//                 for (uint16_t i = 0; i < list->diagTlv->mData.mChildTable.mCount; ++i) {
+//                     cJSON_AddItemToArray(tableList,
+//                     ChildTableEntry2Json(list->diagTlv->mData.mChildTable.mTable[i]));
+//                 }
+//                 cJSON_AddItemToObject(child, "ChildTable", tableList);
+//                 break;
+//             }
+//             // case OT_NETWORK_DIAGNOSTIC_TLV_CHANNEL_PAGES:
+//             //     hex_to_string(list->diagTlv->mData.mChannelPages.m8, output,
+//             //     list->diagTlv->mData.mChannelPages.mCount); cJSON_AddItemToObject(child, "ChannelPages",
+//             //     cJSON_CreateString(output)); break;
+//             // case OT_NETWORK_DIAGNOSTIC_TLV_MAX_CHILD_TIMEOUT:
+//             //     cJSON_AddItemToObject(child, "MaxChildTimeout",
+//             //                           cJSON_CreateNumber(list->diagTlv->mData.mMaxChildTimeout));
+//             //     break;
+//             default:
+//                 break;
+//             }
+//             list = list->next;
+//         }
+//         printf("end: %p\n", root);
+//         if (head->diagTlv_next != NULL) /* avoid to add empty child. */
+//             cJSON_AddItemToArray(root, child);
+//         head = head->next;
+//     }
+//     printf("root:%p, size:%d\n", root, cJSON_GetArraySize(root));
+//     return root;
+// }
+
+cJSON *dailnosticTlv_set_convert2_json(thread_diagnosticTlv_set_t *set)
+{
+    cJSON *root = cJSON_CreateArray();
+    char output[256];
+    if (set == NULL)
+        return NULL;
+    thread_diagnosticTlv_set_t *head = set->next;
+    printf("root: %p\n", root);
+    cJSON *parent = root;
+    while (head != NULL) {
+        printf("%s:%d   %p\n", __func__, __LINE__, head->next);
+        cJSON *child = cJSON_CreateObject();
+        printf("%s:%d   %p\n", __func__, __LINE__, head->next);
+        thread_diagnosticTlv_list_t *list = head->diagTlv_next;
+        printf("%s:%d  %p\n", __func__, __LINE__, head->next);
+        printf("before: %d: %d\n", __LINE__, heap_caps_get_free_size(MALLOC_CAP_8BIT));
+        while (list != NULL) {
+            if (list->diagTlv->mType == OT_NETWORK_DIAGNOSTIC_TLV_EXT_ADDRESS) {
+                hex_to_string(list->diagTlv->mData.mExtAddress.m8, output, OT_EXT_ADDRESS_SIZE);
+                cJSON_AddItemToObject(child, "ExtAddress", cJSON_CreateString(output));
+                printf("%s:%d  %p\n", __func__, __LINE__, head->next);
+                printf("address: %p\n", root);
+            } else if (list->diagTlv->mType == OT_NETWORK_DIAGNOSTIC_TLV_SHORT_ADDRESS) {
+                cJSON_AddItemToObject(child, "Rloc16", cJSON_CreateNumber(list->diagTlv->mData.mAddr16));
+                printf("%s:%d  %p\n", __func__, __LINE__, head->next);
+            } else if (list->diagTlv->mType == OT_NETWORK_DIAGNOSTIC_TLV_MODE) {
+                cJSON_AddItemToObject(child, "Mode", Mode2Json(list->diagTlv->mData.mMode));
+                printf("%s:%d  %p\n", __func__, __LINE__, head->next);
+            } else if (list->diagTlv->mType == OT_NETWORK_DIAGNOSTIC_TLV_TIMEOUT) {
+                cJSON_AddItemToObject(child, "Timeout", cJSON_CreateNumber(list->diagTlv->mData.mTimeout));
+                printf("%s:%d  %p\n", __func__, __LINE__, head->next);
+            } else if (list->diagTlv->mType == OT_NETWORK_DIAGNOSTIC_TLV_CONNECTIVITY) {
+                cJSON_AddItemToObject(child, "Connectivity", Connectivity2Json(list->diagTlv->mData.mConnectivity));
+                printf("%s:%d  %p\n", __func__, __LINE__, head->next);
+            } else if (list->diagTlv->mType == OT_NETWORK_DIAGNOSTIC_TLV_ROUTE) {
+                cJSON_AddItemToObject(child, "Route", Route2Json(list->diagTlv->mData.mRoute));
+                printf("%s:%d  %p\n", __func__, __LINE__, head->next);
+            } else if (list->diagTlv->mType == OT_NETWORK_DIAGNOSTIC_TLV_LEADER_DATA) {
+                cJSON_AddItemToObject(child, "LeaderData", LeaderData2Json(list->diagTlv->mData.mLeaderData));
+                printf("%s:%d  %p\n", __func__, __LINE__, head->next);
+            } else if (list->diagTlv->mType == OT_NETWORK_DIAGNOSTIC_TLV_NETWORK_DATA) {
+                hex_to_string(list->diagTlv->mData.mNetworkData.m8, output, list->diagTlv->mData.mNetworkData.mCount);
+                printf("%s:%d  %p\n", __func__, __LINE__, head->next);
+                cJSON_AddItemToObject(child, "NetworkData", cJSON_CreateString(output));
+                printf("%s:%d  %p\n", __func__, __LINE__, head->next);
+            } else if (list->diagTlv->mType == OT_NETWORK_DIAGNOSTIC_TLV_IP6_ADDR_LIST) {
+                cJSON *addrList = cJSON_CreateArray();
+                if (list->diagTlv->mData.mIp6AddrList.mCount <= 0 || list->diagTlv->mData.mIp6AddrList.mCount >= 15)
+                    break;
+                for (uint16_t i = 0; i < list->diagTlv->mData.mIp6AddrList.mCount; ++i) {
+                    cJSON_AddItemToArray(addrList, IpAddr2Json(list->diagTlv->mData.mIp6AddrList.mList[i]));
+                }
+                cJSON_AddItemToObject(child, "IP6AddressList", addrList);
+            }
+            // else if (list->diagTlv->mType == OT_NETWORK_DIAGNOSTIC_TLV_MAC_COUNTERS) {
+            //     cJSON_AddItemToObject(child, "MACCounters", MacCounters2Json(list->diagTlv->mData.mMacCounters));
+            // } else if (list->diagTlv->mType == OT_NETWORK_DIAGNOSTIC_TLV_BATTERY_LEVEL) {
+            //     cJSON_AddItemToObject(child, "BatteryLevel", cJSON_CreateNumber(list->diagTlv->mData.mBatteryLevel));
+            // } else if (list->diagTlv->mType == OT_NETWORK_DIAGNOSTIC_TLV_SUPPLY_VOLTAGE) {
+            //     cJSON_AddItemToObject(child, "SupplyVoltage",
+            //     cJSON_CreateNumber(list->diagTlv->mData.mSupplyVoltage));
+            // }
+            else if (list->diagTlv->mType == OT_NETWORK_DIAGNOSTIC_TLV_CHILD_TABLE) {
+                cJSON *tableList = cJSON_CreateArray();
+                for (uint16_t i = 0; i < list->diagTlv->mData.mChildTable.mCount; ++i) {
+                    cJSON_AddItemToArray(tableList, ChildTableEntry2Json(list->diagTlv->mData.mChildTable.mTable[i]));
+                }
+                cJSON_AddItemToObject(child, "ChildTable", tableList);
+            }
+            // else if (list->diagTlv->mType == OT_NETWORK_DIAGNOSTIC_TLV_CHANNEL_PAGES) {
+            //     hex_to_string(list->diagTlv->mData.mChannelPages.m8, output,
+            //     list->diagTlv->mData.mChannelPages.mCount); cJSON_AddItemToObject(child, "ChannelPages",
+            //     cJSON_CreateString(output));
+            // } else if (list->diagTlv->mType == OT_NETWORK_DIAGNOSTIC_TLV_MAX_CHILD_TIMEOUT) {
+            //     cJSON_AddItemToObject(child, "MaxChildTimeout",
+            //                           cJSON_CreateNumber(list->diagTlv->mData.mMaxChildTimeout));
+            // }
+            else {
+            }
+            printf("list: %p\n", root);
+            list = list->next;
+            printf("next: %p\n", root);
+        }
+        printf("after %d: %d\n", __LINE__, heap_caps_get_free_size(MALLOC_CAP_8BIT));
+        printf("end: root %p, parent: %p\n", root, parent);
+        if (child) /* avoid to add empty child. */
+        {
+            cJSON_AddItemToArray(root, child);
+            printf("add child size:%d\n", cJSON_GetArraySize(root));
+        }
+        printf("%s:%d  %p\n", __func__, __LINE__, head);
+        head = head->next;
+        printf("%s:%d  %p\n", __func__, __LINE__, head);
+    }
+    ESP_EARLY_LOGI("--->11", "root:%p, size:%d\n", root, cJSON_GetArraySize(root));
+    return root;
+}
+
+cJSON *thread_node_struct_convert2_json(thread_node_informaiton_t *node)
+{
+    cJSON *root = cJSON_CreateObject();
+
+    char format[64];
+    cJSON_AddStringToObject(root, "NetworkName", node->network_name.m8);
+
+    if (hex_to_string(node->extended_panid.m8, format, OT_EXT_PAN_ID_SIZE)) {
+        ESP_LOGW(LIBRARY_TAG, "Fail to convert extended panid.");
+        cJSON_Delete(root);
+        return NULL;
+    }
+    cJSON_AddStringToObject(root, "ExtPanId", format);
+
+    if (hex_to_string(node->extended_address.m8, format, OT_EXT_ADDRESS_SIZE)) {
+        ESP_LOGW(LIBRARY_TAG, "Fail to convert extended address.");
+        cJSON_Delete(root);
+        return NULL;
+    }
+    cJSON_AddStringToObject(root, "ExtAddress", format);
+
+    otIp6AddressToString((const otIp6Address *)&node->rloc_address, format, OT_IP6_ADDRESS_STRING_SIZE);
+    cJSON_AddStringToObject(root, "RlocAddress", format);
+
+    cJSON_AddItemToObject(root, "LeaderData", LeaderData2Json(node->leader_data));
+
+    cJSON_AddNumberToObject(root, "State", node->role);
+    cJSON_AddNumberToObject(root, "Rloc16", node->rloc16);
+    cJSON_AddNumberToObject(root, "NumOfRouter", node->router_number);
+
+    return root;
+}

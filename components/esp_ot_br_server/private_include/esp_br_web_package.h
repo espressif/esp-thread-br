@@ -43,6 +43,8 @@ cJSON *join_openthread_network(const thread_network_join_param_t *param);
 cJSON *add_openthread_network_prefix(cJSON *root);
 cJSON *delete_openthread_network_prefix(cJSON *root);
 cJSON *openthread_network_commissioner(cJSON *root);
+cJSON *get_current_thread_node_information(void);
+cJSON *get_thread_network_tolplogy(void);
 #ifdef __cplusplus
 }
 #endif
