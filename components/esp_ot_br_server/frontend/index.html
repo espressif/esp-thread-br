@@ -5,11 +5,14 @@
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
   <title>ESP32-OpenThread-AIOT</title>
-  <link href="/favicon.ico" rel="icon">
+  
   <link href="/static/style.css" type="text/css" rel="stylesheet">
   <script src="/static/restful.js" defer="true"></script>
-
-  <link href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/favicon.ico" rel="icon">
+  
+  <!-- <link href="/static/bootstrap.min.css" rel="stylesheet"> -->
+  <!--  <script src="/static/jquery.min.js"></script> -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
   <script src="https://cdn.staticfile.org/jquery/1.10.2/jquery.min.js"></script>
 
   <style>
@@ -35,6 +38,7 @@
               </li>
               <li><a class="nav-link" href="index.html#Scan">Scan</a></li>
               <li><a class="nav-link" href="index.html#Form">Form</a></li>
+              <li><a class="nav-link" href="index.html#Settings">Settings</a></li>
               <li><a class="nav-link" href="index.html#Status">Status</a></li>
               <li><a class="nav-link" href="index.html#Contact">Contact</a></li>
             </ul>
@@ -98,8 +102,8 @@
           <p>Here, you can scan for available Thread networks, and choose to join one of them.</p>
         </div>
         <div class="row">
-          <table class="pure-table pure-table-horizontal">
-            <caption>Available thread networks</caption>
+          <table id="available_networks_table" class="pure-table pure-table-horizontal">
+            <caption>Available Thread Networks</caption>
             <thead>
               <tr>
                 <th style="width: 100px;">No.</th>
@@ -113,7 +117,7 @@
                 <th style="width: 150px;">Action</th>
               </tr>
             </thead>
-            <tbody id="table_available_networks">
+            <tbody id="available_networks_body">
               <tr>
                 <td></td>
                 <td></td>
@@ -123,14 +127,50 @@
                 <td></td>
                 <td></td>
                 <td></td>
-                <td><button class="btn-submit" onclick="click_copy_network_info_to_form(this)">FILL</button></td>
+                <td><button class="btn-submit" onclick="frontend_show_join_network_window(this)">Join</button></td>
               </tr>
             </tbody>
           </table>
+          <div id="join_window" class="modal">
+            <div class="modal-content">
+              <h2>Join Information</h2>
+                <form id = "join_network_form" onsubmit="return false">
+                  <div>
+                    <label for="credentialType">Credential Type:</label>
+                    <select id="credentialType" name="credentialType" onclick="frontend_join_type_select(this)">
+                      <option value="networkKeyType">Network Key</option>
+                      <option value="pskdType">Thread PSKD</option>
+                    </select>
+                  </div>
+                  <div id="join_networkKey" style="margin-top: 40px;">
+                    <label for="networkKey">Network Key:</label>
+					          <input type="text" name="networkKey" value="00112233445566778899aabbccddeeff">
+                  </div>
+                  <div id="join_pskd" style="margin-top: 40px; display: none;">
+                      <label for="pskd">Pskd:</label>
+					            <input type="text"  name="pskd" placeholder="Pskd">
+                  </div>
+                  <div id = "join_prefix">
+                      <label for="prefix">Prefix:</label>
+                      <input type="text" name="prefix" value="fd11:22::">
+                  </div>
+
+                  <div id = "join_defaultRoute">
+                    <label for="defaultRoute">Default Route: </label>
+                    <input type="checkbox" name="defaultRoute" checked>
+                  </div>
+                                  
+                  <button type = "submit" class="modal-button" onclick="frontend_submit_join_network(this)">Submit</button>
+                  <button type = "submit" class="modal-button" onclick="frontend_cancel_join_network(this)">Cancel</button>
+                  <br/>
+                  <br/>
+                </form>
+            </div>
+          </div>
         </div>
           <div class="row">
             <button class="btn-submit" style="margin-top: 1%; margin-left: 1275px;"
-              onclick="scan_thread_network_httpServer()">SCAN</button>
+              onclick="http_server_scan_thread_network()">SCAN</button>
           </div>         
         </div>
       </div>
@@ -154,6 +194,7 @@
               </div>
             </div>
             <p>note: the table which marks * must be filled.</p>
+            <hr/>
             <form action="" enctype='application/json' method="post" id="network_form">
               <div class="row">
                 <div class="col-md-6 form-group">
@@ -201,7 +242,7 @@
                 </div>
                 <div class="row">
                   <div class="col-md-12 form-group">
-                    <p style="font-size: 16px; font-weight:700;">On-mesh Prefix</p>
+                    <p style="font-size: 16px; font-weight:700;">On-Mesh Prefix</p>
                     <input name="prefix" type="text" class="form-control" value="fd11:22::">
                   </div>
                 </div>
@@ -216,20 +257,53 @@
                 <a id="form-more-tip" style="font-size:16px" onclick="click_for_more_form_param()">for more &#x21B5;</a>
               </div>
               <div class="row">
-                <div class="col-md-3">
-                    <button type="button" class="btn btn-primary" onclick="upload_network_form_httpServer()">Form or Join</button>
-                </div>
                 <div class="col-md-2">
-                  <button type="button" class="btn btn-primary" style="display: block;" onclick="join_thread_network_httpServer()">Join</button>
+                    <button type="button" class="btn btn-primary" onclick="http_server_upload_network_form()">Form Network</button>
                 </div>
-                <div class="col-md-2">
-                  <button type="button" class="btn btn-primary" style="display: block;" onclick="add_prefix_to_thread_network_httpServer()">Add Prefix</button>
+              </div>
+            </form>
+          </div><!-- End blog comments -->
+        </div>
+      </div>
+    </section>
+    <section id="Settings" class="sub-section">
+      <div class="container">
+        <div class="section-header default-margin">
+          <h2>Thread Network <span style="color: #0ea2bd">Settings</span></h2>
+          <p>Here, setting the default options for the ESP-OpenThread network can make your Thread device more flexible.</p>
+        </div>
+        <div class="part">
+          <div class="submit-form">
+            <div class="row">
+              <div class="col-md-8">
+                <h4>ESP-OpenThread Settings.</h4>
+              </div>
+              <div class="col-md-4">
+                <h4 id="setting_tip"
+                  style="color: green; font-weight: 200; font-family: 'Times New Roman', Times, serif; display: none;">
+                  completed...</h4>
+              </div>
+            </div>
+            <hr/>
+            <form action="" enctype='application/json' method="post" id="network_setting">
+              <div class="row">
+                <div class="col-md-12 form-group">
+                  <p style="font-size: 16px; font-weight:700;">On-Mesh Prefix</p>
+                  <input name="prefix" type="text" class="form-control" value="fd11:22::">
                 </div>
-                <div class="col-md-2">
-                   <button type="button" class="btn btn-primary" style="display: block;" onclick="delete_prefix_from_thread_network_httpServer()">Delete Prefix</button>
+              </div>
+              <div class="row">
+                <div class="col-md-3 form-checkbox">
+                  <input type="checkbox" checked="check" name="defaultRoute" />
+                  <span style="font-size: 16px;">Default Route</span>
                 </div>
-                <div class="col-md-2">
-                  <button type="button" class="btn btn-primary" style="display: block;" onclick="thread_network_commissioner_httpServer()">Commission</button> 
+              </div>
+              <div class="row">
+                <div class="col-md-1">
+                    <button type="button" class="btn btn-primary" onclick="http_server_add_prefix_to_thread_network()">Add</button>
+                </div>
+                <div class="col-md-1">
+                    <button type="button" class="btn btn-primary" onclick="http_server_delete_prefix_from_thread_network()">Delete</button>
                 </div>
               </div>
             </form>
@@ -240,13 +314,13 @@
     <section id="Status" class="sub-section">
       <div class="container">
         <div class="section-header default-margin">
-          <h2>Thread Network <span style="color: #0ea2bd" onclick="get_thread_network_status_httpServer()">Status</span> </h2>
+          <h2>Thread Network <span style="color: #0ea2bd" onclick="http_server_get_thread_network_status()">Status</span> </h2>
           <p>The status of the ESP-OpenThread network, including its IPv6, network, OpenThread, RCP, WPAN, and other components, would be displayed here.</p>
         </div>
         <div class="row g-4 g-lg-5">
           <ul class="nav nav-pills mb-3">
             <li><a class="nav-link active" data-bs-toggle="pill" id="link_0"
-                onclick="get_thread_network_status_httpServer()">OverView</a></li>
+                onclick="http_server_get_thread_network_status()">OverView</a></li>
             <li><a class="nav-link" data-bs-toggle="pill" id="link_1">IPv6</a></li>
             <li><a class="nav-link" data-bs-toggle="pill" id="link_2">Network</a></li>
             <li><a class="nav-link" data-bs-toggle="pill" id="link_3">OpenThread</a></li>
@@ -299,19 +373,19 @@
                   <div class="d-flex align-items-center mt-4">
                     <h4>Version</h4>
                   </div>
-                  <p id="openThread-version" class="tab-elem-value">none</p>
+                  <p id="openthread-version" class="tab-elem-value">none</p>
                   <div class="d-flex align-items-center mt-4">
                     <h4>Version API</h4>
                   </div>
-                  <p id="openThread-version_api" class="tab-elem-value">none</p>
+                  <p id="openthread-version_api" class="tab-elem-value">none</p>
                   <div class="d-flex align-items-center mt-4">
                     <h4>Role</h4>
                   </div>
-                  <p id="openThread-role" class="tab-elem-value">none</p>
+                  <p id="openthread-role" class="tab-elem-value">none</p>
                   <div class="d-flex align-items-center mt-4">
                     <h4>PSKc</h4>
                   </div>
-                  <p id="openThread-PSKc" class="tab-elem-value">none</p>
+                  <p id="openthread-PSKc" class="tab-elem-value">none</p>
                 </div>
                 <div class="col-lg-2">
                   <h4 class="tab-pane-elem" style="font-weight: bold; font-style:normal; color: black"> [ RCP Information ]</h4>
@@ -387,19 +461,19 @@
                 <div class="d-flex align-items-center mt-4">
                   <h4>Version</h4>
                 </div>
-                <p id="t-openThread-version" class="tab-elem-value">none</p>
+                <p id="t-openthread-version" class="tab-elem-value">none</p>
                 <div class="d-flex align-items-center mt-4">
                   <h4>Version_api</h4>
                 </div>
-                <p id="t-openThread-version_api" class="tab-elem-value">none</p>
+                <p id="t-openthread-version_api" class="tab-elem-value">none</p>
                 <div class="d-flex align-items-center mt-4">
                   <h4>Role</h4>
                 </div>
-                <p id="t-openThread-role" class="tab-elem-value">none</p>
+                <p id="t-openthread-role" class="tab-elem-value">none</p>
                 <div class="d-flex align-items-center mt-4">
                   <h4>PSKc</h4>
                 </div>PSKc
-                <p id="t-openThread-PSKc" class="tab-elem-value">none</p>
+                <p id="t-openthread-PSKc" class="tab-elem-value">none</p>
               </div>
             </div>
             <div class="tab-pane" id="tab4">
@@ -458,6 +532,16 @@
         </div>
       </div>
     </section>
+    <div id="log_window" class="modal" style="padding-top: 10px;">
+      <div class="modal-content" style="width: 400px; padding-top: 10px;">
+        <span style="font-size: 30px;">Log</span>
+        <div style="width:100%; height:2px; border-top:1px solid #cecaca; clear:both;"></div>
+        <div class="row" style="text-align: center; padding-top: 20px; font-size: 18px;">
+          <p id = "log_content" style="display: inline-block;">None</p>
+        </div>
+        <button type = "button" class="modal-button" style ="width: 60px; height: 30; " onclick="frontend_log_close(this)">Cancel</button>
+      </div>
+    </div>
   </main>
   <footer id="footer" class="footer">
     <div class="footer-content">

@@ -215,9 +215,6 @@ static esp_err_t thread_network_add_prefix_post_handler(httpd_req_t *req)
     char *msg = NULL;
     cJSON *root = http_request_convert2_json(req);
     ESP_GOTO_ON_FALSE(root, ESP_FAIL, exit, WEB_TAG, "Failed to parse the add prefix package");
-    msg = cJSON_Print(root);
-    ESP_LOGW(WEB_TAG, "recv:%s", msg);
-
     ESP_GOTO_ON_FALSE((response = add_openthread_network_prefix(root)), ESP_FAIL, exit, WEB_TAG,
                       "Failed to ADD Thread network prefix");
     msg = cJSON_Print(response);
@@ -235,9 +232,6 @@ static esp_err_t thread_network_delete_prefix_post_handler(httpd_req_t *req)
     char *msg = NULL;
     cJSON *root = http_request_convert2_json(req);
     ESP_GOTO_ON_FALSE(root, ESP_FAIL, exit, WEB_TAG, "Failed to parse the delete prefix package");
-    msg = cJSON_Print(root);
-    ESP_LOGW(WEB_TAG, "recv:%s", msg);
-
     ESP_GOTO_ON_FALSE((response = delete_openthread_network_prefix(root)), ESP_FAIL, exit, WEB_TAG,
                       "Failed to DELETE Thread network prefix");
     msg = cJSON_Print(response);
@@ -479,6 +473,8 @@ static esp_err_t default_urls_get_handler(httpd_req_t *req)
     } else if (strcmp(info.file_name, "/static/style.css") == 0) {
         return style_css_get_handler(req, info.file_path);
     } else if (strcmp(info.file_name, "/static/restful.js") == 0) {
+        return script_js_get_handler(req, info.file_path);
+    } else if (strcmp(info.file_name, "/static/bootstrap.min.css") == 0) {
         return script_js_get_handler(req, info.file_path);
     } else if (strcmp(info.file_name, "/favicon.ico") == 0) {
         return favicon_get_handler(req);

@@ -17,6 +17,7 @@
 #include <stdlib.h>
 #include "openthread/dataset.h"
 #include "openthread/error.h"
+#include "openthread/platform/radio.h"
 
 #define LIBRARY_TAG "web_library"
 
@@ -146,11 +147,9 @@ cJSON *ot_status_struct_convert2_json(openthread_status_t *status)
 
     sprintf(format, "%d", status->rcp.channel);
     cJSON_AddStringToObject(root, "RCP:Channel", format);
-    sprintf(format, "%02x:%02x:%02x:%02x:%02x:%02x:%02x:%02x", status->rcp.EUI64.m8[0], status->rcp.EUI64.m8[1],
-            status->rcp.EUI64.m8[2], status->rcp.EUI64.m8[3], status->rcp.EUI64.m8[4], status->rcp.EUI64.m8[5],
-            status->rcp.EUI64.m8[6], status->rcp.EUI64.m8[7]);
+    hex_to_string(status->rcp.EUI64.m8, format, sizeof(otExtAddress));
     cJSON_AddStringToObject(root, "RCP:EUI64", format);
-    sprintf(format, "%d", status->rcp.txpower);
+    sprintf(format, "%d dBm", status->rcp.txpower);
     cJSON_AddStringToObject(root, "RCP:TxPower", format);
     cJSON_AddStringToObject(root, "RCP:Version", status->rcp.version);
 
@@ -380,8 +379,7 @@ esp_err_t form_param_json_convert2_struct(cJSON *root, thread_network_form_param
         return ESP_FAIL;
     }
 
-    param->channel = 0;
-    while (*temp->valuestring != '\0') param->channel = param->channel * 10 + *(temp->valuestring++) - '0';
+    param->channel = cJSON_GetNumberValue(temp);
     if (param->channel < 11 || param->channel > 26) {
         param->check = FORM_ERROR_NETWORK_CHANNEL;
         return ESP_FAIL;
