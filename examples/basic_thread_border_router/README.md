@@ -23,9 +23,11 @@ ESP32-S3 is the host SoC on ESP Thread Border Router Board, so set target to esp
 ```
 idf.py set-target esp32s3
 ```
+ESP Thread Border Router Board requires to enable `CONFIG_ESP_BR_BOARD_DEV_KIT` and `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG` options.
+
 The host could be pre-configured with `CONFIG_OPENTHREAD_RADIO_SPINEL_UART` or `CONFIG_OPENTHREAD_RADIO_SPINEL_SPI` to select UART or SPI to access the Radio Co-Processor.
 
-If the `OPENTHREAD_BR_AUTO_START` option is enabled, the device will connect to the configured Wi-Fi and form Thread network automatically then act as the border router.
+If the `CONFIG_OPENTHREAD_BR_AUTO_START` option is enabled, the device will connect to the configured Wi-Fi and form Thread network automatically then act as the border router.
 
 The Wi-Fi network's ssid and psk needs to be pre-configured with `CONFIG_EXAMPLE_WIFI_SSID` and `CONFIG_EXAMPLE_WIFI_PASSWORD`.
 
