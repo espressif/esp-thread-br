@@ -7,6 +7,8 @@
 
 #include "border_router_launch.h"
 
+#include <assert.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -23,6 +25,7 @@
 #include "esp_ot_cli_extension.h"
 #include "esp_rcp_update.h"
 #include "esp_vfs_eventfd.h"
+#include "esp_wifi_types.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "openthread/backbone_router_ftd.h"
@@ -36,6 +39,11 @@
 #include "openthread/platform/radio.h"
 #include "openthread/tasklet.h"
 #include "openthread/thread_ftd.h"
+
+#include "esp_event.h"
+#include "esp_log.h"
+#include "esp_wifi.h"
+#include "nvs_flash.h"
 
 #define TAG "esp_ot_br"
 #define RCP_VERSION_MAX_SIZE 100
@@ -145,6 +153,39 @@ static void launch_openthread_network(otInstance *instance)
 
 #endif // CONFIG_OPENTHREAD_BR_AUTO_START
 
+/* Initialize Wi-Fi as sta and set scan method */
+static void wifi_scan(void)
+{
+    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+    ESP_ERROR_CHECK(esp_wifi_init(&cfg));
+
+    uint16_t number = 10;
+    wifi_ap_record_t ap_info[10];
+    uint16_t ap_count = 0;
+    memset(ap_info, 0, sizeof(ap_info));
+
+    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+    ESP_ERROR_CHECK(esp_wifi_start());
+    esp_wifi_scan_start(NULL, true);
+    ESP_ERROR_CHECK(esp_wifi_scan_get_ap_records(&number, ap_info));
+    ESP_ERROR_CHECK(esp_wifi_scan_get_ap_num(&ap_count));
+    printf("Total %d Wi-Fi APs scanned\r\n", ap_count);
+    printf("| ID  |        SSID           |  RSSI  |  Channel |\r\n");
+    printf("+-----+-----------------------+--------+----------+\r\n");
+    char format[21];
+    memset(format, 32, sizeof(format));
+    for (int i = 0; (i < 10) && (i < ap_count); i++) {
+        for (int j = 0; j < 20 && j < strlen((char *)ap_info[i].ssid); j++) format[j] = ap_info[i].ssid[j];
+        format[20] = '\0';
+        printf("| %2d  |   %s|  %4d  |   %2d     |\r\n", i, format, ap_info[i].rssi, ap_info[i].primary);
+        memset(format, 32, sizeof(format));
+    }
+    printf("Done\r\n");
+    if (ap_count) {
+        printf("|  Detected Wi-Fi networks  |\r\n\r\n");
+    }
+}
+
 static void update_rcp(void)
 {
     // Deinit uart to transfer UART to the serial loader
@@ -205,6 +246,7 @@ static void ot_task_worker(void *ctx)
     ESP_ERROR_CHECK(esp_netif_attach(openthread_netif, esp_openthread_netif_glue_init(&s_openthread_platform_config)));
 
     (void)otLoggingSetLevel(OT_LOG_LEVEL_INFO);
+    wifi_scan();
     esp_openthread_cli_init();
     esp_cli_custom_command_init();
 #if CONFIG_OPENTHREAD_BR_AUTO_START
