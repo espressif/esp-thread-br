@@ -1,0 +1,20 @@
+menu "MULTI_PAN IEEE802154 Example"
+
+    config MULTI_PAN_UART_PIN_MANUAL
+        bool "Configure IEEE802154 UART pin manually"
+        default n
+        help
+            Select this to choose UART pin manually
+
+    config MULTI_PAN_UART_RX_PIN
+        int "The number of RX pin"
+        depends on MULTI_PAN_UART_PIN_MANUAL
+        default 4
+        range 0 25
+
+    config MULTI_PAN_UART_TX_PIN
+        int "The number of TX pin"
+        depends on MULTI_PAN_UART_PIN_MANUAL
+        default 5
+        range 0 25
+endmenu
