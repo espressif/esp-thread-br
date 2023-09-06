@@ -164,18 +164,19 @@ otError esp_ot_process_udp_server(void *aContext, uint8_t aArgsLength, char *aAr
 
     if (aArgsLength == 0) {
         otCliOutputFormat("---udpsockserver parameter---\n");
-        otCliOutputFormat("status                           :     get UDP server status\n");
-        otCliOutputFormat("open                             :     open UDP server function\n");
-        otCliOutputFormat("bind <port>                      :     create a UDP server with binding the port\n");
-        otCliOutputFormat("send <ipaddr> <port> <message>   :     send a message to the UDP client\n");
-        otCliOutputFormat("close                            :     close UDP server\n");
+        otCliOutputFormat("status                               :     get UDP server status\n");
+        otCliOutputFormat("open                                 :     open UDP server function\n");
+        otCliOutputFormat("bind <port>                          :     create a UDP server with binding the port\n");
+        otCliOutputFormat("send <ipaddr> <port> <message>       :     send a message to the UDP client\n");
+        otCliOutputFormat("send <ipaddr> <port> <message> <if>  :     send a message to the UDP client via <if>\n");
+        otCliOutputFormat("close                                :     close UDP server\n");
         otCliOutputFormat("---example---\n");
-        otCliOutputFormat("get UDP server status            :     udpsockserver status\n");
-        otCliOutputFormat("open UDP server function         :     udpsockserver open\n");
-        otCliOutputFormat("create a UDP server              :     udpsockserver bind 12345\n");
-        otCliOutputFormat("send a message                   :     udpsockserver send "
+        otCliOutputFormat("get UDP server status                :     udpsockserver status\n");
+        otCliOutputFormat("open UDP server function             :     udpsockserver open\n");
+        otCliOutputFormat("create a UDP server                  :     udpsockserver bind 12345\n");
+        otCliOutputFormat("send a message                       :     udpsockserver send "
                           "FDDE:AD00:BEEF:CAFE:FD14:30B6:CDA:8A95 51876 hello\n");
-        otCliOutputFormat("close UDP server                 :     udpsockserver close\n");
+        otCliOutputFormat("close UDP server                     :     udpsockserver close\n");
     } else if (strcmp(aArgs[0], "status") == 0) {
         if (udp_server_handle == NULL) {
             otCliOutputFormat("UDP server is not open\n");
@@ -229,13 +230,25 @@ otError esp_ot_process_udp_server(void *aContext, uint8_t aArgsLength, char *aAr
             otCliOutputFormat("UDP server is not binded!\n");
             return OT_ERROR_NONE;
         }
-        if (aArgsLength != 4) {
+        if (aArgsLength != 4 && aArgsLength != 5) {
             ESP_LOGE(OT_EXT_CLI_TAG, "Invalid arguments.");
             return OT_ERROR_INVALID_ARGS;
         }
         strncpy(udp_server_member.messagesend.ipaddr, aArgs[1], sizeof(udp_server_member.messagesend.ipaddr));
         udp_server_member.messagesend.port = atoi(aArgs[2]);
         strncpy(udp_server_member.messagesend.message, aArgs[3], sizeof(udp_server_member.messagesend.message));
+        struct ifreq ifr = {0};
+        if (aArgsLength == 5) {
+            if (strcmp(aArgs[4], "ot") == 0) {
+                strcpy(ifr.ifr_name, "ot");
+            } else if (strcmp(aArgs[4], "st") == 0) {
+                strcpy(ifr.ifr_name, "st");
+            } else {
+                otCliOutputFormat("invalid commands\n");
+                return OT_ERROR_INVALID_ARGS;
+            }
+        }
+        setsockopt(udp_server_member.sock, SOL_SOCKET, SO_BINDTODEVICE, &ifr, sizeof(ifr));
         xEventGroupSetBits(udp_server_event_group, UDP_SERVER_SEND_BIT);
     } else if (strcmp(aArgs[0], "close") == 0) {
         if (udp_server_handle == NULL) {
@@ -385,6 +398,7 @@ otError esp_ot_process_udp_client(void *aContext, uint8_t aArgsLength, char *aAr
         otCliOutputFormat("open <port>                          :     open UDP client function, create a UDP client "
                           "and bind a local port(optional)\n");
         otCliOutputFormat("send <ipaddr> <port> <message>       :     send a message to the UDP server\n");
+        otCliOutputFormat("send <ipaddr> <port> <message> <if>  :     send a message to the UDP server via <if>\n");
         otCliOutputFormat("close                                :     close UDP client\n");
         otCliOutputFormat("---example---\n");
         otCliOutputFormat("get UDP client status                :     udpsockclient status\n");
@@ -453,13 +467,25 @@ otError esp_ot_process_udp_client(void *aContext, uint8_t aArgsLength, char *aAr
             otCliOutputFormat("UDP client is not binded!\n");
             return OT_ERROR_NONE;
         }
-        if (aArgsLength != 4) {
+        if (aArgsLength != 4 && aArgsLength != 5) {
             ESP_LOGE(OT_EXT_CLI_TAG, "Invalid arguments.");
             return OT_ERROR_INVALID_ARGS;
         }
         strncpy(udp_client_member.messagesend.ipaddr, aArgs[1], sizeof(udp_client_member.messagesend.ipaddr));
         udp_client_member.messagesend.port = atoi(aArgs[2]);
         strncpy(udp_client_member.messagesend.message, aArgs[3], sizeof(udp_client_member.messagesend.message));
+        struct ifreq ifr = {0};
+        if (aArgsLength == 5) {
+            if (strcmp(aArgs[4], "ot") == 0) {
+                strcpy(ifr.ifr_name, "ot");
+            } else if (strcmp(aArgs[4], "st") == 0) {
+                strcpy(ifr.ifr_name, "st");
+            } else {
+                otCliOutputFormat("invalid commands\n");
+                return OT_ERROR_INVALID_ARGS;
+            }
+        }
+        setsockopt(udp_client_member.sock, SOL_SOCKET, SO_BINDTODEVICE, &ifr, sizeof(ifr));
         xEventGroupSetBits(udp_client_event_group, UDP_CLIENT_SEND_BIT);
     } else if (strcmp(aArgs[0], "close") == 0) {
         if (udp_client_handle == NULL) {
