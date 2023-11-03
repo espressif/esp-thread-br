@@ -1,0 +1,6 @@
+#
+# only for thread br testbed
+#
+CONFIG_OPENTHREAD_MACFILTER_ENABLE=y
+CONFIG_MDNS_MAX_SERVICES=64
+# end of thread br testbed
