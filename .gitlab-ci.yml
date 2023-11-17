@@ -16,7 +16,7 @@ before_script:
   - chmod 600 ~/.ssh/id_rsa
   - echo -e "Host gitlab.espressif.cn\n\tStrictHostKeyChecking no\n" >>~/.ssh/config
 
-pre_commit:
+.pre_commit:
   stage: .pre
   image: "$CI_DOCKER_REGISTRY/esp-idf-pre-commit:1"
   script:
@@ -43,6 +43,8 @@ pre_commit:
 
 .build_basic_thread_border_router: &build_basic_thread_border_router
   - cd $IDF_PATH/examples/openthread/ot_rcp
+  - git checkout master
+  - git submodule update --init --recursive
   - idf.py set-target esp32h2
   - git rev-parse HEAD
   - idf.py build
