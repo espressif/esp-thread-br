@@ -43,10 +43,23 @@ pre_commit:
 
 .build_basic_thread_border_router: &build_basic_thread_border_router
   - cd $IDF_PATH/examples/openthread/ot_rcp
-  - idf.py set-target esp32h2
+  - git checkout master
+  - git pull
+  - git submodule update --recursive --init
   - git rev-parse HEAD
+  - ./install.sh
+  - . ./export.sh
+  - idf.py set-target esp32h2
+  - idf.py build
+  - cd $ESP_THREAD_BR_PATH/examples/basic_thread_border_router
   - idf.py build
 
+.build_basic_thread_border_router_5_1_2: &build_basic_thread_border_router_5_1_2
+  - cd $IDF_PATH/examples/openthread/ot_rcp
+  - git submodule update --recursive --init
+  - git rev-parse HEAD
+  - idf.py set-target esp32h2
+  - idf.py build
   - cd $ESP_THREAD_BR_PATH/examples/basic_thread_border_router
   - idf.py build
 
@@ -105,6 +118,15 @@ build_examples:
     script:
         - *submodule_update
         - *build_basic_thread_border_router
+    tags:
+        - build
+
+build_examples_5.1:
+    stage: build
+    image: espressif/idf:v5.1.2
+    script:
+        - *submodule_update
+        - *build_basic_thread_border_router_5_1_2
     tags:
         - build
 
