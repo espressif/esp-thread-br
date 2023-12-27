@@ -34,11 +34,24 @@ static void print_heap_usage(void)
            heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM));
 }
 
+static void print_task_stack_usage(void)
+{
+    uint32_t tasknum = uxTaskGetNumberOfTasks();
+    uint32_t ulTotalRunTime;
+    TaskStatus_t *taskarray = (TaskStatus_t *)malloc(sizeof(TaskStatus_t)*tasknum);
+    UBaseType_t uxArraySize = uxTaskGetSystemState(taskarray, tasknum, &ulTotalRunTime);
+    for (UBaseType_t i = 0; i < uxArraySize; i++) {
+        printf("Task %20s: minimal stack size is %5ld\n", taskarray[i].pcTaskName, taskarray[i].usStackHighWaterMark);
+    }
+}
+
 static void heap_daemon_task_worker(void *aContext)
 {
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(s_heap_daemon_period_ms));
         print_heap_usage();
+        print_task_stack_usage();
+        printf("----------->End of current round print<----------\n");
     }
 }
 

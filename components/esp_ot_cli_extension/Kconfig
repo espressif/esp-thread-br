@@ -4,6 +4,7 @@ menu "OpenThread Extension CLI"
         depends on OPENTHREAD_FTD || OPENTHREAD_MTD
         bool "Enable Espressif's extended features"
         default y
+        select FREERTOS_USE_TRACE_FACILITY
         help
             Enable Espressif's extended features.
 
