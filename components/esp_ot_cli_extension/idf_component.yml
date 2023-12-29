@@ -2,5 +2,9 @@ version: "1.0.2"
 description: Espressif OpenThread CLI Extension
 url: https://github.com/espressif/esp-thread-br/tree/main/components/esp_ot_cli_extension
 dependencies:
+  cmd_ieee802154_stats:
+    path: ${IDF_PATH}/examples/ieee802154/ieee802154_cli/components/cmd_ieee802154_stats
+  cmd_system:
+    path: ${IDF_PATH}/examples/system/console/advanced/components/cmd_system
   idf:
     version: ">=5.0"

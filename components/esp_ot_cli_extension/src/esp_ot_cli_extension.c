@@ -5,6 +5,8 @@
  */
 
 #include "esp_ot_cli_extension.h"
+#include "cmd_system.h"
+#include "esp_console.h"
 #include "esp_openthread.h"
 #include "esp_ot_curl.h"
 #include "esp_ot_dns64.h"
@@ -17,6 +19,7 @@
 #include "esp_ot_tcp_socket.h"
 #include "esp_ot_udp_socket.h"
 #include "esp_ot_wifi_cmd.h"
+#include "ieee802154_stats.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/portmacro.h"
 #include "freertos/task.h"
@@ -49,7 +52,13 @@ static const otCliCommand kCommands[] = {
 
 void esp_cli_custom_command_init()
 {
+    esp_console_register_help_command();
+    register_system_common();
     esp_ot_heap_diag_init();
+    esp_console_register_help_command();
+#if CONFIG_IEEE802154_DEBUG
+    register_ieee802154_debug_cmd();
+#endif
     otInstance *instance = esp_openthread_get_instance();
     otCliSetUserCommands(kCommands, (sizeof(kCommands) / sizeof(kCommands[0])), instance);
 }
