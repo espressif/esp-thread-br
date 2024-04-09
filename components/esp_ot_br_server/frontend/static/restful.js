@@ -487,44 +487,56 @@ function http_server_thread_network_commissioner() {
 /* --------------------------------------------------------------------
                             Topology
 -------------------------------------------------------------------- */
-function ctrl_thread_network_topology(arg) {
-  var node_info;
-  var topology_info;
-  if (arg == "Running" || arg == "Suspend") {
+function ctrl_thread_network_topology() {
+  var node_info = node_information;
+  var topology_info = topology_msg;
 
-    $.ajax({
-      url : '/node_information',
-      async : true,
-      contentType : 'application/json;charset=utf-8',
-      type : 'GET',
-      dataType : "json",
-      data : "",
-      success : function(msg) {
-        console_show_response_result(msg);
-        node_info = msg;
-      },
-      error : function(msg) { console.log(msg) }
-    })
-    $.ajax({
-      url : '/topology',
-      async : true,
-      contentType : 'application/json;charset=utf-8',
-      type : 'GET',
-      dataType : "json",
-      data : "",
-      success : function(msg) {
-        console_show_response_result(msg);
-        topology_info = msg;
+  $.ajax({
+    url : '/node_information',
+    async : true,
+    contentType : 'application/json;charset=utf-8',
+    type : 'GET',
+    dataType : "json",
+    data : "",
+    success : function(msg) {
+      console_show_response_result(msg);
+      node_info = msg;
+      if (node_info != undefined && node_info != undefined) {
         handle_thread_networks_topology_package(node_info, topology_info);
-      },
-      error : function(msg) { console.log(msg) }
-    })
-  }
+      }
+    },
+    error : function(msg) { console.log(msg) }
+  })
+  $.ajax({
+    url : '/topology',
+    async : true,
+    contentType : 'application/json;charset=utf-8',
+    type : 'GET',
+    dataType : "json",
+    data : "",
+    success : function(msg) {
+      console_show_response_result(msg);
+      topology_info = msg;
+      if (node_info != undefined && node_info != undefined) {
+        handle_thread_networks_topology_package(node_info, topology_info);
+      }
+    },
+    error : function(msg) { console.log(msg) }
+  })
 }
 
+var topology_interval;
 function http_server_build_thread_network_topology(arg) {
-  ctrl_thread_network_topology("Running");
-  document.getElementById("btn_topology").innerHTML = "Reload Topology";
+
+  if (document.getElementById("btn_topology").innerHTML == "Start Topology") {
+    ctrl_thread_network_topology();
+    topology_interval = setInterval(() => { ctrl_thread_network_topology(); },
+                                    30000); // 30秒后执行
+    document.getElementById("btn_topology").innerHTML = "Stop Topology";
+  } else {
+    clearInterval(topology_interval);
+    document.getElementById("btn_topology").innerHTML = "Start Topology";
+  }
 }
 
 function intToHexString(num, len) {
@@ -535,7 +547,8 @@ function intToHexString(num, len) {
     value = '0' + value;
   }
   return value;
-} class Topology_Graph {
+}
+class Topology_Graph {
   constructor() {
     this.graph_isReady = false;
     this.graph_info = {'nodes' : [], 'links' : []};
@@ -611,13 +624,6 @@ function handle_thread_networks_topology_package(node, diag) {
     }
   }
   topology.router_number = count;
-  document.getElementById("topology_netwotkname").innerHTML =
-      node_info["NetworkName"];
-  document.getElementById("topology_leader").innerHTML =
-      "0x" + node_info["LeaderData"]["LeaderRouterId"].toString(16);
-  document.getElementById("topology_router_number").innerHTML =
-      count.toString();
-
   src = 0; // respent current router id, in order.
   for (diagOfNode of diag_package) {
     if ('ChildTable' in diagOfNode) {
@@ -672,7 +678,12 @@ function handle_thread_networks_topology_package(node, diag) {
     }
     src = src + 1;
   }
-
+  document.getElementById("topology_netwotkname").innerHTML =
+      node_info["NetworkName"];
+  document.getElementById("topology_router_number").innerHTML =
+      topology.router_number.toString();
+  document.getElementById("topology_total_number").innerHTML =
+      topology.graph_info.nodes.length.toString();
   draw_thread_topology_graph(topology);
 }
 
@@ -681,10 +692,8 @@ var svg = d3.select('.d3graph')
               .attr('preserveAspectRatio', 'xMidYMid meet');
 
 var force = d3.layout.force();
-
 var link;
 var node;
-
 var trigger_flag = true;
 function draw_thread_topology_graph(arg) {
   var json, tooltip;
@@ -693,8 +702,8 @@ function draw_thread_topology_graph(arg) {
   topology = arg;
   d3.selectAll("svg > *").remove();
   scale = topology.graph_info.nodes.length;
+  scale = 8;
   len = 150 * Math.sqrt(scale);
-
   // Topology graph
   svg.attr('viewBox',
            '0, 0, ' + len.toString(10) + ', ' + (len / (3 / 2)).toString(10));
@@ -703,7 +712,7 @@ function draw_thread_topology_graph(arg) {
   svg.append('circle')
       .attr('cx', len - 20)
       .attr('cy', 10)
-      .attr('r', 3)
+      .attr('r', 4)
       .style('fill', "#7e77f8")
       .style('stroke', '#484e46')
       .style('stroke-width', '0.4px');
@@ -711,7 +720,7 @@ function draw_thread_topology_graph(arg) {
   svg.append('circle')
       .attr("cx", len - 20)
       .attr('cy', 20)
-      .attr('r', 3)
+      .attr('r', 4)
       .style('fill', '#03e2dd')
       .style('stroke', '#484e46')
       .style('stroke-width', '0.4px');
@@ -719,7 +728,7 @@ function draw_thread_topology_graph(arg) {
   svg.append('circle')
       .attr('cx', len - 20)
       .attr('cy', 30)
-      .attr('r', 3)
+      .attr('r', 4)
       .style('fill', '#aad4b0')
       .style('stroke', '#484e46')
       .style('stroke-width', '0.4px')
@@ -728,7 +737,7 @@ function draw_thread_topology_graph(arg) {
   svg.append('circle')
       .attr('cx', len - 50)
       .attr('cy', 10)
-      .attr('r', 3)
+      .attr('r', 4)
       .style('fill', '#ffffff')
       .style('stroke', '#f39191')
       .style('stroke-width', '0.4px');
@@ -773,12 +782,6 @@ function draw_thread_topology_graph(arg) {
                 .text('a simple tooltip');
 
   json = topology.graph_info;
-
-  force.distance(40)
-      .size([ len, len / (3 / 2) ])
-      .nodes(json.nodes)
-      .links(json.links)
-      .start();
 
   link = svg.selectAll('.link')
              .data(json.links)
@@ -837,7 +840,7 @@ function draw_thread_topology_graph(arg) {
 
   d3.selectAll('.Child')
       .append('circle')
-      .attr('r', '6')
+      .attr('r', '4')
       .attr('fill', '#aad4b0')
       .style('stroke', '#484e46')
       .style('stroke-dasharray', '2 1')
@@ -889,7 +892,7 @@ function draw_thread_topology_graph(arg) {
 
   d3.selectAll('.Router')
       .append('circle')
-      .attr('r', '8')
+      .attr('r', '6')
       .style('stroke', '#484e46')
       .style('stroke-width', '1px')
       .attr('fill', '#03e2dd')
@@ -944,6 +947,12 @@ function draw_thread_topology_graph(arg) {
     });
   }
 
+  force.distance(40)
+      .size([ len, len / (3 / 2) ])
+      .nodes(json.nodes)
+      .links(json.links)
+      .alpha(0.05)
+      .start();
   topology.update_detail_list();
   topology.graph_isReady = true;
 }
