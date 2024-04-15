@@ -1,0 +1,2 @@
+export OPENTHREAD_ESP_BR_LIB_FROM_INTERNAL_SRC=y
+export ESP_OPENTHREAD_PATH=~/esp/esp-openthread

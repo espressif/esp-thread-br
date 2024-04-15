@@ -53,6 +53,8 @@
 
 static esp_openthread_platform_config_t s_openthread_platform_config;
 static void erase_all_settings(void);
+static char s_wifi_ipv4_address[16];
+static char s_br_web[40] = "";
 
 #if CONFIG_OPENTHREAD_BR_AUTO_UPDATE_RCP
 static void update_rcp(void)
@@ -155,10 +157,10 @@ static void epskc_generate_cb(lv_event_t *e)
 //     bsp_display_unlock();
 // }
 
-static void reset_cb(lv_event_t *e)
-{
-    esp_restart();
-}
+// static void reset_cb(lv_event_t *e)
+// {
+//     esp_restart();
+// }
 
 static void factoryreset_cb(lv_event_t *e)
 {
@@ -184,7 +186,7 @@ static void add_epskc_page(void)
     lv_label_set_text(img_text, "Espressif"); 
     lv_obj_set_style_text_color(img_text, lv_color_black(), LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(img_text, &lv_font_montserrat_20, LV_PART_MAIN);
-    lv_obj_align_to(img_text, img_logo, LV_ALIGN_OUT_RIGHT_MID, 0, 0);
+    lv_obj_align_to(img_text, img_logo, LV_ALIGN_OUT_RIGHT_MID, 5, 0);
 
     
     epskc_label = lv_label_create(epskc_page);      
@@ -247,51 +249,58 @@ void add_main_page(void)
     lv_label_set_text(img_text, "Espressif"); 
     lv_obj_set_style_text_color(img_text, lv_color_black(), LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(img_text, &lv_font_montserrat_20, LV_PART_MAIN);
-    lv_obj_align_to(img_text, img_logo, LV_ALIGN_OUT_RIGHT_MID, 0, 0);
+    lv_obj_align_to(img_text, img_logo, LV_ALIGN_OUT_RIGHT_MID, 5, 0);
 
 
-    // Thread Border Router logo
-    lv_obj_t *thread_label = lv_label_create(main_page);         
-    lv_label_set_text(thread_label, "Thread"); 
-    lv_obj_set_style_text_color(thread_label, lv_color_black(), LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(thread_label, &lv_font_montserrat_32, LV_PART_MAIN);
-    lv_obj_align(thread_label, LV_ALIGN_CENTER, 0, -60);
-    lv_obj_t *br_label = lv_label_create(main_page);         
-    lv_label_set_text(br_label, "Border Router"); 
-    lv_obj_set_style_text_color(br_label, lv_color_black(), LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(br_label, &lv_font_montserrat_32, LV_PART_MAIN);
-    lv_obj_align_to(br_label, thread_label, LV_ALIGN_OUT_BOTTOM_MID, 0, 0);
+    // // Thread Border Router logo
+    // lv_obj_t *thread_label = lv_label_create(main_page);         
+    // lv_label_set_text(thread_label, "Thread"); 
+    // lv_obj_set_style_text_color(thread_label, lv_color_black(), LV_STATE_DEFAULT);
+    // lv_obj_set_style_text_font(thread_label, &lv_font_montserrat_32, LV_PART_MAIN);
+    // lv_obj_align(thread_label, LV_ALIGN_CENTER, 0, -60);
+    // lv_obj_t *br_label = lv_label_create(main_page);         
+    // lv_label_set_text(br_label, "Border Router"); 
+    // lv_obj_set_style_text_color(br_label, lv_color_black(), LV_STATE_DEFAULT);
+    // lv_obj_set_style_text_font(br_label, &lv_font_montserrat_32, LV_PART_MAIN);
+    // lv_obj_align_to(br_label, thread_label, LV_ALIGN_OUT_BOTTOM_MID, 0, 0);
 
     // epskc generation button
     epskc_generate_btn = lv_btn_create(main_page);                                
     lv_obj_set_size(epskc_generate_btn, 200, 50);                                    
-    lv_obj_set_style_bg_color(epskc_generate_btn, lv_color_white(), LV_STATE_DEFAULT);
-    lv_obj_align_to(epskc_generate_btn, br_label, LV_ALIGN_OUT_BOTTOM_MID, 0, 20);                                            
+    lv_obj_set_style_bg_color(epskc_generate_btn, lv_color_make(220, 220, 220), LV_STATE_DEFAULT);
+    lv_obj_align(epskc_generate_btn, LV_ALIGN_CENTER, 0, -10);                              
     lv_obj_add_event_cb(epskc_generate_btn, epskc_generate_cb, LV_EVENT_CLICKED, NULL); 
     lv_obj_t *epskc_generate_label = lv_label_create(epskc_generate_btn);         
     lv_label_set_text(epskc_generate_label, "generate epskc"); 
     lv_obj_set_style_text_color(epskc_generate_label, lv_color_black(), LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(epskc_generate_label, &lv_font_montserrat_24, LV_PART_MAIN);
     lv_obj_center(epskc_generate_label);
+
+    // br web
+    lv_obj_t *br_web_label = lv_label_create(main_page);
+    lv_label_set_text(br_web_label, s_br_web); 
+    lv_obj_set_style_text_color(br_web_label, lv_color_black(), LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(br_web_label, &lv_font_montserrat_16, LV_PART_MAIN);
+    lv_obj_align_to(br_web_label, epskc_generate_btn, LV_ALIGN_OUT_BOTTOM_MID, 0, 30);
     
 
-    // reset button
-    lv_obj_t *reset_btn = lv_btn_create(main_page);                                
-    lv_obj_set_size(reset_btn, 80, 20);                                  
-    lv_obj_set_style_bg_color(reset_btn, lv_color_white(), LV_STATE_DEFAULT);
-    lv_obj_align(reset_btn, LV_ALIGN_TOP_RIGHT, 0, 0);                                               
-    lv_obj_add_event_cb(reset_btn, reset_cb, LV_EVENT_CLICKED, NULL); 
-    lv_obj_t *reset_label = lv_label_create(reset_btn);         
-    lv_label_set_text(reset_label, "reset"); 
-    lv_obj_set_style_text_color(reset_label, lv_color_make(255, 0, 0), LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(reset_label, &lv_font_montserrat_12, LV_PART_MAIN);
-    lv_obj_center(reset_label);
+    // // reset button
+    // lv_obj_t *reset_btn = lv_btn_create(main_page);                                
+    // lv_obj_set_size(reset_btn, 80, 20);                                  
+    // lv_obj_set_style_bg_color(reset_btn, lv_color_white(), LV_STATE_DEFAULT);
+    // lv_obj_align(reset_btn, LV_ALIGN_BOTTOM_RIGHT, 0, 0);                                               
+    // lv_obj_add_event_cb(reset_btn, reset_cb, LV_EVENT_CLICKED, NULL); 
+    // lv_obj_t *reset_label = lv_label_create(reset_btn);         
+    // lv_label_set_text(reset_label, "reset"); 
+    // lv_obj_set_style_text_color(reset_label, lv_color_make(255, 0, 0), LV_STATE_DEFAULT);
+    // lv_obj_set_style_text_font(reset_label, &lv_font_montserrat_12, LV_PART_MAIN);
+    // lv_obj_center(reset_label);
 
     // factoryreset button
     lv_obj_t *factoryreset_btn = lv_btn_create(main_page);                                
     lv_obj_set_size(factoryreset_btn, 80, 20);                                  
-    lv_obj_set_style_bg_color(factoryreset_btn, lv_color_white(), LV_STATE_DEFAULT);
-    lv_obj_align(factoryreset_btn, LV_ALIGN_BOTTOM_RIGHT, 0, 0);                                               
+    lv_obj_set_style_bg_color(factoryreset_btn, lv_color_make(220, 220, 220), LV_STATE_DEFAULT);
+    lv_obj_align(factoryreset_btn, LV_ALIGN_TOP_RIGHT, 0, 0);                                               
     lv_obj_add_event_cb(factoryreset_btn, factoryreset_cb, LV_EVENT_CLICKED, NULL); 
     lv_obj_t *factoryreset_label = lv_label_create(factoryreset_btn);         
     lv_label_set_text(factoryreset_label, "factoryreset"); 
@@ -349,6 +358,14 @@ static void erase_all_settings(void)
     nvs_close(ot_nvs_handle);
 }
 
+static void get_ip4_addr(void) {
+    esp_netif_t *netif = esp_openthread_get_backbone_netif();
+    esp_netif_ip_info_t ip_info;
+    esp_netif_get_ip_info(netif, &ip_info);
+    sprintf((char *)s_wifi_ipv4_address, IPSTR, IP2STR(&ip_info.ip));
+    sprintf(s_br_web, "http://%s:80/index.html", s_wifi_ipv4_address);
+}
+
 static void ot_task_worker(void *ctx)
 {
     esp_netif_config_t cfg = ESP_NETIF_DEFAULT_OPENTHREAD();
@@ -385,6 +402,7 @@ static void ot_task_worker(void *ctx)
 #endif
     esp_openthread_lock_acquire(portMAX_DELAY);
     esp_openthread_set_backbone_netif(get_example_netif());
+    get_ip4_addr();
     ESP_ERROR_CHECK(esp_openthread_border_router_init());
     otBackboneRouterSetEnabled(esp_openthread_get_instance(), true);
     ESP_ERROR_CHECK(esp_openthread_state_epskc_init(esp_openthread_get_instance()));
@@ -412,5 +430,6 @@ void launch_openthread_border_router(const esp_openthread_platform_config_t *pla
     s_openthread_platform_config = *platform_config;
     ESP_ERROR_CHECK(esp_rcp_update_init(update_config));
     ESP_ERROR_CHECK(ui_for_br_start());
+    vTaskDelay(pdMS_TO_TICKS(5000));
     xTaskCreate(ot_task_worker, "ot_br_main", 6144, xTaskGetCurrentTaskHandle(), 5, NULL);
 }

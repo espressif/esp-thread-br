@@ -19,11 +19,23 @@ bool flag_ui_ready = false;
 
 static void ui_after_boot(void)
 {
+    // ESP logo
+    LV_IMG_DECLARE(esp_logo_tiny);
+    lv_obj_t *img_logo = lv_img_create(lv_scr_act());
+    lv_img_set_src(img_logo, &esp_logo_tiny);
+    lv_img_set_zoom(img_logo, 300);
+    lv_obj_align(img_logo, LV_ALIGN_CENTER, -64, -50);
+    lv_obj_t *img_text = lv_label_create(lv_scr_act());         
+    lv_label_set_text(img_text, "Espressif"); 
+    lv_obj_set_style_text_color(img_text, lv_color_black(), LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(img_text, &lv_font_montserrat_28, LV_PART_MAIN);
+    lv_obj_align_to(img_text, img_logo, LV_ALIGN_OUT_RIGHT_MID, 5, 0);
+
     lv_obj_t *border_router = lv_label_create(lv_scr_act());         /*Add a label to the button*/
     lv_label_set_text(border_router, "Thread Border Router"); /*Set the labels text*/
     lv_obj_set_style_text_color(border_router, lv_color_black(), LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(border_router, &lv_font_montserrat_26, LV_PART_MAIN);
-    lv_obj_center(border_router);
+    lv_obj_align(border_router, LV_ALIGN_CENTER, 0, 0);
 
 
     lv_obj_t *booting = lv_label_create(lv_scr_act());         /*Add a label to the button*/
