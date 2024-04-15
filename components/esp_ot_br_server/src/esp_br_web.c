@@ -1104,6 +1104,16 @@ static esp_err_t default_urls_get_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
+static void *ot_web_json_malloc(size_t size)
+{
+    return heap_caps_malloc(size, MALLOC_CAP_SPIRAM);
+}
+
+static void ot_web_json_free(void *ptr)
+{
+    heap_caps_free(ptr);
+}
+
 /*-----------------------------------------------------
  Note：Server Start
 -----------------------------------------------------*/
@@ -1119,6 +1129,11 @@ static esp_err_t default_urls_get_handler(httpd_req_t *req)
 static httpd_handle_t *start_esp_br_http_server(const char *base_path, const char *host_ip)
 {
     ESP_RETURN_ON_FALSE(base_path, NULL, WEB_TAG, "Invalid http server path");
+
+    cJSON_Hooks hooks;
+    hooks.malloc_fn = ot_web_json_malloc;
+    hooks.free_fn = ot_web_json_free;
+    cJSON_InitHooks(&hooks);
 
     strcpy(s_server.ip, host_ip);
     strlcpy(s_server.data.base_path, base_path, ESP_VFS_PATH_MAX + 1);
