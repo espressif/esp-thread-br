@@ -488,8 +488,8 @@ function http_server_thread_network_commissioner() {
                             Topology
 -------------------------------------------------------------------- */
 function ctrl_thread_network_topology() {
-  var node_info = node_information;
-  var topology_info = topology_msg;
+  var node_info = undefined;
+  var topology_info = undefined;
 
   $.ajax({
     url : '/node_information',
@@ -525,18 +525,10 @@ function ctrl_thread_network_topology() {
   })
 }
 
-var topology_interval;
 function http_server_build_thread_network_topology(arg) {
 
-  if (document.getElementById("btn_topology").innerHTML == "Start Topology") {
-    ctrl_thread_network_topology();
-    topology_interval = setInterval(() => { ctrl_thread_network_topology(); },
-                                    30000); // 30秒后执行
-    document.getElementById("btn_topology").innerHTML = "Stop Topology";
-  } else {
-    clearInterval(topology_interval);
-    document.getElementById("btn_topology").innerHTML = "Start Topology";
-  }
+  ctrl_thread_network_topology();
+  document.getElementById("btn_topology").innerHTML = "Reload Topology";
 }
 
 function intToHexString(num, len) {
