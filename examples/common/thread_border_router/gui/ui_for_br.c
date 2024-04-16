@@ -39,7 +39,7 @@ static void ui_after_boot(void)
 
 
     lv_obj_t *booting = lv_label_create(lv_scr_act());         /*Add a label to the button*/
-    lv_label_set_text(booting, "booting..."); /*Set the labels text*/
+    lv_label_set_text(booting, "starting up..."); /*Set the labels text*/
     lv_obj_set_style_text_color(booting, lv_color_black(), LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(booting, &lv_font_montserrat_16, LV_PART_MAIN);
     lv_obj_align_to(booting, border_router, LV_ALIGN_OUT_BOTTOM_MID, 0, 20);
