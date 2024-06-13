@@ -97,6 +97,15 @@ static void ot_task_worker(void *ctx)
 
     assert(openthread_netif != NULL);
 
+    nvs_handle_t ot_nvs_handle;
+    esp_err_t err = nvs_open("openthread", NVS_READWRITE, &ot_nvs_handle);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to open NVS namespace (0x%x)", err);
+        assert(0);
+    }
+    nvs_erase_all(ot_nvs_handle);
+    nvs_close(ot_nvs_handle);
+
     // Initialize the OpenThread stack
     esp_openthread_register_rcp_failure_handler(rcp_failure_handler);
     ESP_ERROR_CHECK(esp_openthread_init(&s_openthread_platform_config));
