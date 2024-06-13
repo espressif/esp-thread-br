@@ -615,13 +615,6 @@ function handle_thread_networks_topology_package(node, diag) {
       count = count + 1;
     }
   }
-  topology.router_number = count;
-  document.getElementById("topology_netwotkname").innerHTML =
-      node_info["NetworkName"];
-  document.getElementById("topology_leader").innerHTML =
-      "0x" + node_info["LeaderData"]["LeaderRouterId"].toString(16);
-  document.getElementById("topology_router_number").innerHTML =
-      count.toString();
 
   src = 0; // respent current router id, in order.
   for (diagOfNode of diag_package) {
@@ -677,6 +670,13 @@ function handle_thread_networks_topology_package(node, diag) {
     }
     src = src + 1;
   }
+  topology.router_number = count;
+  document.getElementById("topology_netwotkname").innerHTML =
+      node_info["NetworkName"];
+  document.getElementById("topology_leader").innerHTML =
+      "0x" + node_info["LeaderData"]["LeaderRouterId"].toString(16);
+  document.getElementById("topology_total_number").innerHTML =
+      topology.graph_info.nodes.length.toString();
 
   draw_thread_topology_graph(topology);
 }
