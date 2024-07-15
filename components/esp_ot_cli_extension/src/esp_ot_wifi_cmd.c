@@ -27,6 +27,7 @@
 #include "freertos/task.h"
 #include "openthread/cli.h"
 
+// just a test for ci
 static bool s_wifi_connected = false;
 static SemaphoreHandle_t s_wait_ip_sem;
 static uint32_t s_wifi_disconnect_delay_ms = 0;
