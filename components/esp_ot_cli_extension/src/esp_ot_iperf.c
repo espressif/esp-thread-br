@@ -19,6 +19,8 @@ static char s_dest_ip_addr[50];
 
 otError esp_ot_process_iperf(void *aContext, uint8_t aArgsLength, char *aArgs[])
 {
+    // just a test
+    a = 1;
     (void)(aContext);
     (void)(aArgsLength);
     iperf_cfg_t cfg;
