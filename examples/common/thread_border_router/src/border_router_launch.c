@@ -8,6 +8,7 @@
 #include "border_router_launch.h"
 
 #include <assert.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -46,6 +47,7 @@
 #define RCP_VERSION_MAX_SIZE 100
 
 static esp_openthread_platform_config_t s_openthread_platform_config;
+static TaskHandle_t ot_task_handle;
 
 #if CONFIG_AUTO_UPDATE_RCP
 static void update_rcp(void)
@@ -118,8 +120,25 @@ static void ot_br_init(void *ctx)
     vTaskDelete(NULL);
 }
 
+static void stack_log_for_br(void *ctx)
+{
+    UBaseType_t mark = UINT16_MAX;
+    UBaseType_t cur_mark = 0;
+    while(1) {
+        vTaskDelay(200);
+        cur_mark = uxTaskGetStackHighWaterMark(ot_task_handle);
+        if (mark != cur_mark) {
+            mark = cur_mark;
+            if (mark < 1000) {
+                ESP_LOGI("ot_task_stack", "StackHighWaterMark: %d\n", mark);
+            }
+        }
+    }
+}
+
 static void ot_task_worker(void *ctx)
 {
+    ot_task_handle = xTaskGetCurrentTaskHandle();
     esp_netif_config_t cfg = ESP_NETIF_DEFAULT_OPENTHREAD();
     esp_netif_t *openthread_netif = esp_netif_new(&cfg);
 
@@ -144,6 +163,7 @@ static void ot_task_worker(void *ctx)
     esp_openthread_lock_release();
 
     xTaskCreate(ot_br_init, "ot_br_init", 6144, NULL, 4, NULL);
+    xTaskCreate(stack_log_for_br, "stack_log_for_br", 4096, NULL, 4,NULL);
     // Run the main loop
     esp_openthread_launch_mainloop();
 
