@@ -7,6 +7,7 @@
 #include "esp_ot_iperf.h"
 #include "esp_check.h"
 #include "esp_log.h"
+#include "esp_netif.h"
 #include "esp_ot_cli_extension.h"
 #include "iperf.h"
 #include <stdio.h>
@@ -16,6 +17,7 @@
 #include "openthread/cli.h"
 
 static char s_dest_ip_addr[50];
+static char s_src_ip_addr[50];
 
 otError esp_ot_process_iperf(void *aContext, uint8_t aArgsLength, char *aArgs[])
 {
@@ -28,7 +30,8 @@ otError esp_ot_process_iperf(void *aContext, uint8_t aArgsLength, char *aArgs[])
     IPERF_FLAG_SET(cfg.flag, IPERF_FLAG_TCP);
     IPERF_FLAG_SET(cfg.flag, IPERF_FLAG_SERVER);
     cfg.time = IPERF_DEFAULT_TIME;
-    cfg.type = IPERF_IP_TYPE_IPV4;
+    cfg.source.type = ESP_IPADDR_TYPE_V4;
+    cfg.destination.type = ESP_IPADDR_TYPE_V4;
     cfg.len_send_buf = OT_IPERF_DEFAULT_LEN;
     cfg.format = KBITS_PER_SEC;
     if (aArgsLength == 0) {
@@ -58,7 +61,8 @@ otError esp_ot_process_iperf(void *aContext, uint8_t aArgsLength, char *aArgs[])
                 IPERF_FLAG_SET(cfg.flag, IPERF_FLAG_SERVER);
                 IPERF_FLAG_CLR(cfg.flag, IPERF_FLAG_CLIENT);
             } else if (strcmp(aArgs[i], "-V") == 0) {
-                cfg.type = IPERF_IP_TYPE_IPV6;
+                cfg.source.type = ESP_IPADDR_TYPE_V6;
+                cfg.destination.type = ESP_IPADDR_TYPE_V6;
             } else if (strcmp(aArgs[i], "-u") == 0) {
                 IPERF_FLAG_SET(cfg.flag, IPERF_FLAG_UDP);
                 IPERF_FLAG_CLR(cfg.flag, IPERF_FLAG_TCP);
@@ -96,11 +100,10 @@ otError esp_ot_process_iperf(void *aContext, uint8_t aArgsLength, char *aArgs[])
                     cfg.len_send_buf = atoi(aArgs[i]);
                 }
             } else if (strcmp(aArgs[i], "-a") == 0) {
-                iperf_stop();
                 return OT_ERROR_NONE;
             } else if (strcmp(aArgs[i], "-f") == 0) {
                 i++;
-                const char *unit[3] = {"M", "K", "B"};
+                const char *unit[3] = {"m", "k", "b"};
                 if (i >= aArgsLength) {
                     return OT_ERROR_INVALID_ARGS;
                 } else {
@@ -115,20 +118,55 @@ otError esp_ot_process_iperf(void *aContext, uint8_t aArgsLength, char *aArgs[])
                     }
                 }
                 otCliOutputFormat("f:%sbit/s\n", strcmp(unit[cfg.format], "B") == 0 ? "\0" : unit[cfg.format]);
+            } else if (strcmp(aArgs[i], "-b") == 0) {
+                i++;
+                const char unit[3] = {'M', 'K', 'B'};
+                const int coefficient[3] = {1000000, 1000, 1};
+                int len = strlen(aArgs[i]);
+                int bandwidth = 0;
+                char real_unit = aArgs[i][len - 1];
+                if (i >= aArgsLength || len < 2) {
+                    return OT_ERROR_INVALID_ARGS;
+                } else {
+                    for (uint8_t idx = 0; idx <= 3; idx++) {
+                        if (idx == 3) {
+                            return OT_ERROR_INVALID_ARGS;
+                        }
+                        if (real_unit == unit[idx]) {
+                            char bandwidth_str[32];
+                            memcpy(bandwidth_str, aArgs[i], len - 1);
+                            bandwidth_str[len - 1] = '\0';
+                            bandwidth = atoi(bandwidth_str);
+                            if (bandwidth == 0) {
+                                return OT_ERROR_INVALID_ARGS;
+                            }
+                            otCliOutputFormat("b:%d%cbit/s\n", bandwidth, real_unit);
+                            bandwidth *= coefficient[idx];
+                            cfg.bw_lim = bandwidth;
+                            break;
+                        }
+                    }
+                }
             }
         }
         if (client_flag) {
-            if (cfg.type == IPERF_IP_TYPE_IPV4) {
-                cfg.destination_ip4 = inet_addr(s_dest_ip_addr);
-                char ip_addr[50];
-                strncpy(ip_addr, inet_ntoa(cfg.destination_ip4), sizeof(ip_addr));
-                otCliOutputFormat("ip:%s\n", ip_addr);
+            if (cfg.destination.type == ESP_IPADDR_TYPE_V4) {
+                if (esp_netif_str_to_ip4(s_dest_ip_addr, &cfg.destination.u_addr.ip4) != ESP_OK) {
+                    ESP_LOGE(OT_EXT_CLI_TAG, "Failed to convert");
+                    return OT_ERROR_NONE;
+                }
+                if (esp_netif_str_to_ip4(s_src_ip_addr, &cfg.destination.u_addr.ip4) != ESP_OK) {
+                    ESP_LOGE(OT_EXT_CLI_TAG, "Failed to convert");
+                    return OT_ERROR_NONE;
+                }
             } else {
-                cfg.destination_ip6 = s_dest_ip_addr;
-                otCliOutputFormat("ip:%s\n", cfg.destination_ip6);
+                if (esp_netif_str_to_ip6(s_dest_ip_addr, &cfg.destination.u_addr.ip6) != ESP_OK) {
+                    ESP_LOGE(OT_EXT_CLI_TAG, "Failed to convert");
+                    return OT_ERROR_NONE;
+                }
             }
         }
-        iperf_start(&cfg);
+        iperf_start_instance(&cfg);
     }
     return OT_ERROR_NONE;
 }
