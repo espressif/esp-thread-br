@@ -115,6 +115,35 @@ otError esp_ot_process_iperf(void *aContext, uint8_t aArgsLength, char *aArgs[])
                     }
                 }
                 otCliOutputFormat("f:%sbit/s\n", strcmp(unit[cfg.format], "B") == 0 ? "\0" : unit[cfg.format]);
+            } else if (strcmp(aArgs[i], "-b") == 0) {
+                i++;
+                const char unit[3] = {'M', 'K', 'B'};
+                const int coefficient[3] = {1000000, 1000, 1};
+                int len = strlen(aArgs[i]);
+                int bandwidth = 0;
+                char real_unit = aArgs[i][len - 1];
+                if (i >= aArgsLength || len < 2) {
+                    return OT_ERROR_INVALID_ARGS;
+                } else {
+                    for (uint8_t idx = 0; idx <= 3; idx++) {
+                        if (idx == 3) {
+                            return OT_ERROR_INVALID_ARGS;
+                        }
+                        if (real_unit == unit[idx]) {
+                            char bandwidth_str[32];
+                            memcpy(bandwidth_str, aArgs[i], len - 1);
+                            bandwidth_str[len - 1] = '\0';
+                            bandwidth = atoi(bandwidth_str);
+                            if (bandwidth == 0) {
+                                return OT_ERROR_INVALID_ARGS;
+                            }
+                            otCliOutputFormat("b:%d%cbit/s\n", bandwidth, real_unit);
+                            bandwidth *= coefficient[idx];
+                            cfg.bw_lim = bandwidth;
+                            break;
+                        }
+                    }
+                }
             }
         }
         if (client_flag) {
