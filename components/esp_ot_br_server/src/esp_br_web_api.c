@@ -831,7 +831,7 @@ static thread_diagnosticTlv_set_t *s_diagnosticTlv_set = NULL;
 static SemaphoreHandle_t s_diagnostic_semaphore = NULL;
 static const uint8_t kAllTlvTypes[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 16, 17, 19};
 static const char *kMulticastAddrAllRouters = "ff03::2";
-#define DIAGNOSTICS_UPDATE_TIMEINTERVAL 2000 /* ms */
+#define DIAGNOSTICS_UPDATE_TIMEINTERVAL 10000 /* ms */
 
 /**
  * @brief Update the diagnostic Tlv set with @param key and @param diag_list
