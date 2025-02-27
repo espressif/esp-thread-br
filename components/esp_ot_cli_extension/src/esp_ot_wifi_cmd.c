@@ -181,7 +181,7 @@ esp_err_t esp_ot_wifi_connect(const char *ssid, const char *password)
 #if CONFIG_ESP_COEX_SW_COEXIST_ENABLE && CONFIG_OPENTHREAD_RADIO_NATIVE
         ESP_ERROR_CHECK(esp_coex_wifi_i154_enable());
 #endif
-        ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_MAX_MODEM));
+        ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
         handle_wifi_addr_init();
         s_wifi_initialized = true;
     }
