@@ -30,12 +30,8 @@ def get_version_from_main_branch(file_path):
     try:
         # Get the version number from the main branch of the git repository
         result = subprocess.run(['git', 'show', 'main:' + file_path], capture_output=True, text=True)
-        first_line = result.stdout.strip().split('\n')[0]
-        if first_line.startswith('version:'):
-            return first_line.split(":")[1].strip().strip('"')
-        else:
-            print(f"Error: No version found in {file_path} from main branch")
-            return None
+        print("result: ", result)
+        return None
     except Exception as e:
         print(f"Error reading from main branch for {file_path}: {e}")
         return None
@@ -56,6 +52,8 @@ def check_version_increment(main_version, current_version):
         return False
 
     return True
+
+sys.exit(1)
 
 # Perform checks for each of the provided file paths
 for file_path in file_paths:
