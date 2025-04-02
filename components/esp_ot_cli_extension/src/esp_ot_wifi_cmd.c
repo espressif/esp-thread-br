@@ -294,12 +294,10 @@ otError esp_ot_process_wifi_cmd(void *aContext, uint8_t aArgsLength, char *aArgs
         }
         if (esp_ot_wifi_connect(ssid, psk) == ESP_OK) {
             if (!s_border_router_initialized) {
-                esp_openthread_lock_acquire(portMAX_DELAY);
                 esp_openthread_set_backbone_netif(get_example_netif());
                 if (esp_openthread_border_router_init() != ESP_OK) {
                     ESP_LOGE(OT_EXT_CLI_TAG, "Fail to initialize border router");
                 }
-                esp_openthread_lock_release();
                 s_border_router_initialized = true;
             }
             otCliOutputFormat("wifi sta is connected successfully\n");
@@ -416,4 +414,9 @@ esp_err_t esp_ot_wifi_config_clear(void)
     ESP_RETURN_ON_FALSE((s_wifi_config_nvs_handle != 0), ESP_FAIL, OT_EXT_CLI_TAG, "wifi_config NVS handle is invalid");
     ESP_RETURN_ON_ERROR(nvs_erase_all(s_wifi_config_nvs_handle), OT_EXT_CLI_TAG, "Fail to clear wifi configurations");
     return ESP_OK;
+}
+
+esp_ot_wifi_state_t esp_ot_wifi_state_get(void)
+{
+    return s_wifi_state;
 }
