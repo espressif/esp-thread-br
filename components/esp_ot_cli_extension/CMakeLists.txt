@@ -1,5 +1,6 @@
 set(srcs    "src/esp_ot_cli_extension.c"
             "src/esp_ot_curl.c"
+            "src/esp_ot_epskc_key.c"
             "src/esp_ot_heap_diag.c"
             "src/esp_ot_ip.c"
             "src/esp_ot_iperf.c"

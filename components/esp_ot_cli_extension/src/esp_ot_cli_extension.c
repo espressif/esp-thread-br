@@ -9,6 +9,7 @@
 #include "esp_ot_br_lib_compati_check.h"
 #include "esp_ot_curl.h"
 #include "esp_ot_dns64.h"
+#include "esp_ot_epskc_key.h"
 #include "esp_ot_heap_diag.h"
 #include "esp_ot_ip.h"
 #include "esp_ot_iperf.h"
@@ -29,6 +30,7 @@ static const otCliCommand kCommands[] = {
 #if CONFIG_OPENTHREAD_DNS64_CLIENT
     {"dns64server", esp_openthread_process_dns64_server},
 #endif // CONFIG_OPENTHREAD_DNS64_CLIENT
+    {"generatekey", esp_ot_process_epskc_key},
     {"heapdiag", esp_ot_process_heap_diag},
     {"ip", esp_ot_process_ip},
     {"iperf", esp_ot_process_iperf},
