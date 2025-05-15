@@ -138,6 +138,9 @@ static void ot_br_init(void *ctx)
         esp_openthread_lock_acquire(portMAX_DELAY);
         esp_openthread_set_backbone_netif(get_example_netif());
         ESP_ERROR_CHECK(esp_openthread_border_router_init());
+        esp_openthread_lock_release();
+        // Release OT lock to allow Platform UDP bind
+        esp_openthread_lock_acquire(portMAX_DELAY);
 #if CONFIG_EXAMPLE_CONNECT_WIFI
         esp_ot_wifi_border_router_init_flag_set(true);
 #endif
