@@ -2,7 +2,7 @@
 dependencies:
   espressif/mdns: "^1.0.0"
   espressif/esp_ot_cli_extension:
-    version: "~1.2.0"
+    path: ../../../components/esp_ot_cli_extension
   espressif/esp_rcp_update:
     version: "~1.4.0"
   esp_br_http_ota:
@@ -13,6 +13,10 @@ dependencies:
     path: ../../common/thread_border_router
   protocol_examples_common:
     path: ${IDF_PATH}/examples/common_components/protocol_examples_common
+  espressif/iperf-cmd:
+    path: "${IDF_PATH}/../iperf-cmd/iperf-cmd"
+  espressif/iperf:
+    path: "${IDF_PATH}/../iperf-cmd/iperf"
 
   ## Required IDF version
   idf:

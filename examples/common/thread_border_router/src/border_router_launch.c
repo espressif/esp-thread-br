@@ -23,6 +23,7 @@
 #include "esp_ot_cli_extension.h"
 #include "esp_rcp_update.h"
 #include "esp_vfs_eventfd.h"
+#include "iperf_cmd.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "openthread/backbone_router_ftd.h"
@@ -174,6 +175,7 @@ static void ot_task_worker(void *ctx)
 #endif
     esp_openthread_cli_init();
     esp_cli_custom_command_init();
+    ESP_ERROR_CHECK(iperf_cmd_register_iperf());
     esp_openthread_cli_create_task();
     esp_openthread_lock_release();
 
