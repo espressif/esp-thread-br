@@ -50,8 +50,15 @@ void br_m5stack_create_ui(void)
     lv_obj_t *thread_btn = NULL;
     lv_obj_t *epskc_btn = NULL;
     lv_obj_t *factoryreset_btn = NULL;
+#if CONFIG_OPENTHREAD_BATTERY_LEVEL
+    lv_timer_t *timer = lv_timer_create((lv_timer_cb_t)br_m5stack_add_battery_level,
+                                        CONFIG_OPENTHREAD_BATTERY_POLL_PERIOD * 1000, lv_layer_top());
+#endif
 
     br_m5stack_add_esp_tiny_logo(lv_layer_top());
+#if CONFIG_OPENTHREAD_BATTERY_LEVEL
+    br_m5stack_add_battery_level(timer);
+#endif
 
     s_main_page = br_m5stack_create_blank_page(lv_scr_act());
     ESP_GOTO_ON_FALSE(s_main_page, ESP_FAIL, exit, BR_M5STACK_TAG, "Failed to create the main page");

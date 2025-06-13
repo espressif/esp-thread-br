@@ -23,6 +23,9 @@ static br_m5stack_kb_callback_t br_m5stack_kb_callback = NULL;
 static br_m5stack_kb_context_t kb_context;
 static lv_obj_t *s_base_page = NULL;
 static lv_obj_t *s_warning_page = NULL;
+#if CONFIG_OPENTHREAD_BATTERY_LEVEL
+static lv_obj_t *s_battery_label = NULL;
+#endif
 
 void br_m5stack_delete_page_from_button(lv_event_t *e)
 {
@@ -68,6 +71,168 @@ void br_m5stack_display_page_from_button(lv_event_t *e)
     ESP_RETURN_ON_FALSE(page, , BR_M5STACK_TAG, "Failed to get the page for display");
     br_m5stack_display_page(page);
 }
+
+#if CONFIG_OPENTHREAD_BATTERY_LEVEL
+static uint8_t get_battery_charging_state(void)
+{
+    uint8_t reg = 0x01; // AXP2101 power mode register
+    uint8_t data[1] = {0};
+
+    ESP_RETURN_ON_ERROR(
+        i2c_master_write_to_device(BSP_I2C_NUM, BSP_AXP2101_ADDR, &reg, sizeof(reg), 1000 / portTICK_PERIOD_MS),
+        BR_M5STACK_TAG, "I2C write failed");
+    ESP_RETURN_ON_ERROR(
+        i2c_master_read_from_device(BSP_I2C_NUM, BSP_AXP2101_ADDR, data, sizeof(data), 1000 / portTICK_PERIOD_MS),
+        BR_M5STACK_TAG, "I2C read failed");
+
+    uint8_t chg_status = data[0] & 0x07;
+
+    if (chg_status == 0x04) {
+        return 3; // Charge completed
+    } else {
+        // Bits 6:5 represent charging status
+        return (data[0] >> 5) & 0x03;
+    }
+}
+
+static uint16_t get_axp2101_vbat_millivolts(void)
+{
+    uint8_t reg = 0x34;
+    uint8_t data[2] = {0};
+
+    ESP_RETURN_ON_ERROR(
+        i2c_master_write_to_device(BSP_I2C_NUM, BSP_AXP2101_ADDR, &reg, sizeof(reg), 1000 / portTICK_PERIOD_MS),
+        BR_M5STACK_TAG, "I2C write failed");
+    ESP_RETURN_ON_ERROR(
+        i2c_master_read_from_device(BSP_I2C_NUM, BSP_AXP2101_ADDR, data, sizeof(data), 1000 / portTICK_PERIOD_MS),
+        BR_M5STACK_TAG, "I2C read failed");
+
+    uint16_t raw = ((data[0] & 0x3F) << 8) | data[1];
+    return raw;
+}
+
+uint8_t axp2101_vbat_percent_nonlinear_mv(uint16_t avg_mv, uint8_t charging_state)
+{
+    const vbat_table_t *table = (charging_state == 1) ? vbat_mv_table_charging : vbat_mv_table_discharging;
+
+    size_t n = (charging_state == 1) ? sizeof(vbat_mv_table_charging) / sizeof(vbat_mv_table_charging[0])
+                                     : sizeof(vbat_mv_table_discharging) / sizeof(vbat_mv_table_discharging[0]);
+
+    if (avg_mv >= table[0].mv)
+        return 100;
+    if (avg_mv <= table[n - 1].mv)
+        return 0;
+
+    for (size_t i = 1; i < n; ++i) {
+        if (avg_mv >= table[i].mv) {
+            uint16_t mv_high = table[i - 1].mv;
+            uint16_t mv_low = table[i].mv;
+            uint8_t pct_high = table[i - 1].percent;
+            uint8_t pct_low = table[i].percent;
+
+            uint16_t mv_range = mv_high - mv_low;
+            uint16_t mv_offset = avg_mv - mv_low;
+
+            return pct_low + (uint8_t)(((uint32_t)(pct_high - pct_low) * mv_offset) / mv_range);
+        }
+    }
+
+    return 0;
+}
+
+void br_m5stack_add_battery_level(lv_timer_t *timer)
+{
+    lv_obj_t *page = (lv_obj_t *)timer->user_data;
+
+    uint8_t charging_state = get_battery_charging_state();
+    uint16_t mv = get_axp2101_vbat_millivolts();
+
+    // Get moving average of last 10 readings
+    static uint16_t mv_history[AXP2101_AVG_COUNT] = {0};
+    static size_t index = 0;
+    static uint8_t last_charging_state = 0xFF;
+    uint32_t sum = 0;
+    uint16_t avg_mv;
+    uint8_t percent;
+
+    char buf[50];
+    char batt_txt[64];
+    lv_color_t batt_color;
+
+    if (s_battery_label == NULL) {
+        s_battery_label = br_m5stack_create_label(page, LV_SYMBOL_BATTERY_FULL, &lv_font_montserrat_10,
+                                                  lv_color_black(), LV_ALIGN_TOP_MID, 0, 0);
+        lv_obj_set_style_text_align(s_battery_label, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+    }
+
+    if (charging_state != last_charging_state) {
+        for (size_t i = 0; i < AXP2101_AVG_COUNT; ++i) {
+            mv_history[i] = mv;
+        }
+        index = 0;
+        last_charging_state = charging_state;
+    }
+
+    mv_history[index] = mv;
+    index = (index + 1) % AXP2101_AVG_COUNT;
+
+    for (size_t i = 0; i < AXP2101_AVG_COUNT; ++i) {
+        sum += mv_history[i];
+    }
+
+    avg_mv = (uint16_t)(sum / AXP2101_AVG_COUNT);
+    percent = axp2101_vbat_percent_nonlinear_mv(avg_mv, charging_state);
+
+    snprintf(buf, sizeof(buf), "%u%% ", percent);
+
+    batt_color = (charging_state == 3) ? lv_color_make(0x00, 0x00, 0x7F) : // Done charging = blue
+        (charging_state == 1)   ? lv_color_make(0x00, 0x6F, 0x00)          // Charging = green
+        : (charging_state == 2) ? lv_color_make(0x9F, 0x6F, 0x00)          // Discharging = orange
+                                : lv_color_make(0x9F, 0x00, 0x00);         // Not connected = red
+
+    switch (charging_state) {
+    case 3:                                           // Done charging
+        batt_color = lv_color_make(0x00, 0x00, 0x7F); // Blue
+        strcat(buf, LV_SYMBOL_BATTERY_FULL);
+        break;
+    case 1:                                           // Charging
+        batt_color = lv_color_make(0x00, 0x6F, 0x00); // Green
+        strcat(buf, LV_SYMBOL_CHARGE);
+        break;
+    case 2:                                           // Discharging
+        batt_color = lv_color_make(0x9F, 0x6F, 0x00); // Orange
+        if (percent > 90) {
+            strcat(buf, LV_SYMBOL_BATTERY_FULL);
+        } else if (percent > 70) {
+            strcat(buf, LV_SYMBOL_BATTERY_3);
+        } else if (percent > 30) {
+            strcat(buf, LV_SYMBOL_BATTERY_2);
+        } else if (percent > 10) {
+            strcat(buf, LV_SYMBOL_BATTERY_1);
+        } else {
+            strcat(buf, LV_SYMBOL_BATTERY_EMPTY);
+        }
+        break;
+    default:                                          // Not connected
+        batt_color = lv_color_make(0x9F, 0x00, 0x00); // Red
+        snprintf(buf, sizeof(buf), "%s%s", LV_SYMBOL_USB, " No batt.\nconnected");
+        break;
+    }
+
+#if CONFIG_OPENTHREAD_BATTERY_VOLTAGE
+    if (charging_state != 0) {
+        snprintf(batt_txt, sizeof(batt_txt), "%s\n%u.%03uV", buf, avg_mv / 1000, avg_mv % 1000);
+    } else {
+#endif
+        strncpy(batt_txt, buf, sizeof(batt_txt));
+#if CONFIG_OPENTHREAD_BATTERY_VOLTAGE
+    }
+#endif
+
+    lv_label_set_text(s_battery_label, batt_txt);
+    lv_obj_set_style_text_color(s_battery_label, batt_color, LV_STATE_DEFAULT);
+}
+#endif // CONFIG_OPENTHREAD_BATTERY_LEVEL
 
 void br_m5stack_add_esp_tiny_logo(lv_obj_t *page)
 {

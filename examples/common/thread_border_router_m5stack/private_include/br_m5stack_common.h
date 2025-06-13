@@ -45,6 +45,25 @@ typedef char br_m5stack_err_msg_t[128];
         }                                                \
     } while (0)
 
+#if CONFIG_OPENTHREAD_BATTERY_LEVEL
+#define BSP_AXP2101_ADDR 0x34
+#define AXP2101_AVG_COUNT 10
+
+typedef struct {
+    uint16_t mv;
+    uint8_t percent;
+} vbat_table_t;
+
+static const vbat_table_t vbat_mv_table_discharging[] = {
+    {3980, 100}, {3850, 85}, {3700, 55}, {3630, 30}, {3550, 5}, {3520, 4}, {3475, 3}, {3410, 2}, {3335, 1}, {3200, 0},
+};
+
+static const vbat_table_t vbat_mv_table_charging[] = {
+    {4200, 100}, {4182, 98}, {4166, 96}, {4152, 94}, {4140, 92}, {4130, 90}, {4080, 80}, {4030, 70}, {3900, 40},
+    {3800, 7},   {3790, 6},  {3770, 5},  {3730, 4},  {3670, 3},  {3570, 2},  {3430, 1},  {3250, 0},
+};
+#endif
+
 void br_m5stack_delete_page_from_button(lv_event_t *e);
 
 void br_m5stack_hidden_page_from_button(lv_event_t *e);
@@ -62,6 +81,10 @@ lv_obj_t *br_m5stack_create_label(lv_obj_t *parent, const char *txt, const lv_fo
 void br_m5stack_modify_label(lv_obj_t *obj, const char *txt);
 
 void br_m5stack_add_esp_tiny_logo(lv_obj_t *page);
+
+#if CONFIG_OPENTHREAD_BATTERY_LEVEL
+void br_m5stack_add_battery_level(lv_timer_t *timer);
+#endif
 
 lv_obj_t *br_m5stack_create_blank_page(lv_obj_t *parent);
 

@@ -12,4 +12,27 @@ menu "ESP Thread Border Router M5Stack Example"
         help
             Set the UDP port to use with the ephemeral key.
 
+    config OPENTHREAD_BATTERY_LEVEL
+        bool "Display current remaining battery percentage"
+        default y
+        select LV_FONT_MONTSERRAT_10
+        help
+            Creates an additional task to monitor battery percentage.
+
+    menu "Battery level config"
+        config OPENTHREAD_BATTERY_POLL_PERIOD
+            int "Battery percentage poll period (s)"
+            depends on OPENTHREAD_BATTERY_LEVEL
+            default 10
+            help
+                Set how often the battery voltage should be polled.
+
+        config OPENTHREAD_BATTERY_VOLTAGE
+            bool "Display battery voltage"
+            depends on OPENTHREAD_BATTERY_LEVEL
+            default y
+            help
+                Display battery voltage measured by ADC.
+    endmenu
+
 endmenu

@@ -200,5 +200,5 @@ void launch_openthread_border_router(const esp_openthread_platform_config_t *pla
     OT_UNUSED_VARIABLE(update_config);
 #endif
 
-    xTaskCreate(ot_task_worker, "ot_br_main", 8192, xTaskGetCurrentTaskHandle(), 5, NULL);
+    xTaskCreate(ot_task_worker, "ot_br_main", 8192, xTaskGetCurrentTaskHandle(), 6, NULL);
 }
