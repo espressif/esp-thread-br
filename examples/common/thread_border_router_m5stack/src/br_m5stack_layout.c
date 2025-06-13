@@ -8,6 +8,9 @@
 #include "br_m5stack_layout.h"
 #include "br_m5stack_common.h"
 #include "br_m5stack_epskc_page.h"
+#if CONFIG_OPENTHREAD_DIM_INACTIVE_SCREEN
+#include "br_m5stack_screen_dimming.h"
+#endif
 #include "br_m5stack_thread_page.h"
 #include "br_m5stack_wifi_page.h"
 
@@ -53,6 +56,10 @@ void br_m5stack_create_ui(void)
 #if CONFIG_OPENTHREAD_BATTERY_LEVEL
     lv_timer_t *timer = lv_timer_create((lv_timer_cb_t)br_m5stack_add_battery_level,
                                         CONFIG_OPENTHREAD_BATTERY_POLL_PERIOD * 1000, lv_layer_top());
+#endif
+
+#if CONFIG_OPENTHREAD_DIM_INACTIVE_SCREEN
+    setup_inactivity_monitor();
 #endif
 
     br_m5stack_add_esp_tiny_logo(lv_layer_top());

@@ -35,4 +35,25 @@ menu "ESP Thread Border Router M5Stack Example"
                 Display battery voltage measured by ADC.
     endmenu
 
+    config OPENTHREAD_DIM_INACTIVE_SCREEN
+        bool "Dim screen after inactive period"
+        default y
+        help
+            Reduces screen brightness after specified period of inactivity.
+
+    menu "Dim inactive screen config"
+        config OPENTHREAD_INACTIVE_SCREEN_TIMEOUT
+            int "Display inactive timout (s)"
+            default 10
+            help
+                Set the timeout for inactivity.
+
+        config OPENTHREAD_DIMMED_BRIGHTNESS
+            int "Dimmed display brightness"
+            default 30
+            range 0 100
+            help
+                Set the display brightness when dimmed.
+    endmenu
+
 endmenu

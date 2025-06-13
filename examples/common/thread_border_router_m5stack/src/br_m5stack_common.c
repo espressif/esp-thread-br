@@ -6,6 +6,9 @@
  */
 
 #include "br_m5stack_common.h"
+#if CONFIG_OPENTHREAD_DIM_INACTIVE_SCREEN
+#include "br_m5stack_screen_dimming.h"
+#endif
 
 #include "esp_check.h"
 #include "esp_err.h"
@@ -285,6 +288,10 @@ lv_obj_t *br_m5stack_create_button(lv_coord_t w, lv_coord_t h, lv_event_cb_t eve
     lv_obj_set_width(label, w - 10);
     lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
 
+#if CONFIG_OPENTHREAD_DIM_INACTIVE_SCREEN
+    add_touch_event_handler(btn);
+#endif
+
 exit:
     if (ret != ESP_OK) {
         BR_M5STACK_DELETE_OBJ_IF_EXIST(btn);
@@ -302,6 +309,10 @@ lv_obj_t *br_m5stack_create_label(lv_obj_t *parent, const char *txt, const lv_fo
     lv_obj_set_style_text_font(label, font, LV_PART_MAIN);
     lv_obj_align(label, align, x, y);
 
+#if CONFIG_OPENTHREAD_DIM_INACTIVE_SCREEN
+    add_touch_event_handler(label);
+#endif
+
     return label;
 }
 
@@ -318,6 +329,10 @@ lv_obj_t *br_m5stack_create_blank_page(lv_obj_t *parent)
     lv_obj_set_style_bg_color(new_page, lv_obj_get_style_bg_color(parent, LV_STATE_DEFAULT), LV_STATE_DEFAULT);
     lv_obj_center(new_page);
     lv_obj_set_style_pad_all(new_page, 0, LV_PART_MAIN);
+
+#if CONFIG_OPENTHREAD_DIM_INACTIVE_SCREEN
+    add_touch_event_handler(new_page);
+#endif
 
     return new_page;
 }
@@ -409,6 +424,10 @@ lv_obj_t *br_m5stack_create_warn(char *warning, uint32_t delay_ms)
     if (delay_ms != 0) {
         lv_timer_create(warning_page_cb, delay_ms, NULL);
     }
+
+#if CONFIG_OPENTHREAD_DIM_INACTIVE_SCREEN
+    add_touch_event_handler(s_warning_page);
+#endif
 
 exit:
     if (ret != ESP_OK) {
