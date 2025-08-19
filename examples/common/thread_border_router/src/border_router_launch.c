@@ -36,6 +36,7 @@
 #include "openthread/platform/radio.h"
 #include "openthread/tasklet.h"
 #include "openthread/thread_ftd.h"
+#include "factory_test.h"
 
 #if CONFIG_OPENTHREAD_CLI_WIFI
 #include "esp_ot_wifi_cmd.h"
@@ -178,6 +179,7 @@ static void ot_task_worker(void *ctx)
     esp_openthread_lock_release();
 
     xTaskCreate(ot_br_init, "ot_br_init", 6144, NULL, 4, NULL);
+    launch_tbr_factory_test();
     // Run the main loop
     esp_openthread_launch_mainloop();
 

@@ -1,0 +1,1 @@
+void launch_tbr_factory_test(void);
