@@ -86,15 +86,10 @@
     }
 #endif
 
-#if CONFIG_OPENTHREAD_CONSOLE_TYPE_UART
-#error Console UART is not available on M5Stack. Use USB Serial JTAG for console output.
-#elif CONFIG_OPENTHREAD_CONSOLE_TYPE_USB_SERIAL_JTAG
-#define ESP_OPENTHREAD_DEFAULT_HOST_CONFIG()                        \
-    {                                                               \
-        .host_connection_mode = HOST_CONNECTION_MODE_CLI_USB,       \
-        .host_usb_config = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT(), \
+#define ESP_OPENTHREAD_DEFAULT_HOST_CONFIG()               \
+    {                                                      \
+        .host_connection_mode = HOST_CONNECTION_MODE_NONE, \
     }
-#endif
 
 #define ESP_OPENTHREAD_DEFAULT_PORT_CONFIG()                                            \
     {                                                                                   \

@@ -11,7 +11,7 @@ Clone the `esp-idf <https://github.com/espressif/esp-idf>`_ and the `esp-thread-
 
 Refer to the specific tags for each stable release at `esp-thread-br releases <https://github.com/espressif/esp-thread-br/releases>`_.
 
-Follow the steps below to obtain the latest esp-thread-br master branch and the recommended ESP-IDF version `v5.4.2 <https://github.com/espressif/esp-idf/tree/v5.4.2>`_ release:
+Follow the steps below to obtain the latest esp-thread-br master branch and the recommended ESP-IDF commit `a4710cc <https://github.com/espressif/esp-idf/commit/a4710cc2061ef390b5cf0bde499a4f4b5780d484>`_:
 
 .. code-block:: bash
 
@@ -23,7 +23,7 @@ Follow the steps below to obtain the latest esp-thread-br master branch and the 
 
 .. code-block:: bash
 
-   git checkout v5.4.2
+   git checkout a4710cc2061ef390b5cf0bde499a4f4b5780d484
 
 .. code-block:: bash
 
@@ -274,9 +274,9 @@ Ethernet Border Router:
 
 2.1.4.1. Connect the Wi-Fi and Form the Thread Network
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-If enable ``OPENTHREAD_BR_AUTO_START`` option, just skip this step.
+If enable ``OPENTHREAD_NETWORK_AUTO_START`` option, just skip this step.
 
-If disable ``OPENTHREAD_BR_AUTO_START`` option, you need to setup the network manually. The following CLI commands can be used to connect Wi-Fi and form a Thread network:
+If disable ``OPENTHREAD_NETWORK_AUTO_START`` option, you need to setup the network manually. The following CLI commands can be used to connect Wi-Fi and form a Thread network:
 
 .. code-block::
 

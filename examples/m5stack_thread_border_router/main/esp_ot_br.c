@@ -15,6 +15,7 @@
 #include "esp_netif.h"
 #include "esp_openthread.h"
 #include "esp_openthread_border_router.h"
+#include "esp_openthread_netif_glue.h"
 #include "esp_openthread_types.h"
 #include "esp_ot_config.h"
 #include "esp_ot_ota_commands.h"
@@ -85,10 +86,14 @@ void app_main(void)
         .max_fds = max_eventfd,
     };
 
-    esp_openthread_platform_config_t platform_config = {
-        .radio_config = ESP_OPENTHREAD_DEFAULT_RADIO_CONFIG(),
-        .host_config = ESP_OPENTHREAD_DEFAULT_HOST_CONFIG(),
-        .port_config = ESP_OPENTHREAD_DEFAULT_PORT_CONFIG(),
+    esp_openthread_config_t openthread_config = {
+        .netif_config = ESP_NETIF_DEFAULT_OPENTHREAD(),
+        .platform_config =
+            {
+                .radio_config = ESP_OPENTHREAD_DEFAULT_RADIO_CONFIG(),
+                .host_config = ESP_OPENTHREAD_DEFAULT_HOST_CONFIG(),
+                .port_config = ESP_OPENTHREAD_DEFAULT_PORT_CONFIG(),
+            },
     };
     esp_rcp_update_config_t rcp_update_config = ESP_OPENTHREAD_RCP_UPDATE_CONFIG();
     ESP_ERROR_CHECK(esp_vfs_eventfd_register(&eventfd_config));
@@ -121,6 +126,6 @@ void app_main(void)
     esp_br_web_start("/spiffs");
 #endif
 
+    launch_openthread_border_router(&openthread_config, &rcp_update_config);
     ESP_ERROR_CHECK(border_router_m5stack_init());
-    launch_openthread_border_router(&platform_config, &rcp_update_config);
 }

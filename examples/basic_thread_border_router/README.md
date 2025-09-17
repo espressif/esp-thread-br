@@ -14,7 +14,7 @@ Please refer to [ESP Thread Border Router Hardware](../../README.md##Hardware-Pl
 
 Refer to [ESP-IDF Get Started](https://docs.espressif.com/projects/esp-idf/en/latest/esp32s3/get-started/index.html).
 
-Currently, it is recommended to use ESP-IDF [v5.4.2](https://github.com/espressif/esp-idf/tree/v5.4.2) release.
+Currently, it is recommended to use ESP-IDF commit [a4710cc](https://github.com/espressif/esp-idf/commit/a4710cc2061ef390b5cf0bde499a4f4b5780d484).
 
 ### Configure the project
 
@@ -35,7 +35,7 @@ idf.py set-target <target>
 
 The host could be pre-configured with `OPENTHREAD_RADIO_SPINEL_UART` or `OPENTHREAD_RADIO_SPINEL_SPI` to select UART or SPI to access the Radio Co-Processor.
 
-If the `OPENTHREAD_BR_AUTO_START` option is enabled, the device will connect to the configured Wi-Fi and form Thread network automatically then act as the border router:
+If the `OPENTHREAD_NETWORK_AUTO_START` option is enabled, the device will connect to the configured Wi-Fi and form Thread network automatically then act as the border router:
 - The Wi-Fi network's ssid and psk needs to be pre-configured with `EXAMPLE_WIFI_SSID` and `EXAMPLE_WIFI_PASSWORD`. In this mode, the device will first attempt to use the Wi-Fi SSID and password stored in NVS. If no Wi-Fi information is stored, it will then use the pre-configured ssid and psk.
 - The Thread network parameters could be pre-configured with `OPENTHREAD_NETWORK_xx` options.
 
@@ -57,7 +57,7 @@ Build the project and flash it to the board, then run monitor tool to view seria
 idf.py -p PORT build erase-flash flash monitor
 ```
 
-If the `OPENTHREAD_BR_AUTO_START` option is not enabled, you need to manually configure the networks with CLI commands.
+If the `OPENTHREAD_NETWORK_AUTO_START` option is not enabled, you need to manually configure the networks with CLI commands.
 
 `wifi` command can be used to configure the Wi-Fi network.
 

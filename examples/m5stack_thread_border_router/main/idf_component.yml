@@ -18,6 +18,10 @@ dependencies:
   espressif/m5stack_core_s3:
     version: "^1.1.0"
   lvgl/lvgl: "==8.4.0"
+  ot_examples_br:
+    path: ${IDF_PATH}/examples/openthread/ot_common_components/ot_examples_br
+  ot_examples_common:
+    path: ${IDF_PATH}/examples/openthread/ot_common_components/ot_examples_common
 
   ## Required IDF version
   idf:

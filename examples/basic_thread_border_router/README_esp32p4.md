@@ -45,7 +45,7 @@ ESP32-P4 pin        | ESP32-C6 pin
 
 #### Build, Flash, and Run
 
-> The `OPENTHREAD_BR_AUTO_START` option is enabled by default, you may choose to configure the `Thread Operational Dataset` options in menuconfig before building.
+> The `OPENTHREAD_NETWORK_AUTO_START` option is enabled by default, you may choose to configure the `Thread Operational Dataset` options in menuconfig before building.
 
 Build the project and flash it to the board, then run monitor tool to view serial output:
 
