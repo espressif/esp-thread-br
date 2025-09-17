@@ -274,9 +274,9 @@ Ethernet Border Router:
 
 2.1.4.1. Connect the Wi-Fi and Form the Thread Network
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-If enable ``OPENTHREAD_BR_AUTO_START`` option, just skip this step.
+If enable ``OPENTHREAD_NETWORK_AUTO_START`` option, just skip this step.
 
-If disable ``OPENTHREAD_BR_AUTO_START`` option, you need to setup the network manually. The following CLI commands can be used to connect Wi-Fi and form a Thread network:
+If disable ``OPENTHREAD_NETWORK_AUTO_START`` option, you need to setup the network manually. The following CLI commands can be used to connect Wi-Fi and form a Thread network:
 
 .. code-block::
 

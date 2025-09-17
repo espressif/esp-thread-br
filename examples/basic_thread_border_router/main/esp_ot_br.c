@@ -29,10 +29,6 @@
 #include "border_router_launch.h"
 #include "esp_br_web.h"
 
-#if CONFIG_EXTERNAL_COEX_ENABLE
-#include "esp_coexist.h"
-#endif
-
 #define TAG "esp_ot_br"
 
 extern const uint8_t server_cert_pem_start[] asm("_binary_ca_cert_pem_start");
@@ -54,15 +50,6 @@ static esp_err_t init_spiffs(void)
 #endif
     return ESP_OK;
 }
-
-#if CONFIG_EXTERNAL_COEX_ENABLE
-static void ot_br_external_coexist_init(void)
-{
-    esp_external_coex_gpio_set_t gpio_pin = ESP_OPENTHREAD_DEFAULT_EXTERNAL_COEX_CONFIG();
-    esp_external_coex_set_work_mode(EXTERNAL_COEX_LEADER_ROLE);
-    ESP_ERROR_CHECK(esp_enable_extern_coex_gpio_pin(CONFIG_EXTERNAL_COEX_WIRE_TYPE, gpio_pin));
-}
-#endif /* CONFIG_EXTERNAL_COEX_ENABLE */
 
 void app_main(void)
 {
@@ -96,15 +83,6 @@ void app_main(void)
     ESP_ERROR_CHECK(init_spiffs());
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
-
-#if !CONFIG_OPENTHREAD_BR_AUTO_START && CONFIG_EXAMPLE_CONNECT_ETHERNET
-// TODO: Add a mechanism for connecting ETH manually.
-#error Currently we do not support a manual way to connect ETH, if you want to use ETH, please enable OPENTHREAD_BR_AUTO_START.
-#endif
-
-#if CONFIG_EXTERNAL_COEX_ENABLE
-    ot_br_external_coexist_init();
-#endif // CONFIG_EXTERNAL_COEX_ENABLE
 
     ESP_ERROR_CHECK(mdns_init());
     ESP_ERROR_CHECK(mdns_hostname_set("esp-ot-br"));
