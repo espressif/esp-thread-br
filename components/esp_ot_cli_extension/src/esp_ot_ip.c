@@ -18,13 +18,14 @@
 #include "lwip/inet.h"
 #include "lwip/mld6.h"
 #include "lwip/netif.h"
+#include "lwip/tcpip.h"
 #include "openthread/cli.h"
 
 #if CONFIG_OPENTHREAD_CLI_WIFI
 ESP_EVENT_DECLARE_BASE(WIFI_ADDRESS_EVENT);
 #endif
 
-static void print_ip_address(void)
+static void print_ip_address(void *ctx)
 {
     struct netif *netif;
     NETIF_FOREACH(netif)
@@ -49,28 +50,35 @@ static void print_ip_address(void)
     }
 }
 
-bool is_netif_exist(const char *if_name)
+static esp_err_t is_netif_exist(void *ctx)
 {
+    const char *if_name = (const char *)ctx;
     if (strlen(if_name) != 2) {
-        otCliOutputFormat("no such netif: %s\n", if_name);
-        return false;
+        printf("no such netif: %s\n", if_name);
+        return ESP_ERR_NOT_FOUND;
     }
     struct netif *netif;
     NETIF_FOREACH(netif)
     {
         if (netif_is_up(netif) && netif_is_link_up(netif)) {
             if (if_name[0] == netif->name[0] && if_name[1] == netif->name[1]) {
-                return true;
+                return ESP_OK;
             }
         }
     }
-    otCliOutputFormat("no such netif: %s\n", if_name);
-    return false;
+    printf("no such netif: %s\n", if_name);
+    return ESP_ERR_NOT_FOUND;
 }
 
 void esp_lwip_add_del_ip(ip_event_add_ip6_t *add_addr, const char *if_name, bool is_add)
 {
-    if (!is_netif_exist(if_name)) {
+    char name[8] = "\0";
+    strcpy(name, if_name);
+    esp_openthread_task_switching_lock_release();
+    esp_err_t err = esp_netif_tcpip_exec(is_netif_exist, name);
+    esp_openthread_task_switching_lock_acquire(portMAX_DELAY);
+
+    if (err != ESP_OK) {
         return;
     }
     bool is_multicast = (add_addr->addr.addr[0] & 0xff) == 0xff;
@@ -128,7 +136,9 @@ otError esp_ot_process_ip(void *aContext, uint8_t aArgsLength, char *aArgs[])
         otCliOutputFormat("del <ifname> <ifaddr>    :     delete an address from an interface of lwip\n");
     } else {
         if (strcmp(aArgs[0], "print") == 0) {
-            print_ip_address();
+            esp_openthread_task_switching_lock_release();
+            tcpip_callback(print_ip_address, NULL);
+            esp_openthread_task_switching_lock_acquire(portMAX_DELAY);
         } else if (strcmp(aArgs[0], "add") == 0) {
             if (aArgsLength != 3) {
                 return OT_ERROR_INVALID_ARGS;
