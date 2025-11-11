@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "esp_check.h"
+#include "esp_debug_helpers.h"
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_openthread.h"
@@ -22,6 +23,7 @@
 #include "esp_openthread_types.h"
 #include "esp_ot_cli_extension.h"
 #include "esp_rcp_update.h"
+#include "esp_timer.h"
 #include "esp_vfs_eventfd.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -51,6 +53,21 @@
 #define RCP_VERSION_MAX_SIZE 100
 
 static esp_openthread_platform_config_t s_openthread_platform_config;
+
+extern int64_t test_time;
+extern bool start_cmd;
+
+static void ot_print_task(void *ctx)
+{
+    while (true) {
+        if (start_cmd && esp_timer_get_time() - test_time > 5000000) {
+            esp_backtrace_print_all_tasks(10);
+        }
+        vTaskDelay(pdMS_TO_TICKS(5000));
+    }
+
+    vTaskDelete(NULL);
+}
 
 #if CONFIG_AUTO_UPDATE_RCP
 static void update_rcp(void)
@@ -175,6 +192,7 @@ static void ot_task_worker(void *ctx)
     esp_openthread_lock_release();
 
     xTaskCreate(ot_br_init, "ot_br_init", 6144, NULL, 4, NULL);
+    xTaskCreate(ot_print_task, "ot_print_task", 2048, NULL, 4, NULL);
     // Run the main loop
     esp_openthread_launch_mainloop();
 
