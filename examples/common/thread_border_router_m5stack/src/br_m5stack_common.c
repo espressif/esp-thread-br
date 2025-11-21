@@ -98,6 +98,21 @@ static uint8_t get_battery_charging_state(void)
     }
 }
 
+static uint8_t get_battery_percentage(void)
+{
+    uint8_t reg = 0xA4;
+    uint8_t data[1] = {0};
+
+    ESP_RETURN_ON_ERROR(
+        i2c_master_write_to_device(BSP_I2C_NUM, BSP_AXP2101_ADDR, &reg, sizeof(reg), 1000 / portTICK_PERIOD_MS),
+        BR_M5STACK_TAG, "I2C write failed");
+    ESP_RETURN_ON_ERROR(
+        i2c_master_read_from_device(BSP_I2C_NUM, BSP_AXP2101_ADDR, data, sizeof(data), 1000 / portTICK_PERIOD_MS),
+        BR_M5STACK_TAG, "I2C read failed");
+
+    return data[0];
+}
+
 static uint16_t get_axp2101_vbat_millivolts(void)
 {
     uint8_t reg = 0x34;
@@ -158,7 +173,7 @@ void br_m5stack_add_battery_level(lv_timer_t *timer)
     uint16_t avg_mv;
     uint8_t percent;
 
-    char buf[50];
+    char buf[30];
     char batt_txt[64];
     lv_color_t batt_color;
 
@@ -224,7 +239,8 @@ void br_m5stack_add_battery_level(lv_timer_t *timer)
 
 #if CONFIG_OPENTHREAD_BATTERY_VOLTAGE
     if (charging_state != 0) {
-        snprintf(batt_txt, sizeof(batt_txt), "%s\n%u.%03uV", buf, avg_mv / 1000, avg_mv % 1000);
+        snprintf(batt_txt, sizeof(batt_txt), "%s\n%u.%03uV\nreg: %u%%", buf, avg_mv / 1000, avg_mv % 1000,
+                 get_battery_percentage());
     } else {
 #endif
         strncpy(batt_txt, buf, sizeof(batt_txt));
