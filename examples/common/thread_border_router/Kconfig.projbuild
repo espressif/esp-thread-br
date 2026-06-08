@@ -21,6 +21,12 @@ menu "ESP Thread Border Router Example"
             bool "Border router M5Stack CoreS3"
             help
                 M5Stack CoreS3
+
+        config ESP_BR_BOARD_M5STACK_TAB5
+            bool "Border router M5Stack Tab5 (ESP32-P4)"
+            help
+                M5Stack Tab5: ESP32-P4 host, on-board ESP32-C6 Wi-Fi (esp-hosted),
+                and a Module Gateway H2 Thread RCP connected over the M-Bus.
     endchoice
 
     menu "Board Configuration"
@@ -29,24 +35,28 @@ menu "ESP Thread Border Router Example"
             default 7 if ESP_BR_BOARD_DEV_KIT
             default 7 if ESP_BR_BOARD_STANDALONE
             default 7 if ESP_BR_BOARD_M5STACK_CORES3
+            default 48 if ESP_BR_BOARD_M5STACK_TAB5
 
         config PIN_TO_RCP_BOOT
             int "Pin to RCP boot"
             default 8 if ESP_BR_BOARD_DEV_KIT
             default 8 if ESP_BR_BOARD_STANDALONE
             default 18 if ESP_BR_BOARD_M5STACK_CORES3
+            default 7 if ESP_BR_BOARD_M5STACK_TAB5
 
         config PIN_TO_RCP_TX
             int "Pin to RCP TX"
             default 17 if ESP_BR_BOARD_DEV_KIT
             default 4 if ESP_BR_BOARD_STANDALONE
             default 10 if ESP_BR_BOARD_M5STACK_CORES3
+            default 16 if ESP_BR_BOARD_M5STACK_TAB5
 
         config PIN_TO_RCP_RX
             int "Pin to RCP RX"
             default 18 if ESP_BR_BOARD_DEV_KIT
             default 5 if ESP_BR_BOARD_STANDALONE
             default 17 if ESP_BR_BOARD_M5STACK_CORES3
+            default 6 if ESP_BR_BOARD_M5STACK_TAB5
 
         config PIN_TO_RCP_CS
             depends on OPENTHREAD_RADIO_SPINEL_SPI
@@ -117,5 +127,15 @@ menu "ESP Thread Border Router Example"
             If enabled, the border router will start a SoftAP (Access Point) mode when no Wi-Fi
             credentials are found or WiFi connection fails. Users can connect to the AP and
             configure Wi-Fi via a web interface at http://192.168.4.1.
+
+    config OPENTHREAD_BR_ONDEVICE_SETUP
+        bool 'Enable on-device (touchscreen) Wi-Fi provisioning'
+        default n
+        help
+            If enabled, Wi-Fi credentials are entered on the device's own touchscreen UI
+            (an AP scan list plus an on-screen keyboard) instead of via the SoftAP web portal.
+            Intended for boards with a display (e.g. M5Stack Tab5). The on-device UI scans and
+            collects credentials, then the launch flow connects in station mode (no SoftAP).
+            Takes precedence over OPENTHREAD_BR_SOFTAP_SETUP when both are set.
 
 endmenu

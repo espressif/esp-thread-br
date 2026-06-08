@@ -1,0 +1,11 @@
+# Name,   Type, SubType, Offset,  Size, Flags
+# Note: if you have increased the bootloader size, make sure to update the offsets to avoid overlap
+# OTA app slots are larger than the CoreS3 example because the ESP32-P4 image also carries
+# esp-hosted + Wi-Fi remote + the MIPI-DSI/LVGL stack. Re-check with `idf.py size` and raise if needed.
+nvs,        data, nvs,      , 0x6000,
+otadata,    data, ota,      , 0x2000,
+phy_init,   data, phy,      , 0x1000,
+ota_0,      app,  ota_0,    , 4096K,
+ota_1,      app,  ota_1,    , 4096K,
+web_storage,data, spiffs,   , 200K,
+rcp_fw,     data, spiffs,   , 640K,

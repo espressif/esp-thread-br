@@ -229,8 +229,12 @@ static esp_err_t wifi_config_start_softap(void)
     // Start DNS server
     wifi_config_dns_server_start();
 
-    // Get MAC address for SSID
-    ESP_ERROR_CHECK(esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP));
+    // Get MAC address for the SSID suffix. ESP_MAC_WIFI_SOFTAP is not available on SoCs
+    // without native Wi-Fi (e.g. ESP32-P4 driving Wi-Fi over esp_wifi_remote / the on-board
+    // C6), where it returns ESP_ERR_NOT_SUPPORTED; fall back to the base MAC there.
+    if (esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP) != ESP_OK) {
+        ESP_ERROR_CHECK(esp_read_mac(mac, ESP_MAC_BASE));
+    }
 
     // Generate SSID: ESP-ThreadBR-XXXX
     snprintf(s_softap_ssid, sizeof(s_softap_ssid), "ESP-ThreadBR-%02X%02X", mac[4], mac[5]);
@@ -280,6 +284,14 @@ static void wifi_config_stop_softap(void)
     esp_wifi_deinit();
 
     if (s_ap_netif) {
+        // Canonical Wi-Fi netif teardown (cf. example_wifi_stop): detach the default Wi-Fi
+        // driver/handlers from the netif BEFORE destroying it. esp_wifi_remote (ESP32-P4 driving
+        // Wi-Fi via the on-board ESP32-C6) tracks its default netifs in a static table that is only
+        // cleared by this call; skipping it leaves the AP netif half-removed, so the subsequent STA
+        // esp_netif_create_wifi() reuses the freed slot and trips lwIP's "netif already added"
+        // assert when switching from SoftAP provisioning to the STA connection. Harmless on native
+        // Wi-Fi (e.g. CoreS3).
+        esp_wifi_clear_default_wifi_driver_and_handlers(s_ap_netif);
         esp_netif_destroy(s_ap_netif);
         s_ap_netif = NULL;
     }

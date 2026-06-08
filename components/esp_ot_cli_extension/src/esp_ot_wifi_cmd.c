@@ -31,6 +31,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
 #include "freertos/portmacro.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "openthread/cli.h"
 
@@ -84,6 +85,12 @@ static nvs_handle_t s_wifi_config_nvs_handle = 0;
 #define SSIDMAXLEN 32
 #define PASSWORDMAXLEN 64
 ESP_EVENT_DEFINE_BASE(WIFI_ADDRESS_EVENT);
+
+/* On-device provisioning credential handoff: the UI fills these via esp_ot_wifi_provision_submit()
+ * and a waiter (the launch task) blocks in esp_ot_wifi_provision_wait() on the semaphore. */
+static char s_prov_ssid[SSIDMAXLEN] = {0};
+static char s_prov_password[PASSWORDMAXLEN] = {0};
+static SemaphoreHandle_t s_prov_sem = NULL;
 
 static void handle_wifi_addr_init(void)
 {
@@ -177,7 +184,9 @@ void esp_ot_wifi_border_router_init_flag_set(bool initialized)
     s_border_router_initialized = initialized;
 }
 
-esp_err_t esp_ot_wifi_connect(const char *ssid, const char *password)
+/* Bring the Wi-Fi station up once. Shared by esp_ot_wifi_connect() and esp_ot_wifi_scan() so that
+ * scanning then connecting reuse a single initialized stack (no esp_wifi_deinit/init churn). */
+static void wifi_ensure_started(void)
 {
     if (!s_wifi_initialized) {
         example_wifi_start();
@@ -188,6 +197,11 @@ esp_err_t esp_ot_wifi_connect(const char *ssid, const char *password)
         handle_wifi_addr_init();
         s_wifi_initialized = true;
     }
+}
+
+esp_err_t esp_ot_wifi_connect(const char *ssid, const char *password)
+{
+    wifi_ensure_started();
 
     if (!s_wifi_handler_registered) {
         ESP_ERROR_CHECK(
@@ -225,6 +239,59 @@ esp_err_t esp_ot_wifi_disconnect(void)
     s_wifi_state = OT_WIFI_DISCONNECTED;
     esp_err_t err = example_wifi_sta_do_disconnect();
     return err;
+}
+
+esp_err_t esp_ot_wifi_scan(wifi_ap_record_t *out_records, uint16_t max, uint16_t *out_count)
+{
+    ESP_RETURN_ON_FALSE(out_records && out_count && max > 0, ESP_ERR_INVALID_ARG, OT_EXT_CLI_TAG,
+                        "invalid scan arguments");
+    wifi_ensure_started();
+
+    wifi_scan_config_t scan_config = {
+        .ssid = NULL,
+        .bssid = NULL,
+        .channel = 0,
+        .show_hidden = false,
+        .scan_type = WIFI_SCAN_TYPE_ACTIVE,
+        .scan_time = {.active = {.min = 100, .max = 300}},
+    };
+    ESP_RETURN_ON_ERROR(esp_wifi_scan_start(&scan_config, true /* block until done */), OT_EXT_CLI_TAG,
+                        "Wi-Fi scan failed");
+
+    uint16_t num = max;
+    ESP_RETURN_ON_ERROR(esp_wifi_scan_get_ap_records(&num, out_records), OT_EXT_CLI_TAG, "failed to read scan results");
+    *out_count = num;
+    return ESP_OK;
+}
+
+esp_err_t esp_ot_wifi_provision_submit(const char *ssid, const char *password)
+{
+    ESP_RETURN_ON_FALSE(s_prov_sem != NULL, ESP_ERR_INVALID_STATE, OT_EXT_CLI_TAG,
+                        "provisioning not initialized (call esp_ot_wifi_config_init)");
+    ESP_RETURN_ON_FALSE(ssid != NULL, ESP_ERR_INVALID_ARG, OT_EXT_CLI_TAG, "ssid required");
+    strncpy(s_prov_ssid, ssid, sizeof(s_prov_ssid) - 1);
+    s_prov_ssid[sizeof(s_prov_ssid) - 1] = '\0';
+    strncpy(s_prov_password, password ? password : "", sizeof(s_prov_password) - 1);
+    s_prov_password[sizeof(s_prov_password) - 1] = '\0';
+    xSemaphoreGive(s_prov_sem);
+    return ESP_OK;
+}
+
+esp_err_t esp_ot_wifi_provision_wait(char *ssid, size_t ssid_len, char *password, size_t pw_len, uint32_t timeout_ms)
+{
+    ESP_RETURN_ON_FALSE(s_prov_sem != NULL, ESP_ERR_INVALID_STATE, OT_EXT_CLI_TAG,
+                        "provisioning not initialized (call esp_ot_wifi_config_init)");
+    ESP_RETURN_ON_FALSE(ssid && password && ssid_len > 0 && pw_len > 0, ESP_ERR_INVALID_ARG, OT_EXT_CLI_TAG,
+                        "invalid wait arguments");
+    TickType_t ticks = (timeout_ms == 0) ? portMAX_DELAY : pdMS_TO_TICKS(timeout_ms);
+    if (xSemaphoreTake(s_prov_sem, ticks) != pdTRUE) {
+        return ESP_ERR_TIMEOUT;
+    }
+    strncpy(ssid, s_prov_ssid, ssid_len - 1);
+    ssid[ssid_len - 1] = '\0';
+    strncpy(password, s_prov_password, pw_len - 1);
+    password[pw_len - 1] = '\0';
+    return ESP_OK;
 }
 
 otError esp_ot_process_wifi_cmd(void *aContext, uint8_t aArgsLength, char *aArgs[])
@@ -371,6 +438,11 @@ esp_err_t esp_ot_wifi_config_init(void)
     if (!s_wifi_config_init) {
         esp_err_t err = nvs_open("wifi_config", NVS_READWRITE, &s_wifi_config_nvs_handle);
         ESP_RETURN_ON_ERROR(err, OT_EXT_CLI_TAG, "Failed to open wifi_config NVS namespace (0x%x)", err);
+        if (s_prov_sem == NULL) {
+            s_prov_sem = xSemaphoreCreateBinary();
+            ESP_RETURN_ON_FALSE(s_prov_sem != NULL, ESP_ERR_NO_MEM, OT_EXT_CLI_TAG,
+                                "Failed to create provisioning semaphore");
+        }
         s_wifi_config_init = true;
     }
     return ESP_OK;

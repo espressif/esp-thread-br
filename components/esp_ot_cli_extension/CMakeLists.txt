@@ -34,7 +34,8 @@ set(include "include")
 
 idf_component_register(SRCS "${srcs}"
                     INCLUDE_DIRS "${include}"
-                    PRIV_REQUIRES lwip openthread esp_netif esp_wifi http_parser esp_http_client esp_coex heap mbedtls nvs_flash esp_eth)
+                    REQUIRES esp_wifi
+                    PRIV_REQUIRES lwip openthread esp_netif http_parser esp_http_client esp_coex heap mbedtls nvs_flash esp_eth)
 
 if(CONFIG_OPENTHREAD_CLI_OTA)
     idf_component_optional_requires(PRIVATE esp_br_http_ota)

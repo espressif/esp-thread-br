@@ -7,6 +7,7 @@
 #pragma once
 
 #include "esp_netif.h"
+#include "esp_wifi.h"
 
 #include <openthread/error.h>
 
@@ -53,6 +54,54 @@ esp_err_t esp_ot_wifi_connect(const char *ssid, const char *password);
  *      - others on failure
  */
 esp_err_t esp_ot_wifi_disconnect(void);
+
+/**
+ * @brief Scan for nearby Wi-Fi access points (station mode).
+ *
+ * Brings the Wi-Fi station up the same way esp_ot_wifi_connect() does (so a subsequent connect reuses
+ * the already-initialized stack, with no re-init), runs a blocking active scan, and copies up to
+ * @p max results into @p out_records. Intended to back an on-device provisioning UI.
+ *
+ * @param[out]  out_records  caller-provided buffer for scan results
+ * @param[in]   max          capacity of @p out_records
+ * @param[out]  out_count    number of records written
+ *
+ * @return
+ *      - ESP_OK on success
+ *      - others on failure
+ */
+esp_err_t esp_ot_wifi_scan(wifi_ap_record_t *out_records, uint16_t max, uint16_t *out_count);
+
+/**
+ * @brief Hand Wi-Fi credentials from an on-device provisioning UI to a waiter.
+ *
+ * Stores the credentials and unblocks a pending esp_ot_wifi_provision_wait(). Requires
+ * esp_ot_wifi_config_init() to have been called.
+ *
+ * @param[in]   ssid      SSID to connect to
+ * @param[in]   password  password (may be NULL/empty for open networks)
+ *
+ * @return
+ *      - ESP_OK on success
+ *      - others on failure
+ */
+esp_err_t esp_ot_wifi_provision_submit(const char *ssid, const char *password);
+
+/**
+ * @brief Block until credentials are submitted via esp_ot_wifi_provision_submit().
+ *
+ * @param[out]  ssid        buffer to receive the SSID
+ * @param[in]   ssid_len    size of @p ssid
+ * @param[out]  password    buffer to receive the password
+ * @param[in]   pw_len      size of @p password
+ * @param[in]   timeout_ms  milliseconds to wait, or 0 to wait forever
+ *
+ * @return
+ *      - ESP_OK on success
+ *      - ESP_ERR_TIMEOUT if no credentials were submitted within the timeout
+ *      - others on failure
+ */
+esp_err_t esp_ot_wifi_provision_wait(char *ssid, size_t ssid_len, char *password, size_t pw_len, uint32_t timeout_ms);
 
 /**
  * @brief This function initializes the nvs for Wi-Fi configurations.

@@ -115,6 +115,17 @@ static void ot_br_init(void *ctx)
     if (has_nvs_wifi_config && esp_ot_wifi_connect(wifi_ssid, wifi_password) == ESP_OK) {
         ESP_LOGI(TAG, "Connected to Wi-Fi: %s", wifi_ssid);
     } else {
+#if CONFIG_OPENTHREAD_BR_ONDEVICE_SETUP
+        // On-device provisioning: the touchscreen UI scans for networks and collects credentials
+        // (AP list + on-screen keyboard). Block until the UI submits credentials, then try to
+        // connect; on failure, wait for the next submission. The UI surfaces connect failures via
+        // the standard Wi-Fi/IP events and lets the user re-enter or re-scan. Scan and connect share
+        // a single STA stack (esp_ot_cli_extension), so this connects in place -- no SoftAP, no reboot.
+        do {
+            esp_ot_wifi_provision_wait(wifi_ssid, sizeof(wifi_ssid), wifi_password, sizeof(wifi_password), 0);
+        } while (esp_ot_wifi_connect(wifi_ssid, wifi_password) != ESP_OK);
+        ESP_LOGI(TAG, "Connected to Wi-Fi: %s", wifi_ssid);
+#else
 #if CONFIG_OPENTHREAD_BR_SOFTAP_SETUP
         // SoftAP Wi-Fi configuration mode
         esp_br_wifi_config_start();
@@ -139,6 +150,7 @@ static void ot_br_init(void *ctx)
             ESP_LOGE(TAG, "Rebooting ... to try again");
             esp_restart();
         }
+#endif // CONFIG_OPENTHREAD_BR_ONDEVICE_SETUP
     }
 #elif CONFIG_EXAMPLE_CONNECT_ETHERNET
     // Ethernet connection mode

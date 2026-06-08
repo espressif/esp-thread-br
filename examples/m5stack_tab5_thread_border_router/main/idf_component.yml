@@ -1,0 +1,52 @@
+## IDF Component Manager Manifest File
+dependencies:
+  espressif/mdns: "^1.0.0"
+  # Use the repo's local esp_ot_cli_extension (the canonical source for this repo) instead of the
+  # registry copy: the on-device provisioning backend (esp_ot_wifi_scan + esp_ot_wifi_provision_*)
+  # was added there and is required by the on-device setup flow (CONFIG_OPENTHREAD_BR_ONDEVICE_SETUP).
+  espressif/esp_ot_cli_extension:
+    version: "~2.0.0"
+    override_path: "../../../components/esp_ot_cli_extension"
+  espressif/esp_rcp_update:
+    version: "~1.6.0"
+  esp_br_http_ota:
+    path: ../../../components/esp_br_http_ota
+  esp_ot_br_server:
+    path: ../../../components/esp_ot_br_server
+  thread_border_router:
+    path: ../../common/thread_border_router
+  thread_border_router_m5tab5:
+    path: ../../common/thread_border_router_m5tab5
+  protocol_examples_common:
+    path: ${IDF_PATH}/examples/common_components/protocol_examples_common
+  # The ESP32-P4 has no radio of its own: esp_wifi_remote + esp_hosted give the P4 host
+  # Wi-Fi connectivity through the on-board ESP32-C6 (esp-hosted slave over SDIO).
+  # IMPORTANT: esp_hosted is pinned to 1.4.x to match the esp-hosted *slave* firmware that
+  # ships on the M5Stack Tab5's ESP32-C6 (the M5 reference firmware pairs with 1.4.0).
+  # esp-hosted 2.x is a breaking change and a 2.x host cannot enumerate the 1.x C6 slave over
+  # SDIO. esp_wifi_remote is left to resolve to a version compatible with esp_hosted 1.4.x.
+  espressif/esp_wifi_remote: "*"
+  espressif/esp_hosted: "~1.4.0"
+  # M5Stack Tab5 BSP (ESP32-P4, 720x1280 MIPI-DSI + GT911 touch). The BSP bundles its own
+  # LCD/touch drivers, so no separate espressif/esp_lcd_touch dependency is needed.
+  # NOTE: the M5Stack Tab5 BSP is NOT pulled from the registry. It is vendored as a project component
+  # in components/m5stack_tab5 -- a TRIMMED fork of espressif/m5stack_tab5 1.2.0 that (a) adds ST7121
+  # panel support (the upstream BSP misdetects this Tab5's ST7121 as ST7123 -> blank screen) and
+  # (b) drops the unused audio/camera/IMU/USB/storage modules + their heavy deps. See
+  # components/m5stack_tab5/README.md ("Downstream fork") for the rationale and the exit path
+  # (delete the fork once the registry ships ST7121). The fork's own idf_component.yml resolves its deps.
+  # LVGL 9.3+ is required by esp_lvgl_port 2.6+ (its code references LV_COLOR_FORMAT_RGB565_SWAPPED,
+  # which was added in LVGL 9.3). 9.2.x does not define it.
+  lvgl/lvgl: "~9.3.0"
+  # esp_lvgl_port >= 2.6 offloads display rotation to the ESP32-P4's PPA (Pixel-Processing
+  # Accelerator) when sw_rotate=true: the 90/180/270 rotation runs in hardware instead of on the CPU.
+  # That is what makes runtime IMU auto-rotation viable here -- CPU rotation of the PSRAM framebuffer
+  # was too slow and tripped the task watchdog. 2.7.x carries the post-2.6 rotation fixes.
+  espressif/esp_lvgl_port: "~2.7.0"
+  qrcode: "^0.1.0"
+  ot_examples_common:
+    path: ${IDF_PATH}/examples/openthread/ot_common_components/ot_examples_common
+
+  ## Required IDF version (M5Stack Tab5 BSP requires IDF >= 5.4)
+  idf:
+    version: ">=5.4.0"

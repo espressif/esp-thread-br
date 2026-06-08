@@ -1,0 +1,39 @@
+# Trimmed downstream fork (display + touch + I2C only). The upstream esp_codec_dev (audio),
+# esp_video (camera), espressif/bmi270 (IMU) and usb (USB host) deps were removed along with their
+# source modules. Keep the panel/touch drivers below: bsp_display.c auto-detects the board variant
+# (ILI9881C/GT911, ST7123, or ST7121) at runtime and needs all of them.
+dependencies:
+  espressif/esp_io_expander:
+    public: true
+    version: '*'
+  espressif/esp_io_expander_pi4ioe5v6408:
+    public: true
+    version: '*'
+  espressif/esp_lcd_ili9881c:
+    public: false
+    version: '*'
+  espressif/esp_lcd_st7123:
+    public: false
+    version: '*'
+  espressif/esp_lcd_touch_gt911:
+    public: false
+    version: '*'
+  espressif/esp_lcd_touch_st7123:
+    public: false
+    version: '*'
+  espressif/esp_lvgl_port:
+    public: true
+    version: ^2
+  idf: '>=5.4'
+description: Board Support Package (BSP) for M5Stack Tab5
+repository: git://github.com/espressif/esp-bsp.git
+repository_info:
+  commit_sha: 91c2e12ea0610b71a120afb9162a991731989b8a
+  path: bsp/m5stack_tab5
+tags:
+- bsp
+- M5Stack
+targets:
+- esp32p4
+url: https://github.com/espressif/esp-bsp/tree/master/bsp/m5stack_tab5
+version: 1.2.0~1
