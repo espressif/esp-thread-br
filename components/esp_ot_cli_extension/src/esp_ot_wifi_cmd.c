@@ -92,6 +92,14 @@ static char s_prov_ssid[SSIDMAXLEN] = {0};
 static char s_prov_password[PASSWORDMAXLEN] = {0};
 static SemaphoreHandle_t s_prov_sem = NULL;
 
+/* Runtime provisioning (wifi_provision_task) state: the credentials of the in-flight join, persisted
+ * to NVS only once it actually gets an IP (so a wrong-password attempt never clobbers working creds);
+ * and a one-shot flag for taking Wi-Fi control away from protocol_examples_common's auto-retry path. */
+static char s_prov_pending_ssid[SSIDMAXLEN] = {0};
+static char s_prov_pending_password[PASSWORDMAXLEN] = {0};
+static bool s_prov_save_pending = false;
+static bool s_prov_took_over = false;
+
 static void handle_wifi_addr_init(void)
 {
     ESP_ERROR_CHECK(esp_event_handler_register(WIFI_ADDRESS_EVENT, WIFI_ADDRESS_EVENT_ADD_IP6,
@@ -292,6 +300,124 @@ esp_err_t esp_ot_wifi_provision_wait(char *ssid, size_t ssid_len, char *password
     strncpy(password, s_prov_password, pw_len - 1);
     password[pw_len - 1] = '\0';
     return ESP_OK;
+}
+
+/* GOT_IP handler for runtime provisioning: persist the credentials that just connected. Saving here
+ * (not at submit time) means a wrong-password attempt never overwrites the working credentials. */
+static void handler_on_prov_got_ip(void *arg, esp_event_base_t base, int32_t id, void *data)
+{
+    (void)arg;
+    (void)base;
+    (void)id;
+    (void)data;
+    if (s_prov_save_pending) {
+        esp_ot_wifi_config_set_ssid(s_prov_pending_ssid);
+        esp_ot_wifi_config_set_password(s_prov_pending_password);
+        s_prov_save_pending = false;
+        ESP_LOGI(OT_EXT_CLI_TAG, "Saved Wi-Fi credentials for '%s'", s_prov_pending_ssid);
+    }
+}
+
+/* Start a join without blocking (the esp_ot/UI event handlers report success/failure). esp_wifi_connect
+ * uses the most recently set config, so a later submission just re-sets the config and reconnects. */
+static void wifi_prov_connect(const char *ssid, const char *password)
+{
+    wifi_ensure_started();
+
+    /* Keep esp_ot's state handlers registered so esp_ot_wifi_state_get() stays accurate (the Add-device
+     * screen checks it). On the first-boot path these were never registered (no esp_ot_wifi_connect). */
+    if (!s_wifi_handler_registered) {
+        ESP_ERROR_CHECK(
+            esp_event_handler_register(WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, &handler_on_wifi_disconnect, NULL));
+        ESP_ERROR_CHECK(
+            esp_event_handler_register(WIFI_EVENT, WIFI_EVENT_STA_CONNECTED, &handler_on_wifi_connect, NULL));
+        s_wifi_handler_registered = true;
+    }
+
+    wifi_config_t wifi_config = {
+        .sta =
+            {
+                .scan_method = EXAMPLE_WIFI_SCAN_METHOD,
+                .sort_method = EXAMPLE_WIFI_CONNECT_AP_SORT_METHOD,
+                .threshold.rssi = CONFIG_EXAMPLE_WIFI_SCAN_RSSI_THRESHOLD,
+                .threshold.authmode = EXAMPLE_WIFI_SCAN_AUTH_MODE_THRESHOLD,
+            },
+    };
+    uint8_t ssid_len = strnlen(ssid, SSIDMAXLEN);
+    uint8_t password_len = strnlen(password, PASSWORDMAXLEN);
+    if (ssid_len >= SSIDMAXLEN || password_len >= PASSWORDMAXLEN) {
+        ESP_LOGE(OT_EXT_CLI_TAG, "Invalid ssid or password");
+        return;
+    }
+    memcpy(wifi_config.sta.ssid, ssid, ssid_len + 1);
+    memcpy(wifi_config.sta.password, password, password_len + 1);
+
+    /* Remember the creds; handler_on_prov_got_ip writes them to NVS once a join succeeds. */
+    strlcpy(s_prov_pending_ssid, ssid, sizeof(s_prov_pending_ssid));
+    strlcpy(s_prov_pending_password, password, sizeof(s_prov_pending_password));
+    s_prov_save_pending = true;
+
+    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
+    esp_err_t err = esp_wifi_connect();
+    if (err != ESP_OK) {
+        ESP_LOGW(OT_EXT_CLI_TAG, "esp_wifi_connect failed: %s", esp_err_to_name(err));
+    }
+}
+
+/* Persistent provisioning worker: handle credential submissions for the life of the device, so the
+ * network can be changed at runtime (Settings -> Change Wi-Fi), not only at first setup.
+ *
+ * Non-blocking: each submission aborts whatever Wi-Fi is doing and starts a fresh join, then the task
+ * goes straight back to waiting. This is the key to fast reconnection -- protocol_examples_common's
+ * blocking connect retries a wrong password ~6 times at ~15 s each, so a queued submission used to wait
+ * over a minute. We take Wi-Fi control away from its auto-retry handler the first time (only while it is
+ * safely registered, i.e. connected or reconnecting) and thereafter drive esp_wifi directly, so a new
+ * submission preempts the in-flight attempt immediately. The UI reflects success/failure from events. */
+static void wifi_provision_task(void *arg)
+{
+    (void)arg;
+    char ssid[SSIDMAXLEN];
+    char password[PASSWORDMAXLEN];
+
+    esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &handler_on_prov_got_ip, NULL);
+
+    for (;;) {
+        if (esp_ot_wifi_provision_wait(ssid, sizeof(ssid), password, sizeof(password), 0) != ESP_OK) {
+            continue;
+        }
+        ESP_LOGI(OT_EXT_CLI_TAG, "Provisioning: connecting to '%s'", ssid);
+
+        if (!s_prov_took_over) {
+            /* First runtime change: stop protocol_examples_common's auto-retry handler so it can't
+             * keep retrying old/wrong credentials in the background. Its handlers are registered only
+             * while connected or mid-reconnect; if it already gave up they're gone (don't touch them,
+             * unregistering a missing handler aborts). After this we drive esp_wifi directly. */
+            if (s_wifi_state == OT_WIFI_CONNECTED || s_wifi_state == OT_WIFI_RECONNECTING) {
+                example_wifi_sta_do_disconnect();
+            }
+            s_prov_took_over = true;
+        } else {
+            esp_wifi_disconnect(); /* abort any association/handshake in progress */
+        }
+
+        /* Drain to a clean disconnected state before reconnecting. */
+        wifi_ap_record_t ap;
+        for (int i = 0; i < 50 && esp_wifi_sta_get_ap_info(&ap) != ESP_ERR_WIFI_NOT_CONNECT; i++) {
+            vTaskDelay(pdMS_TO_TICKS(20));
+        }
+
+        wifi_prov_connect(ssid, password);
+    }
+}
+
+void esp_ot_wifi_provision_run_task(void)
+{
+    static bool started = false;
+    if (started) {
+        return;
+    }
+    started = true;
+    xTaskCreate(wifi_provision_task, "wifi_prov", 4096, NULL, 5, NULL);
 }
 
 otError esp_ot_process_wifi_cmd(void *aContext, uint8_t aArgsLength, char *aArgs[])

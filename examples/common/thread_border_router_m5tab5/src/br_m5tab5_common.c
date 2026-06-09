@@ -8,6 +8,7 @@
 #include "br_m5tab5_common.h"
 #include "br_m5tab5_layout.h"
 #include "br_m5tab5_screen_dimming.h"
+#include "br_m5tab5_theme.h"
 
 #include "esp_check.h"
 #include "esp_err.h"
@@ -54,20 +55,6 @@ exit:
     BR_M5TAB5_DELETE_OBJ_IF_EXIST(btn);
 }
 
-void br_m5tab5_add_esp_tiny_logo(lv_obj_t *page)
-{
-    lv_obj_t *img_text = NULL;
-
-    /* Header label. (The tiny ESP logo bitmap was dropped in the LVGL 9 port — its LVGL 8
-     * TRUE_COLOR_ALPHA data is not compatible with LVGL 9 image formats.) */
-    img_text = lv_label_create(page);
-    ESP_RETURN_ON_FALSE(img_text, , BR_M5TAB5_TAG, "Failed to create an image text");
-    lv_label_set_text(img_text, "M5Stack Tab5 Thread Border Router");
-    lv_obj_set_style_text_color(img_text, lv_color_black(), LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(img_text, &lv_font_montserrat_28, LV_PART_MAIN);
-    lv_obj_align(img_text, LV_ALIGN_TOP_LEFT, 5, 5);
-}
-
 void br_m5tab5_create_base(void)
 {
     s_base_page = lv_obj_create(lv_screen_active());
@@ -84,7 +71,10 @@ lv_obj_t *br_m5tab5_create_button(lv_coord_t w, lv_coord_t h, lv_event_cb_t even
 
     btn = lv_button_create(s_base_page);
     ESP_GOTO_ON_FALSE(btn, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create a button");
-    lv_obj_set_style_bg_color(btn, lv_color_make(220, 220, 220), LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(btn, BR_THEME_RAISED, LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(btn, BR_THEME_ACCENT, LV_STATE_PRESSED);
+    lv_obj_set_style_radius(btn, 12, LV_PART_MAIN);
+    lv_obj_set_style_border_width(btn, 0, LV_PART_MAIN);
     lv_obj_set_size(btn, w, h);
 
     if (event_cb) {
@@ -94,7 +84,7 @@ lv_obj_t *br_m5tab5_create_button(lv_coord_t w, lv_coord_t h, lv_event_cb_t even
     label = lv_label_create(btn);
     ESP_GOTO_ON_FALSE(label, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create a label for button");
     lv_label_set_text(label, txt);
-    lv_obj_set_style_text_color(label, lv_color_black(), LV_STATE_DEFAULT);
+    lv_obj_set_style_text_color(label, BR_THEME_TEXT, LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(label, &lv_font_montserrat_24, LV_PART_MAIN);
     lv_obj_center(label);
 
@@ -126,17 +116,17 @@ lv_obj_t *br_m5tab5_create_label(lv_obj_t *parent, const char *txt, const lv_fon
     return label;
 }
 
-void br_m5tab5_modify_label(lv_obj_t *obj, const char *txt)
-{
-    lv_label_set_text(obj, txt);
-}
-
 lv_obj_t *br_m5tab5_create_blank_page(lv_obj_t *parent)
 {
     lv_obj_t *new_page = lv_obj_create(parent);
     ESP_RETURN_ON_FALSE(new_page, NULL, BR_M5TAB5_TAG, "Failed to create a blank page");
     lv_obj_set_size(new_page, LV_PCT(100), LV_PCT(100));
-    lv_obj_set_style_bg_color(new_page, lv_obj_get_style_bg_color(parent, LV_STATE_DEFAULT), LV_STATE_DEFAULT);
+    /* Every page is dark by default (consumer theme). Overlay pages on lv_layer_top() don't inherit a
+     * usable parent bg, so set a solid dark fill + light default text here rather than copying parent. */
+    lv_obj_set_style_bg_color(new_page, BR_THEME_BG, LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(new_page, LV_OPA_COVER, LV_STATE_DEFAULT);
+    lv_obj_set_style_text_color(new_page, BR_THEME_TEXT, LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(new_page, 0, LV_PART_MAIN);
     lv_obj_center(new_page);
     lv_obj_set_style_pad_all(new_page, 0, LV_PART_MAIN);
 
@@ -183,9 +173,11 @@ lv_obj_t *br_m5tab5_create_warn(char *warning, uint32_t delay_ms)
 
     s_warning_page = br_m5tab5_create_blank_page(lv_layer_top());
     ESP_GOTO_ON_FALSE(s_warning_page, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create a warning page");
-    label = br_m5tab5_create_label(s_warning_page, warning, &lv_font_montserrat_32, lv_color_make(255, 0, 0),
-                                   LV_ALIGN_CENTER, 0, 0);
+    label =
+        br_m5tab5_create_label(s_warning_page, warning, &lv_font_montserrat_32, BR_THEME_TEXT, LV_ALIGN_CENTER, 0, 0);
     ESP_GOTO_ON_FALSE(label, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create a label for warning page");
+    lv_obj_set_width(label, LV_PCT(90));
+    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
 
     if (delay_ms != 0) {
         lv_timer_create(warning_page_cb, delay_ms, NULL);
@@ -251,13 +243,20 @@ static void br_m5tab5_do_factoryreset(lv_event_t *e)
     ESP_GOTO_ON_ERROR(err, exit, BR_M5TAB5_TAG, "Failed to erase all Wi-Fi settings (0x%x)", err);
     nvs_close(ot_nvs_handle);
 
+    /* UI prefs (onboarded flag, home name, timezone): erase so a factory-reset device re-onboards. */
+    if (nvs_open("ui_config", NVS_READWRITE, &ot_nvs_handle) == ESP_OK) {
+        nvs_erase_all(ot_nvs_handle);
+        nvs_commit(ot_nvs_handle);
+        nvs_close(ot_nvs_handle);
+    }
+
     esp_restart();
 
 exit:
     BR_M5TAB5_CREATE_WARNING_IF_EXIST(1000);
 }
 
-static void br_m5tab5_factoryreset_confirm(lv_event_t *e)
+void br_m5tab5_factoryreset_confirm(lv_event_t *e)
 {
     esp_err_t ret = ESP_OK;
     lv_obj_t *label = NULL;
@@ -269,7 +268,7 @@ static void br_m5tab5_factoryreset_confirm(lv_event_t *e)
     ESP_GOTO_ON_FALSE(s_factoryreset_page, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create the factoryreset page");
 
     label = br_m5tab5_create_label(s_factoryreset_page, "Are you sure you want to factory reset?",
-                                   &lv_font_montserrat_24, lv_color_black(), LV_ALIGN_CENTER, 0, -40);
+                                   &lv_font_montserrat_24, BR_THEME_TEXT, LV_ALIGN_CENTER, 0, -40);
     ESP_GOTO_ON_FALSE(label, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create the label for factoryreset page");
 
     yes_btn = br_m5tab5_create_button(180, 80, br_m5tab5_do_factoryreset, LV_EVENT_CLICKED, "Yes", NULL);

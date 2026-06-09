@@ -50,10 +50,6 @@ lv_obj_t *br_m5tab5_create_button(lv_coord_t w, lv_coord_t h, lv_event_cb_t even
 lv_obj_t *br_m5tab5_create_label(lv_obj_t *parent, const char *txt, const lv_font_t *font, lv_color_t color,
                                  lv_align_t align, lv_coord_t x, lv_coord_t y);
 
-void br_m5tab5_modify_label(lv_obj_t *obj, const char *txt);
-
-void br_m5tab5_add_esp_tiny_logo(lv_obj_t *page);
-
 lv_obj_t *br_m5tab5_create_blank_page(lv_obj_t *parent);
 
 void br_m5tab5_add_btn_to_page(lv_obj_t *page, lv_obj_t *btn, lv_align_t align, lv_coord_t x, lv_coord_t y);
@@ -67,6 +63,10 @@ void br_m5tab5_hidden_page(lv_obj_t *page);
 void br_m5tab5_display_page(lv_obj_t *page);
 
 lv_obj_t *br_m5tab5_create_factoryreset_button(lv_obj_t *page);
+
+/* Open the factory-reset confirmation overlay (Yes/No, auto-cancel after 10 s). The `e` argument is
+ * unused, so it can be passed NULL when invoked directly (not just as a button callback). */
+void br_m5tab5_factoryreset_confirm(lv_event_t *e);
 
 #ifdef __cplusplus
 } /* extern "C" */

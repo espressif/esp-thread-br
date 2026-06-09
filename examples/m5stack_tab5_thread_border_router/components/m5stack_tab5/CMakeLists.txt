@@ -7,10 +7,12 @@ set(SRC
     src/bsp_i2c.c
     src/bsp_io_expander.c
     src/bsp_feature_en.c
+    src/bsp_rtc.c
+    src/bsp_audio.c
 )
 
-    set(REQ esp_driver_gpio esp_driver_i2c )
-    set(PRIV_REQ esp_lcd esp_driver_ledc esp_lcd_st7121 )
+    set(REQ esp_driver_gpio esp_driver_i2c esp_codec_dev )
+    set(PRIV_REQ esp_lcd esp_driver_ledc esp_lcd_st7121 esp_driver_i2s )
 
 idf_component_register(
     SRCS ${SRC}

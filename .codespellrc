@@ -1,5 +1,5 @@
 [codespell]
 skip = _build,examples/m5stack_tab5_thread_border_router/components/sensor_bmi270,examples/m5stack_tab5_thread_border_router/components/esp_lcd_st7121
 ignore-regex = _
-ignore-words-list = ot
+ignore-words-list = ot,ist
 write-changes = true

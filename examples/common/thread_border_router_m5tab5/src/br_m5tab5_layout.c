@@ -8,85 +8,265 @@
 #include "br_m5tab5_layout.h"
 #include "br_m5tab5_common.h"
 #include "br_m5tab5_epskc_page.h"
+#include "br_m5tab5_home.h"
+#include "br_m5tab5_net_status.h"
+#include "br_m5tab5_onboarding.h"
 #include "br_m5tab5_screen_dimming.h"
+#include "br_m5tab5_settings.h"
+#include "br_m5tab5_sound.h"
 #include "br_m5tab5_status_page.h"
+#include "br_m5tab5_theme.h"
 #if CONFIG_OPENTHREAD_BR_ONDEVICE_SETUP
 #include "br_m5tab5_wifi_provision.h"
 #include "esp_ot_wifi_cmd.h"
-#endif
-#if CONFIG_OPENTHREAD_BR_SOFTAP_SETUP
-#include "esp_br_wifi_config.h"
 #endif
 
 #include "esp_check.h"
 #include "esp_err.h"
 #include "esp_netif.h"
+#include "esp_timer.h"
 #include "lvgl.h"
 #include "bsp/esp-bsp.h"
 #include "core/lv_obj_tree.h"
-#if CONFIG_OPENTHREAD_BR_SOFTAP_SETUP
-#include "esp_event.h"
-#include "esp_wifi.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
-#include "lwip/ip_addr.h"
-#endif
 
-lv_obj_t *s_main_page = NULL;
-static lv_obj_t *s_webgui_label = NULL;
+lv_obj_t *s_main_page = NULL;      /* home root: the "main page" for dimming + return-to-home */
+static lv_obj_t *s_glance = NULL;  /* interactive home state                                  */
+static lv_obj_t *s_ambient = NULL; /* resting home state (clock + live mesh)                   */
+
+/* Glance card widgets, updated by the data-layer observer. */
+static lv_obj_t *s_glance_title = NULL;
+static lv_obj_t *s_glance_pill = NULL;
+static lv_obj_t *s_glance_pill_label = NULL;
+static lv_obj_t *s_glance_dev_label = NULL;
+static lv_obj_t *s_glance_wifi_label = NULL;
+static lv_obj_t *s_glance_url_label = NULL;
+
+static void net_observer(const br_net_snapshot_t *s); /* defined below; used by home_wake */
+static void apply_home_title(void);                   /* defined below; used by refresh_title */
 
 lv_obj_t *br_m5tab5_get_main_page(void)
 {
     return s_main_page;
 }
 
-/* The web-GUI URL label and the main-page show helper are always compiled (not gated on a
- * provisioning mode): the shared UI code (br_m5tab5_common.c) calls br_m5tab5_show_main_page()
- * unconditionally, and the label is useful whenever Wi-Fi is up. */
-static void br_m5tab5_update_main_page_webgui(void)
+/* Ambient <-> Glance toggles, driven by the inactivity controller (br_m5tab5_screen_dimming). Both
+ * take the display lock — home_enter_ambient runs from the esp_timer task, home_wake from the LVGL
+ * task (the esp_lvgl_port lock is recursive, so re-taking it there is safe). */
+static void home_enter_ambient(void)
 {
-    char webgui_url[64];
-
-    if (!s_main_page) {
-        return;
-    }
-
     bsp_display_lock(portMAX_DELAY);
-
-    esp_netif_t *sta_netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
-    if (sta_netif) {
-        esp_netif_ip_info_t ip_info;
-        if (esp_netif_get_ip_info(sta_netif, &ip_info) == ESP_OK) {
-            snprintf(webgui_url, sizeof(webgui_url), "Web GUI: http://" IPSTR, IP2STR(&ip_info.ip));
-
-            if (!s_webgui_label) {
-                s_webgui_label = br_m5tab5_create_label(s_main_page, webgui_url, &lv_font_montserrat_24,
-                                                        lv_color_make(200, 100, 0), LV_ALIGN_BOTTOM_MID, 0, -120);
-            } else {
-                br_m5tab5_modify_label(s_webgui_label, webgui_url);
-                lv_obj_set_style_text_color(s_webgui_label, lv_color_make(200, 100, 0), LV_STATE_DEFAULT);
-            }
-        }
+    if (s_glance) {
+        lv_obj_add_flag(s_glance, LV_OBJ_FLAG_HIDDEN);
     }
+    if (s_ambient) {
+        lv_obj_clear_flag(s_ambient, LV_OBJ_FLAG_HIDDEN);
+    }
+    br_m5tab5_home_set_active(true); /* start the live mesh + clock refresh */
+    bsp_display_unlock();
+}
 
+static void home_wake(void)
+{
+    bsp_display_lock(portMAX_DELAY);
+    br_m5tab5_home_set_active(false); /* stop the mesh while Glance is shown */
+    if (s_ambient) {
+        lv_obj_add_flag(s_ambient, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (s_glance) {
+        lv_obj_clear_flag(s_glance, LV_OBJ_FLAG_HIDDEN);
+    }
+    /* Refresh Glance from the last cached snapshot so it isn't stale on wake. Reads the cached copy
+     * only (no OpenThread call here), so the display lock held above is never paired with the OT lock. */
+    br_net_snapshot_t snap;
+    br_m5tab5_net_status_get(&snap);
+    net_observer(&snap);
+    bsp_display_unlock();
+}
+
+static void home_screen_off(void)
+{
+    /* Backlight is off — pause the mesh so it doesn't render/draw current for an invisible screen. */
+    bsp_display_lock(portMAX_DELAY);
+    br_m5tab5_home_set_active(false);
     bsp_display_unlock();
 }
 
 void br_m5tab5_show_main_page(void)
 {
-    if (s_main_page) {
-        br_m5tab5_update_main_page_webgui();
-        br_m5tab5_display_page(s_main_page);
+    if (!s_main_page) {
+        return;
+    }
+    home_wake(); /* returning to the home always lands on Glance (the interactive state) */
+    br_m5tab5_display_page(s_main_page);
+}
+
+void br_m5tab5_home_refresh_title(void)
+{
+    bsp_display_lock(portMAX_DELAY);
+    apply_home_title();
+    bsp_display_unlock();
+}
+
+void br_m5tab5_on_wifi_provisioned(void)
+{
+    /* First successful Wi-Fi connection ever -> run onboarding (timezone + home name), which ends by
+     * showing the home. Every later connection (e.g. Settings -> Change Wi-Fi) just shows the home. */
+    if (!br_m5tab5_onboarding_done()) {
+        br_m5tab5_onboarding_run();
+    } else {
+        br_m5tab5_show_main_page();
     }
 }
 
-#if CONFIG_OPENTHREAD_BR_SOFTAP_SETUP
-// Forward declaration
-static void br_m5tab5_display_wifi_config_info(const char *ssid, const char *ip_addr);
-static void br_m5tab5_display_wifi_connecting(void);
-static void br_m5tab5_update_wifi_connecting_status(const char *status_text, lv_color_t color);
-static void br_m5tab5_wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data);
-#endif
+static void glance_add_device_cb(lv_event_t *e)
+{
+    (void)e;
+    br_m5tab5_add_device_show();
+}
+
+static void glance_settings_cb(lv_event_t *e)
+{
+    (void)e;
+    br_m5tab5_settings_show();
+}
+
+/* Set the Glance title from the saved home name: "<name>'s Home", or "Smart Home" if unset. */
+static void apply_home_title(void)
+{
+    if (!s_glance_title) {
+        return;
+    }
+    char name[28] = {0};
+    br_m5tab5_home_name_get(name, sizeof(name));
+    if (name[0]) {
+        char title[48];
+        snprintf(title, sizeof(title), "%s's Home", name);
+        lv_label_set_text(s_glance_title, title);
+    } else {
+        lv_label_set_text(s_glance_title, "Smart Home");
+    }
+}
+
+/* Glance: the active home state — a live status card (health pill, device count, Wi-Fi, web URL)
+ * plus the primary actions (Add a device, Settings). The card values are filled by net_observer. */
+static lv_obj_t *home_build_glance(lv_obj_t *parent)
+{
+    lv_obj_t *g = lv_obj_create(parent);
+    ESP_RETURN_ON_FALSE(g, NULL, BR_M5TAB5_TAG, "Failed to create the glance screen");
+    lv_obj_remove_style_all(g);
+    lv_obj_set_size(g, LV_PCT(100), LV_PCT(100));
+    br_m5tab5_theme_apply_page(g, false);
+    lv_obj_center(g);
+    lv_obj_set_flex_flow(g, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(g, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_clear_flag(g, LV_OBJ_FLAG_SCROLLABLE);
+    add_touch_event_handler(g);
+
+    lv_obj_t *card = br_m5tab5_card(g, 92);
+    ESP_RETURN_ON_FALSE(card, NULL, BR_M5TAB5_TAG, "Failed to create the glance card");
+
+    s_glance_title = lv_label_create(card);
+    lv_obj_set_style_text_color(s_glance_title, BR_THEME_TEXT, LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(s_glance_title, &lv_font_montserrat_32, LV_PART_MAIN);
+    add_touch_event_handler(s_glance_title);
+    apply_home_title(); /* "<name>'s Home" if the user set a name, else "Smart Home" */
+
+    s_glance_pill = br_m5tab5_status_pill(card, BR_HEALTH_WARN, "Starting up");
+    if (s_glance_pill) {
+        s_glance_pill_label = lv_obj_get_child(s_glance_pill, 0);
+    }
+
+    s_glance_dev_label = lv_label_create(card);
+    lv_label_set_text(s_glance_dev_label, "");
+    lv_obj_set_style_text_color(s_glance_dev_label, BR_THEME_TEXT, LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(s_glance_dev_label, &lv_font_montserrat_28, LV_PART_MAIN);
+    add_touch_event_handler(s_glance_dev_label);
+
+    s_glance_wifi_label = lv_label_create(card);
+    lv_label_set_text(s_glance_wifi_label, "");
+    lv_obj_set_style_text_color(s_glance_wifi_label, BR_THEME_TEXT_DIM, LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(s_glance_wifi_label, &lv_font_montserrat_24, LV_PART_MAIN);
+    add_touch_event_handler(s_glance_wifi_label);
+
+    s_glance_url_label = lv_label_create(card);
+    lv_label_set_text(s_glance_url_label, "");
+    lv_obj_set_style_text_color(s_glance_url_label, BR_THEME_TEXT_DIM, LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(s_glance_url_label, &lv_font_montserrat_20, LV_PART_MAIN);
+    lv_obj_add_flag(s_glance_url_label, LV_OBJ_FLAG_HIDDEN);
+    add_touch_event_handler(s_glance_url_label);
+
+    br_m5tab5_theme_button(card, "Add a device", BR_BTN_PRIMARY, glance_add_device_cb, NULL);
+    br_m5tab5_theme_button(card, "Settings", BR_BTN_SECONDARY, glance_settings_cb, NULL);
+    return g;
+}
+
+static const char *health_text(br_health_t h)
+{
+    switch (h) {
+    case BR_HEALTH_GOOD:
+        return "All good";
+    case BR_HEALTH_WARN:
+        return "Connecting...";
+    default:
+        return "Needs attention";
+    }
+}
+
+/* The single data-layer observer (runs on the LVGL task, under the display lock). Updates both the
+ * Glance card and the Ambient mesh/health line from one snapshot. */
+static void net_observer(const br_net_snapshot_t *s)
+{
+    if (s_glance_pill && s_glance_pill_label) {
+        lv_obj_set_style_bg_color(s_glance_pill, br_m5tab5_health_color(s->health), LV_STATE_DEFAULT);
+        lv_label_set_text(s_glance_pill_label, health_text(s->health));
+    }
+    if (s_glance_dev_label) {
+        char b[40];
+        snprintf(b, sizeof(b), "%d device%s connected", s->device_count, s->device_count == 1 ? "" : "s");
+        lv_label_set_text(s_glance_dev_label, b);
+    }
+    if (s_glance_wifi_label) {
+        char b[56];
+        if (s->wifi_connected) {
+            snprintf(b, sizeof(b), "Wi-Fi: %s", s->wifi_ssid[0] ? s->wifi_ssid : "connected");
+        } else {
+            snprintf(b, sizeof(b), "Wi-Fi: not connected");
+        }
+        lv_label_set_text(s_glance_wifi_label, b);
+    }
+    if (s_glance_url_label) {
+        if (s->wifi_connected && s->ip_str[0]) {
+            char b[40];
+            snprintf(b, sizeof(b), "Manage: http://%s", s->ip_str);
+            lv_label_set_text(s_glance_url_label, b);
+            lv_obj_clear_flag(s_glance_url_label, LV_OBJ_FLAG_HIDDEN);
+        } else {
+            lv_obj_add_flag(s_glance_url_label, LV_OBJ_FLAG_HIDDEN);
+        }
+    }
+
+    br_m5tab5_home_set_device_count(s->device_count);
+    br_m5tab5_home_set_health(s->health, health_text(s->health));
+
+    /* Audio chimes on meaningful transitions. Suppressed for the first 5 s after boot to keep current
+     * off the display/render boot inrush (weak battery); health-GOOD normally lands well after that. */
+    static int s_chime_count = 0;
+    static br_health_t s_chime_health = BR_HEALTH_ERR;
+    if (esp_timer_get_time() > 5000000LL) {
+        if (s->health == BR_HEALTH_GOOD && s_chime_health != BR_HEALTH_GOOD) {
+            br_m5tab5_sound_play(BR_TONE_CONNECT); /* everything's up */
+        } else if (s->health == BR_HEALTH_ERR && s_chime_health != BR_HEALTH_ERR) {
+            br_m5tab5_sound_play(BR_TONE_ERROR);
+        }
+        if (s->device_count > s_chime_count) {
+            br_m5tab5_sound_play(BR_TONE_DEVICE);
+        }
+    }
+    s_chime_count = s->device_count;
+    s_chime_health = s->health;
+}
+
+/* The Ambient (resting) home — live mesh + clock — is built by the br_m5tab5_home module. */
 
 void br_m5tab5_bsp_init(void)
 {
@@ -124,7 +304,7 @@ void br_m5tab5_display_init(void)
 {
     bsp_display_lock(0);
     bsp_display_brightness_set(20); /* 20% — keep panel current low (battery-friendly) */
-    lv_obj_set_style_bg_color(lv_screen_active(), lv_color_make(237, 238, 239), LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(lv_screen_active(), BR_THEME_BG, LV_STATE_DEFAULT);
     br_m5tab5_create_base();
     bsp_display_unlock();
 }
@@ -132,35 +312,33 @@ void br_m5tab5_display_init(void)
 void br_m5tab5_create_ui(void)
 {
     esp_err_t ret = ESP_OK;
-    lv_obj_t *epskc_btn = NULL;
-    lv_obj_t *factoryreset_btn = NULL;
-    lv_obj_t *status_btn = NULL;
 
     setup_inactivity_monitor();
+    set_ambient_callbacks(home_enter_ambient, home_wake, home_screen_off);
 
-    br_m5tab5_add_esp_tiny_logo(lv_layer_top());
-
-    s_main_page = br_m5tab5_create_blank_page(lv_screen_active());
-    ESP_GOTO_ON_FALSE(s_main_page, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create the main page");
-
+    /* Home root: a dark full-screen page holding the Glance (active) and Ambient (resting) states. It
+     * is the "main page" for the inactivity controller and the target of br_m5tab5_show_main_page(). */
+    s_main_page = lv_obj_create(lv_screen_active());
+    ESP_GOTO_ON_FALSE(s_main_page, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create the home page");
+    lv_obj_remove_style_all(s_main_page);
+    lv_obj_set_size(s_main_page, LV_PCT(100), LV_PCT(100));
+    br_m5tab5_theme_apply_page(s_main_page, false);
+    lv_obj_center(s_main_page);
+    lv_obj_clear_flag(s_main_page, LV_OBJ_FLAG_SCROLLABLE);
+    add_touch_event_handler(s_main_page);
     set_main_page_reference(s_main_page);
 
-    lv_obj_set_style_pad_all(s_main_page, 1, LV_PART_MAIN);
-    lv_obj_set_style_pad_top(s_main_page, 0, LV_PART_MAIN);
+    s_glance = home_build_glance(s_main_page);
+    ESP_GOTO_ON_FALSE(s_glance, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to build the glance screen");
+    s_ambient = br_m5tab5_home_build_ambient(s_main_page);
+    ESP_GOTO_ON_FALSE(s_ambient, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to build the ambient screen");
+    lv_obj_add_flag(s_ambient, LV_OBJ_FLAG_HIDDEN); /* Glance is the default home state */
 
-    epskc_btn = br_m5tab5_epskc_ui_init(s_main_page);
-    ESP_GOTO_ON_FALSE(epskc_btn, ESP_FAIL, exit, BR_M5TAB5_TAG,
-                      "Failed to create the Ephemeral Key button for main page");
-    br_m5tab5_add_btn_to_page(s_main_page, epskc_btn, LV_ALIGN_CENTER, 0, -70);
+    br_m5tab5_add_device_init(); /* register the commissioning-event handler for the Add-device screen */
 
-    factoryreset_btn = br_m5tab5_create_factoryreset_button(s_main_page);
-    ESP_GOTO_ON_FALSE(factoryreset_btn, ESP_FAIL, exit, BR_M5TAB5_TAG,
-                      "Failed to create the factoryreset button for main page");
-    br_m5tab5_add_btn_to_page(s_main_page, factoryreset_btn, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
-
-    status_btn = br_m5tab5_status_button_create();
-    ESP_GOTO_ON_FALSE(status_btn, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create the status button for main page");
-    br_m5tab5_add_btn_to_page(s_main_page, status_btn, LV_ALIGN_CENTER, 0, 80);
+    /* Start the background data layer and fan its snapshots to the Glance card + Ambient mesh. */
+    br_m5tab5_net_status_register(net_observer);
+    br_m5tab5_net_status_start();
 
 #if CONFIG_OPENTHREAD_BR_ONDEVICE_SETUP
     {
@@ -184,232 +362,11 @@ void br_m5tab5_create_ui(void)
             br_m5tab5_wifi_provision_show(!has_creds);
         }
     }
-#elif CONFIG_OPENTHREAD_BR_SOFTAP_SETUP
-    // Register a single handler for all Wi-Fi/IP events needed to track connection status
-    esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_GOT_IP, br_m5tab5_wifi_event_handler, NULL, NULL);
-    esp_event_handler_instance_register(WIFI_EVENT, WIFI_EVENT_STA_START, br_m5tab5_wifi_event_handler, NULL, NULL);
-    esp_event_handler_instance_register(WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, br_m5tab5_wifi_event_handler, NULL,
-                                        NULL);
-
-    if (esp_br_wifi_config_is_active()) {
-        // SoftAP is active, get info and display SoftAP page
-        char ssid[32];
-        char ip_addr[16];
-        if (esp_br_wifi_config_get_softap_info(ssid, sizeof(ssid), ip_addr, sizeof(ip_addr)) == ESP_OK) {
-            br_m5tab5_display_wifi_config_info(ssid, ip_addr);
-        } else {
-            // Fallback: hide main page if we can't get SoftAP info
-            br_m5tab5_hidden_page(s_main_page);
-        }
-    } else {
-        // Normal mode: show main page
-        br_m5tab5_show_main_page();
-    }
 #else
-    // No provisioning UI: just show the main page.
+    // No on-device provisioning UI: just show the main page.
     br_m5tab5_show_main_page();
 #endif
 
 exit:
     ESP_ERROR_CHECK(ret);
 }
-
-#if CONFIG_OPENTHREAD_BR_SOFTAP_SETUP
-static lv_obj_t *s_wifi_config_page = NULL;
-static lv_obj_t *s_wifi_connecting_page = NULL;
-static lv_obj_t *s_wifi_status_label = NULL;
-static bool s_wifi_ever_connected = false; /* true once an IP is obtained */
-
-static void br_m5tab5_wifi_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data)
-{
-    (void)arg;
-
-    if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_START) {
-        // Transition from SoftAP config mode to a real connection attempt
-        if (s_wifi_config_page && !esp_br_wifi_config_is_active()) {
-            br_m5tab5_display_wifi_connecting();
-            br_m5tab5_update_wifi_connecting_status("Connecting...", lv_color_make(80, 80, 80));
-        }
-    } else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED) {
-        wifi_event_sta_disconnected_t *disc = (wifi_event_sta_disconnected_t *)event_data;
-        uint8_t reason = disc ? disc->reason : WIFI_REASON_UNSPECIFIED;
-
-        bool on_connecting_page =
-            s_wifi_connecting_page && !lv_obj_has_flag(s_wifi_connecting_page, LV_OBJ_FLAG_HIDDEN);
-        if (!on_connecting_page) {
-            // Wi-Fi dropped while on the main page — show connection page and spin
-            // while the stack automatically retries; the next disconnect event will
-            // show the appropriate error.
-            br_m5tab5_display_wifi_connecting();
-            br_m5tab5_update_wifi_connecting_status("Reconnecting...", lv_color_make(80, 80, 80));
-        } else {
-            // Already on connecting page — this disconnect ends a connection attempt.
-            // Show the reason.
-            const char *msg;
-            if (s_wifi_ever_connected) {
-                msg = "Wi-Fi disconnected";
-            } else {
-                switch (reason) {
-                case WIFI_REASON_AUTH_FAIL:
-                case WIFI_REASON_AUTH_EXPIRE:
-                case WIFI_REASON_802_1X_AUTH_FAILED:
-                    msg = "Wrong password";
-                    break;
-                case WIFI_REASON_NO_AP_FOUND:
-                    msg = "Network not found";
-                    break;
-                default:
-                    msg = "Connection failed";
-                    break;
-                }
-            }
-            br_m5tab5_update_wifi_connecting_status(msg, lv_color_make(200, 0, 0));
-        }
-    } else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
-        // Connection succeeded — record this and show main page
-        s_wifi_ever_connected = true;
-        bsp_display_lock(portMAX_DELAY);
-        if (s_wifi_connecting_page) {
-            br_m5tab5_hidden_page(s_wifi_connecting_page);
-        }
-        bsp_display_unlock();
-
-        br_m5tab5_show_main_page();
-    }
-}
-
-static void br_m5tab5_display_wifi_connecting(void)
-{
-    esp_err_t ret = ESP_OK;
-    lv_obj_t *title_label = NULL;
-    lv_obj_t *spinner = NULL;
-    lv_obj_t *factoryreset_btn = NULL;
-
-    bsp_display_lock(portMAX_DELAY);
-
-    // Hide config page and main page
-    if (s_wifi_config_page) {
-        br_m5tab5_hidden_page(s_wifi_config_page);
-    }
-    if (s_main_page) {
-        br_m5tab5_hidden_page(s_main_page);
-    }
-
-    if (!s_wifi_connecting_page) {
-        s_wifi_connecting_page = br_m5tab5_create_blank_page(lv_screen_active());
-        ESP_GOTO_ON_FALSE(s_wifi_connecting_page, ESP_FAIL, exit, BR_M5TAB5_TAG,
-                          "Failed to create Wi-Fi connecting page");
-
-        title_label = br_m5tab5_create_label(s_wifi_connecting_page, "Wi-Fi Connection", &lv_font_montserrat_32,
-                                             lv_color_make(255, 140, 0), LV_ALIGN_TOP_MID, 0, 80);
-        ESP_GOTO_ON_FALSE(title_label, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create title label");
-
-        spinner = lv_spinner_create(s_wifi_connecting_page);
-        lv_spinner_set_anim_params(spinner, 1000, 60);
-        ESP_GOTO_ON_FALSE(spinner, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create spinner");
-        lv_obj_set_size(spinner, 120, 120);
-        lv_obj_align(spinner, LV_ALIGN_CENTER, 0, -40);
-        lv_obj_set_style_arc_color(spinner, lv_color_make(255, 140, 0), LV_PART_INDICATOR);
-        lv_obj_set_style_arc_width(spinner, 12, LV_PART_INDICATOR);
-        lv_obj_set_style_arc_width(spinner, 12, LV_PART_MAIN);
-
-        s_wifi_status_label = br_m5tab5_create_label(s_wifi_connecting_page, "Connecting...", &lv_font_montserrat_24,
-                                                     lv_color_make(80, 80, 80), LV_ALIGN_CENTER, 0, 80);
-        ESP_GOTO_ON_FALSE(s_wifi_status_label, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create status label");
-
-        factoryreset_btn = br_m5tab5_create_factoryreset_button(s_wifi_connecting_page);
-        ESP_GOTO_ON_FALSE(factoryreset_btn, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create factory reset button");
-        br_m5tab5_add_btn_to_page(s_wifi_connecting_page, factoryreset_btn, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
-    }
-
-    br_m5tab5_display_page(s_wifi_connecting_page);
-
-exit:
-    bsp_display_unlock();
-    if (ret != ESP_OK) {
-        BR_M5TAB5_DELETE_OBJ_IF_EXIST(s_wifi_connecting_page);
-        s_wifi_status_label = NULL;
-    }
-}
-
-static void br_m5tab5_update_wifi_connecting_status(const char *status_text, lv_color_t color)
-{
-    if (!s_wifi_status_label) {
-        return;
-    }
-    bsp_display_lock(portMAX_DELAY);
-    lv_label_set_text(s_wifi_status_label, status_text);
-    lv_obj_set_style_text_color(s_wifi_status_label, color, LV_STATE_DEFAULT);
-    bsp_display_unlock();
-}
-
-static void br_m5tab5_display_wifi_config_info(const char *ssid, const char *ip_addr)
-{
-    esp_err_t ret = ESP_OK;
-    lv_obj_t *title_label = NULL;
-    lv_obj_t *ssid_label = NULL;
-    lv_obj_t *ip_label = NULL;
-    lv_obj_t *hint_label = NULL;
-    char ssid_text[64];
-    char ip_text[64];
-
-    bsp_display_lock(portMAX_DELAY);
-
-    // If ssid is NULL or SoftAP is not active, switch to main page
-    if (ssid == NULL || !esp_br_wifi_config_is_active()) {
-        // Hide SoftAP page
-        if (s_wifi_config_page) {
-            br_m5tab5_hidden_page(s_wifi_config_page);
-        }
-        // Show main page and update webgui
-        br_m5tab5_show_main_page();
-        bsp_display_unlock();
-        return;
-    }
-
-    // SoftAP is active, hide main page and show SoftAP config page
-    if (s_main_page) {
-        br_m5tab5_hidden_page(s_main_page);
-    }
-
-    // Create or update WiFi config page
-    if (!s_wifi_config_page) {
-        s_wifi_config_page = br_m5tab5_create_blank_page(lv_screen_active());
-        ESP_GOTO_ON_FALSE(s_wifi_config_page, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create WiFi config page");
-    }
-
-    // Clear existing labels
-    lv_obj_clean(s_wifi_config_page);
-
-    // Create title
-    title_label = br_m5tab5_create_label(s_wifi_config_page, "Wi-Fi Configuration", &lv_font_montserrat_32,
-                                         lv_color_make(255, 140, 0), LV_ALIGN_TOP_MID, 0, 80);
-    ESP_GOTO_ON_FALSE(title_label, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create title label");
-
-    // Create SSID label
-    snprintf(ssid_text, sizeof(ssid_text), "SSID: %s", ssid);
-    ssid_label = br_m5tab5_create_label(s_wifi_config_page, ssid_text, &lv_font_montserrat_28, lv_color_black(),
-                                        LV_ALIGN_CENTER, 0, -60);
-    ESP_GOTO_ON_FALSE(ssid_label, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create SSID label");
-
-    // Create IP label
-    snprintf(ip_text, sizeof(ip_text), "IP: %s", ip_addr);
-    ip_label = br_m5tab5_create_label(s_wifi_config_page, ip_text, &lv_font_montserrat_28, lv_color_black(),
-                                      LV_ALIGN_CENTER, 0, 0);
-    ESP_GOTO_ON_FALSE(ip_label, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create IP label");
-
-    // Create hint label
-    hint_label = br_m5tab5_create_label(s_wifi_config_page, "Connect and visit in browser", &lv_font_montserrat_20,
-                                        lv_color_make(100, 100, 100), LV_ALIGN_CENTER, 0, 60);
-    ESP_GOTO_ON_FALSE(hint_label, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create hint label");
-
-    // Display the page
-    br_m5tab5_display_page(s_wifi_config_page);
-
-exit:
-    bsp_display_unlock();
-    if (ret != ESP_OK) {
-        BR_M5TAB5_DELETE_OBJ_IF_EXIST(s_wifi_config_page);
-    }
-}
-#endif

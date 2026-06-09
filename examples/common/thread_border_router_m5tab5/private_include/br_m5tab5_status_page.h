@@ -14,15 +14,11 @@ extern "C" {
 #endif
 
 /**
- * @brief Create the "Network Status" button (on the shared base page).
- *
- * The caller reparents it onto a page via br_m5tab5_add_btn_to_page(). Tapping it opens a read-only
- * dashboard of the Thread + Wi-Fi state (role, network, channel, PAN ID, RLOC16, IPv6 addresses,
- * Wi-Fi SSID/IP/web-GUI URL) with a Back button and periodic refresh.
- *
- * @return the button, or NULL on failure
+ * @brief Open the "Network details" (Advanced) screen — a read-only, dark-themed dump of the Thread +
+ *        Wi-Fi state (role, network, channel, PAN ID, RLOC16, IPv6 addresses, Wi-Fi SSID/IP/web URL)
+ *        with a nav-bar back button and periodic refresh. Reached from Settings.
  */
-lv_obj_t *br_m5tab5_status_button_create(void);
+void br_m5tab5_advanced_show(void);
 
 #ifdef __cplusplus
 } /* extern "C" */

@@ -66,7 +66,8 @@
  * @param password Wi-Fi password (can be NULL for open network)
  * @return true if connection successful, false otherwise
  */
-static bool wifi_config_save_and_connect(const char *ssid, const char *password)
+/* Only the plain-Kconfig credential path calls this; ONDEVICE/SOFTAP provisioning do not. */
+static bool __attribute__((unused)) wifi_config_save_and_connect(const char *ssid, const char *password)
 {
     if (esp_ot_wifi_connect(ssid, password) == ESP_OK) {
         ESP_LOGI(TAG, "Connected to Wi-Fi: %s", ssid);
@@ -117,14 +118,22 @@ static void ot_br_init(void *ctx)
     } else {
 #if CONFIG_OPENTHREAD_BR_ONDEVICE_SETUP
         // On-device provisioning: the touchscreen UI scans for networks and collects credentials
-        // (AP list + on-screen keyboard). Block until the UI submits credentials, then try to
-        // connect; on failure, wait for the next submission. The UI surfaces connect failures via
-        // the standard Wi-Fi/IP events and lets the user re-enter or re-scan. Scan and connect share
-        // a single STA stack (esp_ot_cli_extension), so this connects in place -- no SoftAP, no reboot.
-        do {
-            esp_ot_wifi_provision_wait(wifi_ssid, sizeof(wifi_ssid), wifi_password, sizeof(wifi_password), 0);
-        } while (esp_ot_wifi_connect(wifi_ssid, wifi_password) != ESP_OK);
-        ESP_LOGI(TAG, "Connected to Wi-Fi: %s", wifi_ssid);
+        // (AP list + on-screen keyboard). Start the provisioning worker -- it performs connects
+        // non-blocking and abortable, so a wrong password fails after a single attempt and a corrected
+        // retry takes effect immediately. (The old blocking loop here retried a wrong password ~6x at
+        // ~15 s each, so a corrected retry queued behind it for over a minute.) Then wait for Wi-Fi to
+        // come up before initializing the border router. Scan and connect share a single STA stack
+        // (esp_ot_cli_extension), so this connects in place -- no SoftAP, no reboot.
+        esp_ot_wifi_provision_run_task();
+        while (true) {
+            esp_netif_t *sta = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+            esp_netif_ip_info_t ip_info;
+            if (sta != NULL && esp_netif_get_ip_info(sta, &ip_info) == ESP_OK && ip_info.ip.addr != 0) {
+                break;
+            }
+            vTaskDelay(pdMS_TO_TICKS(300));
+        }
+        ESP_LOGI(TAG, "Connected to Wi-Fi via on-device provisioning");
 #else
 #if CONFIG_OPENTHREAD_BR_SOFTAP_SETUP
         // SoftAP Wi-Fi configuration mode
@@ -152,6 +161,13 @@ static void ot_br_init(void *ctx)
         }
 #endif // CONFIG_OPENTHREAD_BR_ONDEVICE_SETUP
     }
+
+#if CONFIG_OPENTHREAD_BR_ONDEVICE_SETUP
+    // Keep accepting credential submissions at runtime (Settings -> Change Wi-Fi), not just at boot:
+    // the initial gate above only consumes the first submission, so without this a later network
+    // change would be submitted with no consumer and hang on "Connecting".
+    esp_ot_wifi_provision_run_task();
+#endif
 #elif CONFIG_EXAMPLE_CONNECT_ETHERNET
     // Ethernet connection mode
     ESP_ERROR_CHECK(example_ethernet_connect());

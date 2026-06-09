@@ -13,7 +13,13 @@
 extern "C" {
 #endif
 
-lv_obj_t *br_m5tab5_epskc_ui_init(lv_obj_t *page);
+/* Register the OpenThread commissioning-event handler once at startup (so the "Add a device" screen
+ * can auto-close when pairing completes). */
+void br_m5tab5_add_device_init(void);
+
+/* Open the "Add a device" screen: a commissioning QR + human code. Shows a transient warning instead
+ * if Wi-Fi/Thread/border-routing aren't ready. */
+void br_m5tab5_add_device_show(void);
 
 #ifdef __cplusplus
 } /* extern "C" */

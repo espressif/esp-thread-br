@@ -7,6 +7,7 @@
 
 #include "br_m5tab5_animation.h"
 #include "assert.h"
+#include "br_m5tab5_theme.h"
 
 #include "lvgl.h"
 #include "bsp/esp-bsp.h"
@@ -60,14 +61,17 @@ void boot_animation_start(void (*fn)(void))
     bsp_display_lock(0);
     lv_obj_t *page = lv_obj_create(lv_screen_active());
     assert(page);
-    lv_obj_set_size(page, lv_obj_get_width(lv_obj_get_parent(page)), lv_obj_get_height(lv_obj_get_parent(page)));
+    /* Fill the screen with a percentage size (not fixed pixels) so the page -- and the centered arcs --
+     * re-fit when IMU auto-rotation flips the display to landscape mid-animation. */
+    lv_obj_set_size(page, LV_PCT(100), LV_PCT(100));
+    lv_obj_center(page);
     lv_obj_clear_flag(page, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_radius(page, 0, LV_PART_MAIN);
+    br_m5tab5_theme_apply_page(page, true); /* dark splash to match the rest of the UI */
 
     const lv_color_t arc_color[] = {
-        lv_color_make(237, 228, 239),
-        lv_color_make(211, 211, 211),
-        lv_color_make(239, 218, 218),
+        lv_color_hex(0x2DD4BF), /* accent teal */
+        lv_color_hex(0x1C8C82), /* dimmer       */
+        lv_color_hex(0x12554F), /* dimmest      */
     };
     for (size_t i = 0; i < sizeof(arc) / sizeof(arc[0]); i++) {
         arc[i] = lv_arc_create(page);

@@ -66,6 +66,21 @@ esp_err_t accel_gyro_bmi270_init(i2c_master_bus_handle_t bus_handle)
     return ESP_OK;
 }
 
+esp_err_t accel_gyro_bmi270_reinit(void)
+{
+    if (i2c_dev_handle_bmi270 == NULL) {
+        /* Never initialised -- nothing to reuse. */
+        return ESP_FAIL;
+    }
+
+    /* Re-upload the config file on the existing I2C device. Do NOT re-add the device (the bus device
+     * handle survives a sensor power glitch; re-adding the same address would fail). */
+    int8_t rslt = bmi270_init(&bmi270);
+    bmi2_error_codes_print_result(rslt);
+
+    return (rslt == BMI2_OK) ? ESP_OK : ESP_FAIL;
+}
+
 #define ACCEL UINT8_C(0x00)
 #define GYRO UINT8_C(0x01)
 void accel_gyro_bmi270_enable_sensor(void)

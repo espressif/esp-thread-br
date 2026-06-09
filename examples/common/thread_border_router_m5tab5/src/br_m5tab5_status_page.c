@@ -5,9 +5,13 @@
  *
  */
 
+/* "Network details" (Advanced) screen — the technical OpenThread/Wi-Fi dump, dark-themed and reached
+ * from Settings. (Historically the developer "Network Status" page; repurposed for the consumer UI.) */
+
 #include "br_m5tab5_status_page.h"
 #include "br_m5tab5_common.h"
 #include "br_m5tab5_layout.h"
+#include "br_m5tab5_theme.h"
 
 #include "esp_check.h"
 #include "esp_err.h"
@@ -139,13 +143,10 @@ static void status_back_cb(lv_event_t *e)
     br_m5tab5_show_main_page();
 }
 
-static void status_open_cb(lv_event_t *e)
+void br_m5tab5_advanced_show(void)
 {
-    (void)e;
     esp_err_t ret = ESP_OK;
-    lv_obj_t *title = NULL;
     lv_obj_t *refresh_btn = NULL;
-    lv_obj_t *back_btn = NULL;
 
     bsp_display_lock(portMAX_DELAY);
     if (s_status_page) { /* already open */
@@ -154,24 +155,20 @@ static void status_open_cb(lv_event_t *e)
     }
 
     s_status_page = br_m5tab5_create_blank_page(lv_screen_active());
-    ESP_GOTO_ON_FALSE(s_status_page, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create status page");
-    lv_obj_set_style_pad_all(s_status_page, 20, LV_PART_MAIN);
+    ESP_GOTO_ON_FALSE(s_status_page, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create advanced page");
+    br_m5tab5_theme_apply_page(s_status_page, false);
+    lv_obj_set_style_pad_all(s_status_page, 16, LV_PART_MAIN);
 
-    title = br_m5tab5_create_label(s_status_page, "Network Status", &lv_font_montserrat_32, lv_color_make(255, 140, 0),
-                                   LV_ALIGN_TOP_MID, 0, 10);
-    ESP_GOTO_ON_FALSE(title, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create status title");
+    br_m5tab5_navbar(s_status_page, "Network details", status_back_cb);
 
-    s_status_label = br_m5tab5_create_label(s_status_page, "Loading...", &lv_font_montserrat_24, lv_color_black(),
-                                            LV_ALIGN_TOP_LEFT, 10, 80);
-    ESP_GOTO_ON_FALSE(s_status_label, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create status label");
+    s_status_label = br_m5tab5_create_label(s_status_page, "Loading...", &lv_font_montserrat_24, BR_THEME_TEXT,
+                                            LV_ALIGN_TOP_LEFT, 6, 84);
+    ESP_GOTO_ON_FALSE(s_status_label, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create advanced label");
 
-    refresh_btn = br_m5tab5_create_button(220, 80, status_refresh_button_cb, LV_EVENT_CLICKED, "Refresh", NULL);
+    refresh_btn = br_m5tab5_theme_button(s_status_page, "Refresh", BR_BTN_SECONDARY, status_refresh_button_cb, NULL);
     ESP_GOTO_ON_FALSE(refresh_btn, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create refresh button");
-    br_m5tab5_add_btn_to_page(s_status_page, refresh_btn, LV_ALIGN_BOTTOM_LEFT, 0, 0);
-
-    back_btn = br_m5tab5_create_button(220, 80, status_back_cb, LV_EVENT_CLICKED, "Back", NULL);
-    ESP_GOTO_ON_FALSE(back_btn, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create back button");
-    br_m5tab5_add_btn_to_page(s_status_page, back_btn, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
+    lv_obj_set_width(refresh_btn, LV_PCT(92));
+    lv_obj_align(refresh_btn, LV_ALIGN_BOTTOM_MID, 0, 0);
 
     br_m5tab5_display_page(s_status_page);
     bsp_display_unlock();
@@ -192,9 +189,4 @@ exit:
         s_status_label = NULL;
     }
     bsp_display_unlock();
-}
-
-lv_obj_t *br_m5tab5_status_button_create(void)
-{
-    return br_m5tab5_create_button(620, 90, status_open_cb, LV_EVENT_CLICKED, "Network Status", NULL);
 }

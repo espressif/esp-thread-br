@@ -29,6 +29,12 @@ static const char *TAG = "br_autorot";
 #define DOMINANCE_NUM 5   /* dominant axis must exceed the other by 5/4 = 1.25x */
 #define DOMINANCE_DEN 4
 
+/* IMU liveness: at rest |accel| is always ~1 g (~8192 LSB at +-4g) and the largest single axis is
+ * never below ~4700 LSB, so a sum-of-abs below this means the BMI270 returned no valid data -- usually
+ * because it lost its config after a USB<->battery power glitch. Recover after a few such reads. */
+#define IMU_DEAD_LSB 2000
+#define IMU_DEAD_POLLS 3
+
 static esp_timer_handle_t s_timer = NULL;
 static lv_display_rotation_t s_current = LV_DISPLAY_ROTATION_0;
 static lv_display_rotation_t s_candidate = LV_DISPLAY_ROTATION_0;
@@ -75,6 +81,24 @@ static void poll_cb(void *arg)
     (void)arg;
     struct bmi2_sens_data data = {0};
     accel_gyro_bmi270_get_data(&data);
+
+    /* Recover a de-configured / non-responding IMU (e.g. after a USB<->battery power-rail glitch). An
+     * all-near-zero reading is physically impossible at rest, so treat several consecutive near-zero
+     * reads as a dead sensor and re-init it (re-uploads the config) rather than rotating on garbage. */
+    static int s_dead = 0;
+    int mag = abs((int)data.acc.x) + abs((int)data.acc.y) + abs((int)data.acc.z);
+    if (mag < IMU_DEAD_LSB) {
+        if (++s_dead >= IMU_DEAD_POLLS) {
+            s_dead = 0;
+            ESP_LOGW(TAG, "IMU not responding (sum=%d); re-initializing", mag);
+            if (accel_gyro_bmi270_reinit() == ESP_OK) {
+                accel_gyro_bmi270_enable_sensor();
+                ESP_LOGI(TAG, "IMU re-initialized");
+            }
+        }
+        return;
+    }
+    s_dead = 0;
 
     lv_display_rotation_t want = orientation_from_accel(data.acc.x, data.acc.y, data.acc.z);
     if (want == s_current) {

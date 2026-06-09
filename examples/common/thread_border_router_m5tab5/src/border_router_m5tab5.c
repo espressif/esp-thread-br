@@ -9,8 +9,10 @@
 
 #include "br_m5tab5_animation.h"
 #include "br_m5tab5_autorotate.h"
+#include "br_m5tab5_clock.h"
 #include "br_m5tab5_common.h"
 #include "br_m5tab5_layout.h"
+#include "br_m5tab5_sound.h"
 
 #include "esp_check.h"
 #include "esp_err.h"
@@ -47,6 +49,8 @@ static void ot_br_m5tab5_worker(void *ctx)
     /* Unlike the CoreS3, the Tab5 has no AW9523 Port-C power switch: the Module H2
      * is powered directly through the M-Bus, so no extra power enabling step is needed. */
     br_m5tab5_display_init();
+    br_m5tab5_clock_init(); /* RX8130 RTC; the UI clock reads from this (I2C is up via bsp_init) */
+    br_m5tab5_sound_init(); /* ES8388 speaker codec for UI chimes (fail-soft if audio HW is absent) */
     boot_animation_start(br_m5tab5_create_ui);
 
     /* Start IMU-driven screen auto-rotation. The BMI270 I2C init is blocking, so it runs here in the

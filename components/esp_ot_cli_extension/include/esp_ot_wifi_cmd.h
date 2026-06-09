@@ -104,6 +104,15 @@ esp_err_t esp_ot_wifi_provision_submit(const char *ssid, const char *password);
 esp_err_t esp_ot_wifi_provision_wait(char *ssid, size_t ssid_len, char *password, size_t pw_len, uint32_t timeout_ms);
 
 /**
+ * @brief Start a persistent task that connects whenever credentials are submitted via
+ *        esp_ot_wifi_provision_submit(). Unlike a one-shot wait, this keeps handling submissions for
+ *        the lifetime of the device, so the UI can change the Wi-Fi network at runtime (not just at
+ *        first setup). If a network is already connected, it is dropped first for a clean switch.
+ *        Idempotent (only the first call creates the task).
+ */
+void esp_ot_wifi_provision_run_task(void);
+
+/**
  * @brief This function initializes the nvs for Wi-Fi configurations.
  *
  * @return

@@ -1,8 +1,11 @@
-# Trimmed downstream fork (display + touch + I2C only). The upstream esp_codec_dev (audio),
-# esp_video (camera), espressif/bmi270 (IMU) and usb (USB host) deps were removed along with their
-# source modules. Keep the panel/touch drivers below: bsp_display.c auto-detects the board variant
+# Trimmed downstream fork (display + touch + I2C, plus a minimal speaker-out audio path re-added for
+# UI chimes). The esp_video (camera), espressif/bmi270 (IMU) and usb (USB host) deps remain removed.
+# Keep the panel/touch drivers below: bsp_display.c auto-detects the board variant
 # (ILI9881C/GT911, ST7123, or ST7121) at runtime and needs all of them.
 dependencies:
+  espressif/esp_codec_dev:
+    public: true
+    version: '*'
   espressif/esp_io_expander:
     public: true
     version: '*'

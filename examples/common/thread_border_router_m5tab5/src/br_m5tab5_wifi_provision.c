@@ -8,6 +8,7 @@
 #include "br_m5tab5_wifi_provision.h"
 #include "br_m5tab5_common.h"
 #include "br_m5tab5_layout.h"
+#include "br_m5tab5_theme.h"
 
 #include "esp_check.h"
 #include "esp_err.h"
@@ -92,7 +93,11 @@ static void populate_list_async(void *arg)
         snprintf(text, sizeof(text), "%s   %ddBm%s", (char *)ap->ssid, ap->rssi, open ? "" : "  *");
         lv_obj_t *btn = lv_list_add_button(s_list_obj, LV_SYMBOL_WIFI, text);
         if (btn) {
-            lv_obj_set_style_text_font(btn, &lv_font_montserrat_20, LV_PART_MAIN);
+            lv_obj_set_style_text_font(btn, &lv_font_montserrat_28, LV_PART_MAIN);
+            lv_obj_set_style_pad_ver(btn, 18, LV_PART_MAIN); /* taller rows -> easier to tap */
+            lv_obj_set_style_bg_color(btn, BR_THEME_SURFACE, LV_STATE_DEFAULT);
+            lv_obj_set_style_bg_color(btn, BR_THEME_RAISED, LV_STATE_PRESSED);
+            lv_obj_set_style_text_color(btn, BR_THEME_TEXT, LV_STATE_DEFAULT);
             lv_obj_add_event_cb(btn, ap_item_cb, LV_EVENT_CLICKED, (void *)(intptr_t)i);
         }
     }
@@ -102,13 +107,46 @@ static void populate_list_async(void *arg)
     s_scanning = false;
 }
 
+/* Collapse the raw scan into one entry per SSID. A network is often seen many times -- one beacon per
+ * band (2.4/5 GHz) and per AP/mesh node, each a separate BSSID -- so the raw list is full of duplicates.
+ * Wi-Fi pickers normally show each name once (the strongest); esp_ot_wifi_scan already sorts by signal,
+ * so keeping the first occurrence of each SSID keeps the strongest. Hidden APs (blank SSID) are dropped.
+ * Compacts s_scan_results in place; out <= i throughout, so the copy never overwrites unread entries. */
+static void dedupe_scan_results(uint16_t count)
+{
+    uint16_t out = 0;
+    for (uint16_t i = 0; i < count; i++) {
+        const char *ssid = (const char *)s_scan_results[i].ssid;
+        if (ssid[0] == '\0') {
+            continue;
+        }
+        bool seen = false;
+        for (uint16_t j = 0; j < out; j++) {
+            if (strncmp((const char *)s_scan_results[j].ssid, ssid, sizeof(s_scan_results[j].ssid)) == 0) {
+                seen = true;
+                break;
+            }
+        }
+        if (seen) {
+            continue;
+        }
+        if (out != i) {
+            s_scan_results[out] = s_scan_results[i];
+        }
+        out++;
+    }
+    s_scan_count = out;
+}
+
 static void scan_task(void *arg)
 {
     (void)arg;
     uint16_t count = 0;
     esp_err_t err = esp_ot_wifi_scan(s_scan_results, BR_PROV_MAX_AP, &count);
-    s_scan_count = (err == ESP_OK) ? count : 0;
-    if (err != ESP_OK) {
+    if (err == ESP_OK) {
+        dedupe_scan_results(count);
+    } else {
+        s_scan_count = 0;
         ESP_LOGW(TAG, "scan failed: %s", esp_err_to_name(err));
     }
     lv_async_call(populate_list_async, NULL);
@@ -172,18 +210,22 @@ static void show_list_page(void)
         ESP_GOTO_ON_FALSE(s_list_page, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create provisioning list page");
         lv_obj_set_style_pad_all(s_list_page, 16, LV_PART_MAIN);
 
-        title = br_m5tab5_create_label(s_list_page, "Wi-Fi Setup", &lv_font_montserrat_32, lv_color_make(255, 140, 0),
+        title = br_m5tab5_create_label(s_list_page, "Wi-Fi Setup", &lv_font_montserrat_32, BR_THEME_TEXT,
                                        LV_ALIGN_TOP_MID, 0, 6);
         ESP_GOTO_ON_FALSE(title, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create title");
 
-        s_list_status = br_m5tab5_create_label(s_list_page, "Scanning...", &lv_font_montserrat_24,
-                                               lv_color_make(80, 80, 80), LV_ALIGN_TOP_MID, 0, 60);
+        s_list_status = br_m5tab5_create_label(s_list_page, "Scanning...", &lv_font_montserrat_24, BR_THEME_TEXT_DIM,
+                                               LV_ALIGN_TOP_MID, 0, 60);
         ESP_GOTO_ON_FALSE(s_list_status, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create status label");
 
         s_list_obj = lv_list_create(s_list_page);
         ESP_GOTO_ON_FALSE(s_list_obj, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create AP list");
         lv_obj_set_size(s_list_obj, LV_PCT(96), LV_PCT(72));
         lv_obj_align(s_list_obj, LV_ALIGN_TOP_MID, 0, 110);
+        lv_obj_set_style_bg_color(s_list_obj, BR_THEME_SURFACE, LV_PART_MAIN);
+        lv_obj_set_style_border_width(s_list_obj, 0, LV_PART_MAIN);
+        lv_obj_set_style_radius(s_list_obj, 14, LV_PART_MAIN);
+        lv_obj_set_style_text_color(s_list_obj, BR_THEME_TEXT, LV_PART_MAIN);
 
         rescan_btn = br_m5tab5_create_button(220, 80, rescan_cb, LV_EVENT_CLICKED, "Rescan", NULL);
         ESP_GOTO_ON_FALSE(rescan_btn, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create rescan button");
@@ -232,8 +274,8 @@ static void show_password_page(const char *ssid, bool open)
     ESP_GOTO_ON_FALSE(s_pw_page, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create password page");
 
     snprintf(title_text, sizeof(title_text), "Password for\n%s", ssid);
-    title = br_m5tab5_create_label(s_pw_page, title_text, &lv_font_montserrat_28, lv_color_black(), LV_ALIGN_TOP_MID, 0,
-                                   30);
+    title =
+        br_m5tab5_create_label(s_pw_page, title_text, &lv_font_montserrat_28, BR_THEME_TEXT, LV_ALIGN_TOP_MID, 0, 30);
     ESP_GOTO_ON_FALSE(title, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create password title");
     lv_obj_set_style_text_align(title, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
 
@@ -245,6 +287,9 @@ static void show_password_page(const char *ssid, bool open)
     lv_obj_set_width(s_pw_ta, LV_PCT(90));
     lv_obj_align(s_pw_ta, LV_ALIGN_TOP_MID, 0, 150);
     lv_obj_set_style_text_font(s_pw_ta, &lv_font_montserrat_24, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(s_pw_ta, BR_THEME_RAISED, LV_PART_MAIN);
+    lv_obj_set_style_text_color(s_pw_ta, BR_THEME_TEXT, LV_PART_MAIN);
+    lv_obj_set_style_border_color(s_pw_ta, BR_THEME_ACCENT, LV_PART_MAIN);
 
     kb = lv_keyboard_create(s_pw_page);
     ESP_GOTO_ON_FALSE(kb, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create keyboard");
@@ -252,6 +297,10 @@ static void show_password_page(const char *ssid, bool open)
      * far too tall. Constrain it to a comfortable touch height anchored at the bottom of the screen. */
     lv_obj_set_size(kb, LV_PCT(100), 380);
     lv_obj_align(kb, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_set_style_bg_color(kb, BR_THEME_SURFACE, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(kb, BR_THEME_RAISED, LV_PART_ITEMS);
+    lv_obj_set_style_text_color(kb, BR_THEME_TEXT, LV_PART_ITEMS);
+    lv_obj_set_style_border_width(kb, 0, LV_PART_ITEMS);
     lv_keyboard_set_textarea(kb, s_pw_ta);
     lv_obj_add_event_cb(kb, pw_keyboard_cb, LV_EVENT_READY, NULL);
     lv_obj_add_event_cb(kb, pw_keyboard_cb, LV_EVENT_CANCEL, NULL);
@@ -293,20 +342,25 @@ static void show_connecting_page(const char *ssid)
     s_connecting_page = br_m5tab5_create_blank_page(lv_screen_active());
     ESP_GOTO_ON_FALSE(s_connecting_page, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create connecting page");
 
-    title = br_m5tab5_create_label(s_connecting_page, "Connecting", &lv_font_montserrat_32, lv_color_make(255, 140, 0),
+    title = br_m5tab5_create_label(s_connecting_page, "Connecting", &lv_font_montserrat_32, BR_THEME_TEXT,
                                    LV_ALIGN_TOP_MID, 0, 80);
     ESP_GOTO_ON_FALSE(title, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create connecting title");
 
     spinner = lv_spinner_create(s_connecting_page);
-    lv_spinner_set_anim_params(spinner, 1000, 60);
     ESP_GOTO_ON_FALSE(spinner, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create spinner");
+    /* 200 deg arc (the LVGL default). A small angle (e.g. 60) makes the eased start-angle overtake the
+     * end-angle, flipping the drawn clockwise span from ~0 to ~360 -> the arc "jumps" to nearly full. */
+    lv_spinner_set_anim_params(spinner, 1000, 200);
     lv_obj_set_size(spinner, 120, 120);
     lv_obj_align(spinner, LV_ALIGN_CENTER, 0, -40);
-    lv_obj_set_style_arc_color(spinner, lv_color_make(255, 140, 0), LV_PART_INDICATOR);
+    lv_obj_set_style_arc_color(spinner, BR_THEME_RAISED, LV_PART_MAIN);
+    lv_obj_set_style_arc_color(spinner, BR_THEME_ACCENT, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_width(spinner, 12, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_width(spinner, 12, LV_PART_MAIN);
 
     snprintf(status_text, sizeof(status_text), "Connecting to %s...", ssid);
     s_connecting_status = br_m5tab5_create_label(s_connecting_page, status_text, &lv_font_montserrat_24,
-                                                 lv_color_make(80, 80, 80), LV_ALIGN_CENTER, 0, 80);
+                                                 BR_THEME_TEXT_DIM, LV_ALIGN_CENTER, 0, 80);
     ESP_GOTO_ON_FALSE(s_connecting_status, ESP_FAIL, exit, BR_M5TAB5_TAG, "Failed to create connecting status");
 
     /* "Back" appears only after a failure (see wifi_event_handler). */
@@ -342,14 +396,21 @@ static void wifi_event_handler(void *arg, esp_event_base_t base, int32_t id, voi
 {
     (void)arg;
     if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
-        /* Connected: tear down provisioning and show the main page. */
+        /* Connected: tear down provisioning, then run first-run onboarding (timezone + home name) the
+         * very first time, or just show the home on subsequent connections. */
         bsp_display_lock(portMAX_DELAY);
         provision_cleanup();
         bsp_display_unlock();
-        br_m5tab5_show_main_page();
+        br_m5tab5_on_wifi_provisioned();
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
         wifi_event_sta_disconnected_t *disc = (wifi_event_sta_disconnected_t *)data;
         uint8_t reason = disc ? disc->reason : WIFI_REASON_UNSPECIFIED;
+        if (reason == WIFI_REASON_ASSOC_LEAVE) {
+            /* Intentional disconnect while switching networks (Change Wi-Fi drops the old AP before
+             * joining the new one) -- not a failure. Keep showing "Connecting" until the new
+             * network's GOT_IP (or a real auth/not-found failure) arrives. */
+            return;
+        }
         const char *msg;
         switch (reason) {
         case WIFI_REASON_AUTH_FAIL:
@@ -371,7 +432,7 @@ static void wifi_event_handler(void *arg, esp_event_base_t base, int32_t id, voi
              * the next submission (most recent credentials win). */
             bsp_display_lock(portMAX_DELAY);
             lv_label_set_text(s_connecting_status, msg);
-            lv_obj_set_style_text_color(s_connecting_status, lv_color_make(200, 0, 0), LV_STATE_DEFAULT);
+            lv_obj_set_style_text_color(s_connecting_status, BR_THEME_RED, LV_STATE_DEFAULT);
             if (s_connecting_back) {
                 lv_obj_remove_flag(s_connecting_back, LV_OBJ_FLAG_HIDDEN);
             }
@@ -380,7 +441,7 @@ static void wifi_event_handler(void *arg, esp_event_base_t base, int32_t id, voi
             /* The saved-credentials attempt is failing while the list is shown -- prompt the user. */
             bsp_display_lock(portMAX_DELAY);
             lv_label_set_text(s_list_status, "Couldn't connect - pick a network or Rescan");
-            lv_obj_set_style_text_color(s_list_status, lv_color_make(200, 0, 0), LV_STATE_DEFAULT);
+            lv_obj_set_style_text_color(s_list_status, BR_THEME_RED, LV_STATE_DEFAULT);
             bsp_display_unlock();
         }
     }
