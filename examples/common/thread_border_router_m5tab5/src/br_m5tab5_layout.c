@@ -11,6 +11,7 @@
 #include "br_m5tab5_home.h"
 #include "br_m5tab5_net_status.h"
 #include "br_m5tab5_onboarding.h"
+#include "br_m5tab5_pages.h"
 #include "br_m5tab5_screen_dimming.h"
 #include "br_m5tab5_settings.h"
 #include "br_m5tab5_sound.h"
@@ -33,13 +34,14 @@ lv_obj_t *s_main_page = NULL;      /* home root: the "main page" for dimming + r
 static lv_obj_t *s_glance = NULL;  /* interactive home state                                  */
 static lv_obj_t *s_ambient = NULL; /* resting home state (clock + live mesh)                   */
 
-/* Glance card widgets, updated by the data-layer observer. */
+/* Dashboard widgets, updated by the data-layer observer. */
 static lv_obj_t *s_glance_title = NULL;
 static lv_obj_t *s_glance_pill = NULL;
 static lv_obj_t *s_glance_pill_label = NULL;
-static lv_obj_t *s_glance_dev_label = NULL;
-static lv_obj_t *s_glance_wifi_label = NULL;
-static lv_obj_t *s_glance_url_label = NULL;
+static lv_obj_t *s_stat_dev_v = NULL, *s_stat_dev_f = NULL;   /* Devices tile  */
+static lv_obj_t *s_stat_wifi_v = NULL, *s_stat_wifi_f = NULL; /* Wi-Fi tile    */
+static lv_obj_t *s_stat_mesh_v = NULL, *s_stat_mesh_f = NULL; /* Mesh tile     */
+static lv_obj_t *s_stat_up_v = NULL, *s_stat_up_f = NULL;     /* Uptime tile   */
 
 static void net_observer(const br_net_snapshot_t *s); /* defined below; used by home_wake */
 static void apply_home_title(void);                   /* defined below; used by refresh_title */
@@ -118,16 +120,40 @@ void br_m5tab5_on_wifi_provisioned(void)
     }
 }
 
-static void glance_add_device_cb(lv_event_t *e)
+static void nav_add_device_cb(lv_event_t *e)
 {
     (void)e;
     br_m5tab5_add_device_show();
 }
-
-static void glance_settings_cb(lv_event_t *e)
+static void nav_settings_cb(lv_event_t *e)
 {
     (void)e;
     br_m5tab5_settings_show();
+}
+static void nav_topology_cb(lv_event_t *e)
+{
+    (void)e;
+    br_m5tab5_topology_show();
+}
+static void nav_devices_cb(lv_event_t *e)
+{
+    (void)e;
+    br_m5tab5_devices_show();
+}
+static void nav_network_cb(lv_event_t *e)
+{
+    (void)e;
+    br_m5tab5_network_show();
+}
+static void nav_credentials_cb(lv_event_t *e)
+{
+    (void)e;
+    br_m5tab5_credentials_show();
+}
+static void nav_diagnostics_cb(lv_event_t *e)
+{
+    (void)e;
+    br_m5tab5_diagnostics_show();
 }
 
 /* Set the Glance title from the saved home name: "<name>'s Home", or "Smart Home" if unset. */
@@ -147,56 +173,101 @@ static void apply_home_title(void)
     }
 }
 
-/* Glance: the active home state — a live status card (health pill, device count, Wi-Fi, web URL)
- * plus the primary actions (Add a device, Settings). The card values are filled by net_observer. */
+/* A full-width flex row whose children (each flex_grow(1)) share the width equally and stretch to a
+ * common height — used for the dashboard stat rows and nav-tile rows. */
+static lv_obj_t *dash_row(lv_obj_t *parent)
+{
+    lv_obj_t *row = lv_obj_create(parent);
+    lv_obj_remove_style_all(row);
+    lv_obj_set_width(row, LV_PCT(96));
+    lv_obj_set_height(row, LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(row, 10, LV_PART_MAIN);
+    lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
+    add_touch_event_handler(row);
+    return row;
+}
+
+static void add_stat(lv_obj_t *row, const char *label, lv_obj_t **v, lv_obj_t **f)
+{
+    lv_obj_t *t = br_m5tab5_stat_tile(row, label, v, f);
+    if (t) {
+        lv_obj_set_flex_grow(t, 1);
+    }
+}
+
+static void add_nav(lv_obj_t *row, const char *sym, const char *label, lv_event_cb_t cb)
+{
+    lv_obj_t *t = br_m5tab5_nav_tile(row, sym, label, cb, NULL);
+    if (t) {
+        lv_obj_set_flex_grow(t, 1);
+    }
+}
+
+/* Dashboard: the active home state — a header (home name + health pill), four live stat tiles, and a
+ * grid of nav tiles into the sub-pages. Scrolls if the content is taller than the screen. */
 static lv_obj_t *home_build_glance(lv_obj_t *parent)
 {
     lv_obj_t *g = lv_obj_create(parent);
-    ESP_RETURN_ON_FALSE(g, NULL, BR_M5TAB5_TAG, "Failed to create the glance screen");
+    ESP_RETURN_ON_FALSE(g, NULL, BR_M5TAB5_TAG, "Failed to create the dashboard");
     lv_obj_remove_style_all(g);
     lv_obj_set_size(g, LV_PCT(100), LV_PCT(100));
     br_m5tab5_theme_apply_page(g, false);
     lv_obj_center(g);
     lv_obj_set_flex_flow(g, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(g, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_clear_flag(g, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_flex_align(g, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_ver(g, 14, LV_PART_MAIN);
+    lv_obj_set_style_pad_row(g, 12, LV_PART_MAIN);
+    lv_obj_set_scroll_dir(g, LV_DIR_VER);
+    lv_obj_set_scrollbar_mode(g, LV_SCROLLBAR_MODE_AUTO);
     add_touch_event_handler(g);
 
-    lv_obj_t *card = br_m5tab5_card(g, 92);
-    ESP_RETURN_ON_FALSE(card, NULL, BR_M5TAB5_TAG, "Failed to create the glance card");
+    /* header */
+    lv_obj_t *hdr = lv_obj_create(g);
+    lv_obj_remove_style_all(hdr);
+    lv_obj_set_width(hdr, LV_PCT(96));
+    lv_obj_set_height(hdr, LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(hdr, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(hdr, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_clear_flag(hdr, LV_OBJ_FLAG_SCROLLABLE);
+    add_touch_event_handler(hdr);
 
-    s_glance_title = lv_label_create(card);
+    s_glance_title = lv_label_create(hdr);
     lv_obj_set_style_text_color(s_glance_title, BR_THEME_TEXT, LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(s_glance_title, &lv_font_montserrat_32, LV_PART_MAIN);
-    add_touch_event_handler(s_glance_title);
-    apply_home_title(); /* "<name>'s Home" if the user set a name, else "Smart Home" */
+    apply_home_title();
 
-    s_glance_pill = br_m5tab5_status_pill(card, BR_HEALTH_WARN, "Starting up");
+    s_glance_pill = br_m5tab5_status_pill(hdr, BR_HEALTH_WARN, "Starting up");
     if (s_glance_pill) {
         s_glance_pill_label = lv_obj_get_child(s_glance_pill, 0);
     }
 
-    s_glance_dev_label = lv_label_create(card);
-    lv_label_set_text(s_glance_dev_label, "");
-    lv_obj_set_style_text_color(s_glance_dev_label, BR_THEME_TEXT, LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(s_glance_dev_label, &lv_font_montserrat_28, LV_PART_MAIN);
-    add_touch_event_handler(s_glance_dev_label);
+    /* stat tiles: two rows of two */
+    lv_obj_t *r = dash_row(g);
+    add_stat(r, "Devices", &s_stat_dev_v, &s_stat_dev_f);
+    add_stat(r, "Wi-Fi (dBm)", &s_stat_wifi_v, &s_stat_wifi_f);
+    r = dash_row(g);
+    add_stat(r, "Mesh", &s_stat_mesh_v, &s_stat_mesh_f);
+    add_stat(r, "Uptime", &s_stat_up_v, &s_stat_up_f);
 
-    s_glance_wifi_label = lv_label_create(card);
-    lv_label_set_text(s_glance_wifi_label, "");
-    lv_obj_set_style_text_color(s_glance_wifi_label, BR_THEME_TEXT_DIM, LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(s_glance_wifi_label, &lv_font_montserrat_24, LV_PART_MAIN);
-    add_touch_event_handler(s_glance_wifi_label);
+    /* nav grid: rows of three */
+    br_m5tab5_section_label(g, "Manage");
+    r = dash_row(g);
+    add_nav(r, LV_SYMBOL_PLUS, "Add device", nav_add_device_cb);
+    add_nav(r, LV_SYMBOL_LIST, "Devices", nav_devices_cb);
+    add_nav(r, LV_SYMBOL_SHUFFLE, "Topology", nav_topology_cb);
+    r = dash_row(g);
+    add_nav(r, LV_SYMBOL_WIFI, "Network", nav_network_cb);
+    add_nav(r, LV_SYMBOL_EYE_OPEN, "Credentials", nav_credentials_cb);
+    add_nav(r, LV_SYMBOL_CHARGE, "Diagnostics", nav_diagnostics_cb);
+    r = dash_row(g);
+    add_nav(r, LV_SYMBOL_SETTINGS, "Settings", nav_settings_cb);
+    lv_obj_t *spacer = lv_obj_create(r); /* keep Settings at one-third width */
+    lv_obj_remove_style_all(spacer);
+    lv_obj_set_height(spacer, 1);
+    lv_obj_set_flex_grow(spacer, 2);
 
-    s_glance_url_label = lv_label_create(card);
-    lv_label_set_text(s_glance_url_label, "");
-    lv_obj_set_style_text_color(s_glance_url_label, BR_THEME_TEXT_DIM, LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(s_glance_url_label, &lv_font_montserrat_20, LV_PART_MAIN);
-    lv_obj_add_flag(s_glance_url_label, LV_OBJ_FLAG_HIDDEN);
-    add_touch_event_handler(s_glance_url_label);
-
-    br_m5tab5_theme_button(card, "Add a device", BR_BTN_PRIMARY, glance_add_device_cb, NULL);
-    br_m5tab5_theme_button(card, "Settings", BR_BTN_SECONDARY, glance_settings_cb, NULL);
     return g;
 }
 
@@ -216,33 +287,40 @@ static const char *health_text(br_health_t h)
  * Glance card and the Ambient mesh/health line from one snapshot. */
 static void net_observer(const br_net_snapshot_t *s)
 {
+    char b[40];
     if (s_glance_pill && s_glance_pill_label) {
         lv_obj_set_style_bg_color(s_glance_pill, br_m5tab5_health_color(s->health), LV_STATE_DEFAULT);
         lv_label_set_text(s_glance_pill_label, health_text(s->health));
     }
-    if (s_glance_dev_label) {
-        char b[40];
-        snprintf(b, sizeof(b), "%d device%s connected", s->device_count, s->device_count == 1 ? "" : "s");
-        lv_label_set_text(s_glance_dev_label, b);
+    if (s_stat_dev_v) {
+        snprintf(b, sizeof(b), "%d", s->device_count);
+        lv_label_set_text(s_stat_dev_v, b);
+        lv_label_set_text(s_stat_dev_f, "connected");
     }
-    if (s_glance_wifi_label) {
-        char b[56];
+    if (s_stat_wifi_v) {
         if (s->wifi_connected) {
-            snprintf(b, sizeof(b), "Wi-Fi: %s", s->wifi_ssid[0] ? s->wifi_ssid : "connected");
+            snprintf(b, sizeof(b), "%d", s->wifi_rssi);
+            lv_label_set_text(s_stat_wifi_v, b);
+            lv_label_set_text(s_stat_wifi_f, s->wifi_ssid[0] ? s->wifi_ssid : "connected");
         } else {
-            snprintf(b, sizeof(b), "Wi-Fi: not connected");
+            lv_label_set_text(s_stat_wifi_v, "--");
+            lv_label_set_text(s_stat_wifi_f, "offline");
         }
-        lv_label_set_text(s_glance_wifi_label, b);
     }
-    if (s_glance_url_label) {
-        if (s->wifi_connected && s->ip_str[0]) {
-            char b[40];
-            snprintf(b, sizeof(b), "Manage: http://%s", s->ip_str);
-            lv_label_set_text(s_glance_url_label, b);
-            lv_obj_clear_flag(s_glance_url_label, LV_OBJ_FLAG_HIDDEN);
+    if (s_stat_mesh_v) {
+        lv_label_set_text(s_stat_mesh_v, s->role[0] ? s->role : "--");
+        snprintf(b, sizeof(b), "ch %u", s->channel);
+        lv_label_set_text(s_stat_mesh_f, s->channel ? b : "");
+    }
+    if (s_stat_up_v) {
+        uint32_t u = s->uptime_s;
+        if (u >= 86400) {
+            snprintf(b, sizeof(b), "%lud", (unsigned long)(u / 86400));
         } else {
-            lv_obj_add_flag(s_glance_url_label, LV_OBJ_FLAG_HIDDEN);
+            snprintf(b, sizeof(b), "%lu:%02lu", (unsigned long)(u / 3600), (unsigned long)((u % 3600) / 60));
         }
+        lv_label_set_text(s_stat_up_v, b);
+        lv_label_set_text(s_stat_up_f, "since boot");
     }
 
     br_m5tab5_home_set_device_count(s->device_count);

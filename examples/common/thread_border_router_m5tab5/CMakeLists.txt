@@ -1,4 +1,4 @@
-set(requires esp_ot_cli_extension openthread protocol_examples_common esp_wifi esp_netif esp_event esp_timer lwip esp_rcp_update m5stack_tab5 sensor_bmi270 esp_driver_i2c qrcode)
+set(requires esp_ot_cli_extension openthread protocol_examples_common esp_wifi esp_netif esp_event esp_timer lwip esp_rcp_update m5stack_tab5 sensor_bmi270 esp_driver_i2c qrcode esp_app_format)
 
 if(CONFIG_OPENTHREAD_CLI_OTA)
     list(APPEND requires esp_http_client esp_br_http_ota)
