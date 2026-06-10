@@ -134,6 +134,18 @@ static void handler_on_wifi_connect(void *arg, esp_event_base_t event_base, int3
 {
     wifi_conn_retry_nums = 0;
     s_wifi_state = OT_WIFI_CONNECTED;
+
+    /* The non-blocking provisioning path (wifi_provision_task) drives esp_wifi directly instead of
+     * protocol_examples_common's connect, whose STA_CONNECTED handler normally creates the backbone's
+     * IPv6 link-local address. Without it the border router can't get a link-local on the infra link
+     * and RA/RS sending fails ("Failed to get LL address, Invalid If index"). Create it here for that
+     * path; the example/blocking path already does it, so this only runs after takeover. */
+    if (s_prov_took_over) {
+        esp_netif_t *sta = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+        if (sta) {
+            esp_netif_create_ip6_linklocal(sta);
+        }
+    }
 }
 
 static esp_err_t wifi_join(const char *ssid, const char *password)
