@@ -134,7 +134,8 @@ otError esp_ot_process_ip(void *aContext, uint8_t aArgsLength, char *aArgs[])
                 return OT_ERROR_INVALID_ARGS;
             }
             char dest_addr[128];
-            strncpy(dest_addr, aArgs[2], strlen(aArgs[2]) + 1);
+            strncpy(dest_addr, aArgs[2], sizeof(dest_addr) - 1);
+            dest_addr[sizeof(dest_addr) - 1] = '\0';
             ip_event_add_ip6_t add_addr;
             inet6_aton(dest_addr, &add_addr.addr);
             esp_lwip_add_del_ip(&add_addr, aArgs[1], true);
