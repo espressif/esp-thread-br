@@ -169,6 +169,12 @@ static void create_ephemeral_key_page(char *key_txt)
     esp_openthread_lock_release();
 
     BR_M5STACK_GOTO_ON_FALSE(err == OT_ERROR_NONE, exit, "Fail to apply ephemeral key");
+
+    lv_obj_t *prev_page = atomic_exchange(&s_epskc_display_page, NULL);
+    if (prev_page) {
+        lv_async_call(delete_epskc_display_page, (void *)prev_page);
+    }
+
     page = br_m5stack_create_blank_page(s_epskc_page);
     ESP_GOTO_ON_FALSE(page, ESP_FAIL, exit, BR_M5STACK_TAG, "Failed to create the page to display Ephemeral Key");
 
