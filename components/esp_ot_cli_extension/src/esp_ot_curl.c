@@ -105,7 +105,7 @@ static void curl_task(void *pvParameters)
             return;
         }
         data_buf[len] = 0;
-        printf(data_buf);
+        printf("%s", data_buf);
     } while (!esp_http_client_is_complete_data_received(http_client));
 
     printf("\n");
