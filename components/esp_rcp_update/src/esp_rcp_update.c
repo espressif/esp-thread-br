@@ -107,8 +107,9 @@ esp_err_t esp_rcp_load_version_in_storage(char *version_str, size_t size)
         return err;
     }
     memset(version_str, 0, size);
-    int read_size = size < version_info.size ? size : version_info.size;
+    int read_size = (size - 1) < version_info.size ? (size - 1) : version_info.size;
     fread(version_str, 1, read_size, fp);
+    version_str[read_size] = '\0';
     fclose(fp);
     return ESP_OK;
 }
