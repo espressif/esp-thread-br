@@ -770,7 +770,7 @@ exit_no_unlock:
 otError handle_openthread_add_network_prefix_request(const cJSON *request)
 {
     otError ret = OT_ERROR_NONE;
-    char str_prefix[OT_IP6_PREFIX_STRING_SIZE];
+    char str_prefix[OT_IP6_PREFIX_STRING_SIZE + 3];
     bool default_route = false;
     otBorderRouterConfig config;
 
@@ -809,7 +809,7 @@ exit:
 otError handle_openthread_delete_network_prefix_request(const cJSON *request)
 {
     otError ret = OT_ERROR_NONE;
-    char str_prefix[OT_IP6_PREFIX_STRING_SIZE];
+    char str_prefix[OT_IP6_PREFIX_STRING_SIZE + 3];
     otIp6Prefix ip6_prefix;
     ESP_RETURN_ON_FALSE(request, OT_ERROR_INVALID_ARGS, API_TAG, "Failed to parse the json type of prefix");
     char *str = cJSON_GetStringValue(cJSON_GetObjectItem(request, "prefix"));
