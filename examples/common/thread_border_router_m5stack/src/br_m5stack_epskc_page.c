@@ -171,7 +171,6 @@ static void create_ephemeral_key_page(char *key_txt)
     BR_M5STACK_GOTO_ON_FALSE(err == OT_ERROR_NONE, exit, "Fail to apply ephemeral key");
     page = br_m5stack_create_blank_page(s_epskc_page);
     ESP_GOTO_ON_FALSE(page, ESP_FAIL, exit, BR_M5STACK_TAG, "Failed to create the page to display Ephemeral Key");
-    atomic_store(&s_epskc_display_page, (lv_obj_t *)page);
 
     // Create QR code image (display key text in QR code)
     qrcode_img = create_qrcode_image(page, key_txt, 4);
@@ -186,6 +185,8 @@ static void create_ephemeral_key_page(char *key_txt)
     exit_btn = br_m5stack_create_button(100, 50, epskc_exit_btn_handler, LV_EVENT_CLICKED, "exit", NULL);
     ESP_GOTO_ON_FALSE(exit_btn, ESP_FAIL, exit, BR_M5STACK_TAG, "Failed to create the exit button");
     br_m5stack_add_btn_to_page(page, exit_btn, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
+    // Publish only after full construction succeeds, else a failure path below frees `page` while this global still points to it.
+    atomic_store(&s_epskc_display_page, (lv_obj_t *)page);
 
 exit:
     if (ret == ESP_OK) {
