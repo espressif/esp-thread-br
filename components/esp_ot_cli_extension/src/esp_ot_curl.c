@@ -98,7 +98,7 @@ static void curl_task(void *pvParameters)
 
     do {
         char data_buf[1024];
-        int len = esp_http_client_read(http_client, data_buf, sizeof(data_buf));
+        int len = esp_http_client_read(http_client, data_buf, sizeof(data_buf) - 1);
         if (len < 0 || (len == 0 && (errno == ENOTCONN || errno == ECONNRESET || errno == ECONNABORTED))) {
             ESP_LOGE(OT_EXT_CLI_TAG, "Connection closed, errno = %d", errno);
             vTaskDelete(NULL);
