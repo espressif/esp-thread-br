@@ -352,9 +352,9 @@ static cJSON *httpd_request_convert2_json(httpd_req_t *req, int type)
 {
     char *buf = ((http_server_data_t *)(req->user_ctx))->scratch;
     int received = 0;
-    int cur_len = 0;
-    int total_len = req->content_len;
-    int end_len = total_len;
+    size_t cur_len = 0;
+    size_t total_len = req->content_len;
+    size_t end_len = total_len;
     if (type == cJSON_String) {
         total_len += 2;
     }
