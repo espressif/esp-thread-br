@@ -356,17 +356,19 @@ static cJSON *httpd_request_convert2_json(httpd_req_t *req, int type)
     int total_len = req->content_len;
     int end_len = total_len;
     if (type == cJSON_String) {
-        cur_len = 1;
         total_len += 2;
-        buf[0] = '\"';
-        buf[total_len - 1] = '\"';
-        end_len = total_len - 1;
     }
 
     if (total_len >= SCRATCH_BUFSIZE) /* Respond with 500 Internal Server Error */
     {
         httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "The content of packet is too long");
         return NULL;
+    }
+    if (type == cJSON_String) {
+        cur_len = 1;
+        buf[0] = '\"';
+        buf[total_len - 1] = '\"';
+        end_len = total_len - 1;
     }
     while (cur_len < end_len) {
         received = httpd_req_recv(req, buf + cur_len, total_len);
