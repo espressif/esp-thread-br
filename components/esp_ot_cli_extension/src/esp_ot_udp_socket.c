@@ -241,9 +241,11 @@ otError esp_ot_process_udp_server(void *aContext, uint8_t aArgsLength, char *aAr
             ESP_LOGE(OT_EXT_CLI_TAG, "Invalid arguments.");
             return OT_ERROR_INVALID_ARGS;
         }
-        strncpy(udp_server_member.messagesend.ipaddr, aArgs[1], sizeof(udp_server_member.messagesend.ipaddr));
+        strncpy(udp_server_member.messagesend.ipaddr, aArgs[1], sizeof(udp_server_member.messagesend.ipaddr) - 1);
+        udp_server_member.messagesend.ipaddr[sizeof(udp_server_member.messagesend.ipaddr) - 1] = '\0';
         udp_server_member.messagesend.port = atoi(aArgs[2]);
-        strncpy(udp_server_member.messagesend.message, aArgs[3], sizeof(udp_server_member.messagesend.message));
+        strncpy(udp_server_member.messagesend.message, aArgs[3], sizeof(udp_server_member.messagesend.message) - 1);
+        udp_server_member.messagesend.message[sizeof(udp_server_member.messagesend.message) - 1] = '\0';
         strcpy(udp_server_member.ifr.ifr_name, "");
         if (aArgsLength == 5 && socket_get_netif_impl_name(aArgs[4], &(udp_server_member.ifr)) != ESP_OK) {
             otCliOutputFormat("invalid commands\n");
@@ -476,9 +478,11 @@ otError esp_ot_process_udp_client(void *aContext, uint8_t aArgsLength, char *aAr
             ESP_LOGE(OT_EXT_CLI_TAG, "Invalid arguments.");
             return OT_ERROR_INVALID_ARGS;
         }
-        strncpy(udp_client_member.messagesend.ipaddr, aArgs[1], sizeof(udp_client_member.messagesend.ipaddr));
+        strncpy(udp_client_member.messagesend.ipaddr, aArgs[1], sizeof(udp_client_member.messagesend.ipaddr) - 1);
+        udp_client_member.messagesend.ipaddr[sizeof(udp_client_member.messagesend.ipaddr) - 1] = '\0';
         udp_client_member.messagesend.port = atoi(aArgs[2]);
-        strncpy(udp_client_member.messagesend.message, aArgs[3], sizeof(udp_client_member.messagesend.message));
+        strncpy(udp_client_member.messagesend.message, aArgs[3], sizeof(udp_client_member.messagesend.message) - 1);
+        udp_client_member.messagesend.message[sizeof(udp_client_member.messagesend.message) - 1] = '\0';
         strcpy(udp_client_member.ifr.ifr_name, "");
         if (aArgsLength == 5 && socket_get_netif_impl_name(aArgs[4], &(udp_client_member.ifr)) != ESP_OK) {
             otCliOutputFormat("invalid commands\n");
