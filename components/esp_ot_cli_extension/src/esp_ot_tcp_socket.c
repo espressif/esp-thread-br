@@ -218,7 +218,8 @@ otError esp_ot_process_tcp_client(void *aContext, uint8_t aArgsLength, char *aAr
             ESP_LOGE(OT_EXT_CLI_TAG, "Invalid arguments.");
             return OT_ERROR_INVALID_ARGS;
         }
-        strncpy(tcp_client_member.remote_ipaddr, aArgs[1], sizeof(tcp_client_member.remote_ipaddr));
+        strncpy(tcp_client_member.remote_ipaddr, aArgs[1], sizeof(tcp_client_member.remote_ipaddr) - 1);
+        tcp_client_member.remote_ipaddr[sizeof(tcp_client_member.remote_ipaddr) - 1] = '\0';
         tcp_client_member.remote_port = atoi(aArgs[2]);
         xEventGroupSetBits(tcp_client_event_group, TCP_CLIENT_ADD_BIT);
     } else if (strcmp(aArgs[0], "send") == 0) {
@@ -234,7 +235,8 @@ otError esp_ot_process_tcp_client(void *aContext, uint8_t aArgsLength, char *aAr
             ESP_LOGE(OT_EXT_CLI_TAG, "Invalid arguments.");
             return OT_ERROR_INVALID_ARGS;
         }
-        strncpy(tcp_client_member.message, aArgs[1], sizeof(tcp_client_member.message));
+        strncpy(tcp_client_member.message, aArgs[1], sizeof(tcp_client_member.message) - 1);
+        tcp_client_member.message[sizeof(tcp_client_member.message) - 1] = '\0';
         xEventGroupSetBits(tcp_client_event_group, TCP_CLIENT_SEND_BIT);
     } else if (strcmp(aArgs[0], "close") == 0) {
         if (tcp_client_handle == NULL) {
@@ -475,7 +477,8 @@ otError esp_ot_process_tcp_server(void *aContext, uint8_t aArgsLength, char *aAr
             ESP_LOGE(OT_EXT_CLI_TAG, "Invalid arguments.");
             return OT_ERROR_INVALID_ARGS;
         }
-        strncpy(tcp_server_member.local_ipaddr, aArgs[1], sizeof(tcp_server_member.local_ipaddr));
+        strncpy(tcp_server_member.local_ipaddr, aArgs[1], sizeof(tcp_server_member.local_ipaddr) - 1);
+        tcp_server_member.local_ipaddr[sizeof(tcp_server_member.local_ipaddr) - 1] = '\0';
         tcp_server_member.local_port = atoi(aArgs[2]);
         xEventGroupSetBits(tcp_server_event_group, TCP_SERVER_ADD_BIT);
     } else if (strcmp(aArgs[0], "send") == 0) {
@@ -491,7 +494,8 @@ otError esp_ot_process_tcp_server(void *aContext, uint8_t aArgsLength, char *aAr
             ESP_LOGE(OT_EXT_CLI_TAG, "Invalid arguments.");
             return OT_ERROR_INVALID_ARGS;
         }
-        strncpy(tcp_server_member.message, aArgs[1], sizeof(tcp_server_member.message));
+        strncpy(tcp_server_member.message, aArgs[1], sizeof(tcp_server_member.message) - 1);
+        tcp_server_member.message[sizeof(tcp_server_member.message) - 1] = '\0';
         xEventGroupSetBits(tcp_server_event_group, TCP_SERVER_SEND_BIT);
     } else if (strcmp(aArgs[0], "close") == 0) {
         if (tcp_server_handle == NULL) {
