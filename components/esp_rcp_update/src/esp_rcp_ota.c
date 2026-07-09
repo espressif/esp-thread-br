@@ -148,7 +148,8 @@ static esp_err_t receive_header(const uint8_t *data, size_t size, rcp_ota_entry_
         if (entry->header_read >= sizeof(esp_rcp_subfile_info_t)) {
             esp_rcp_subfile_info_t *subfile_info = (esp_rcp_subfile_info_t *)(entry->image_header_buffer);
             if (subfile_info->tag != FILETAG_IMAGE_HEADER || subfile_info->offset != 0 ||
-                subfile_info->size % sizeof(esp_rcp_subfile_info_t) != 0) {
+                subfile_info->size % sizeof(esp_rcp_subfile_info_t) != 0 ||
+                subfile_info->size > IMAGE_HEADER_MAX_LEN) {
                 ESP_LOGE(TAG, "Invalid image header");
                 return ESP_ERR_INVALID_ARG;
             } else {
