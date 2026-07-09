@@ -20,6 +20,7 @@
 
 static lv_obj_t *s_base_page = NULL;
 static lv_obj_t *s_warning_page = NULL;
+static lv_timer_t *s_warning_timer = NULL;
 static lv_obj_t *s_factoryreset_page = NULL;
 static lv_timer_t *s_factoryreset_timer = NULL;
 
@@ -162,6 +163,7 @@ static void warning_page_cb(lv_timer_t *timer)
 {
     lv_obj_del(s_warning_page);
     s_warning_page = NULL;
+    s_warning_timer = NULL;
     lv_timer_del(timer);
     // Re-enable dimming when warning page is deleted (back to main page)
     enable_screen_dimming();
@@ -184,6 +186,13 @@ lv_obj_t *br_m5stack_create_warn(char *warning, uint32_t delay_ms)
     esp_err_t ret = ESP_OK;
     lv_obj_t *label = NULL;
 
+    // Cancel any still-pending warning page/timer before overwriting the tracking globals below.
+    if (s_warning_timer) {
+        lv_timer_del(s_warning_timer);
+        s_warning_timer = NULL;
+    }
+    BR_M5STACK_DELETE_OBJ_IF_EXIST(s_warning_page);
+
     s_warning_page = br_m5stack_create_blank_page(lv_layer_top());
     ESP_GOTO_ON_FALSE(s_warning_page, ESP_FAIL, exit, BR_M5STACK_TAG, "Failed to create a warning page");
     label = br_m5stack_create_label(s_warning_page, warning, &lv_font_montserrat_20, lv_color_make(255, 0, 0),
@@ -191,7 +200,7 @@ lv_obj_t *br_m5stack_create_warn(char *warning, uint32_t delay_ms)
     ESP_GOTO_ON_FALSE(label, ESP_FAIL, exit, BR_M5STACK_TAG, "Failed to create a label for warning page");
 
     if (delay_ms != 0) {
-        lv_timer_create(warning_page_cb, delay_ms, NULL);
+        s_warning_timer = lv_timer_create(warning_page_cb, delay_ms, NULL);
     }
 
     add_touch_event_handler(s_warning_page);
