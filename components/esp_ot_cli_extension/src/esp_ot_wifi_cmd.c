@@ -30,7 +30,6 @@
 #include "freertos/event_groups.h"
 #include "freertos/portmacro.h"
 #include "freertos/task.h"
-#include "openthread/cli.h"
 #if CONFIG_OPENTHREAD_BORDER_ROUTER
 #include "esp_openthread_border_router.h"
 #endif
@@ -160,16 +159,16 @@ static esp_err_t wifi_config_print(void)
     char ssid_str[SSIDMAXLEN] = {0};
 
     if (esp_ot_wifi_config_get_ssid(ssid_str) != ESP_OK) {
-        otCliOutputFormat("None Wi-Fi configurations\n");
+        printf("None Wi-Fi configurations\n");
         return ESP_FAIL;
     } else {
-        otCliOutputFormat("Wi-Fi SSID: %s\n", ssid_str);
+        printf("Wi-Fi SSID: %s\n", ssid_str);
         char password_str[PASSWORDMAXLEN] = {0};
         esp_ot_wifi_config_get_password(password_str);
         if (strlen(password_str) > 0) {
-            otCliOutputFormat("Wi-Fi password: %s\n", password_str);
+            printf("Wi-Fi password: %s\n", password_str);
         } else {
-            otCliOutputFormat("None password\n");
+            printf("None password\n");
         }
     }
     return ESP_OK;
@@ -232,47 +231,47 @@ esp_err_t esp_ot_wifi_disconnect(void)
     return err;
 }
 
-otError esp_ot_process_wifi_cmd(void *aContext, uint8_t aArgsLength, char *aArgs[])
+int esp_ot_process_wifi_cmd(int argc, char **argv)
 {
     char ssid[SSIDMAXLEN] = "";
     char psk[PASSWORDMAXLEN] = "";
-    (void)(aContext);
+    int aArgsLength = argc - 1;
+    char **aArgs = argv + 1;
+
     if (aArgsLength == 0) {
-        otCliOutputFormat("---wifi parameter---\n");
-        otCliOutputFormat(
-            "connect -s <ssid> -p <psk>               :       connect to a wifi network with an ssid and a psk\n");
-        otCliOutputFormat("connect -s <ssid>                        :       connect to a wifi network with an ssid\n");
-        otCliOutputFormat("disconnect                               :       wifi disconnect\n");
-        otCliOutputFormat(
+        printf("---wifi parameter---\n");
+        printf("connect -s <ssid> -p <psk>               :       connect to a wifi network with an ssid and a psk\n");
+        printf("connect -s <ssid>                        :       connect to a wifi network with an ssid\n");
+        printf("disconnect                               :       wifi disconnect\n");
+        printf(
             "state                                    :       get wifi state, disconnect, connect or reconnecting\n");
-        otCliOutputFormat("mac <role>                               :       get mac address of wifi netif, <role> can "
-                          "be 'sta' or 'ap'\n");
-        otCliOutputFormat("config                                   :       get stored wifi configurations\n");
-        otCliOutputFormat("config clear                             :       clear stored wifi configurations\n");
-        otCliOutputFormat("---example---\n");
-        otCliOutputFormat("join a wifi:\n");
-        otCliOutputFormat("ssid: threadcertAP\n");
-        otCliOutputFormat(
-            "psk: threadcertAP                        :       wifi connect -s threadcertAP -p threadcertAP\n");
-        otCliOutputFormat("join a wifi:\n");
-        otCliOutputFormat("ssid: threadAP\n");
-        otCliOutputFormat("does not have a psk                      :       wifi connect -s threadAP\n");
-        otCliOutputFormat("get wifi state                           :       wifi state\n");
-        otCliOutputFormat("wifi disconnect once                     :       wifi disconnect\n");
-        otCliOutputFormat("get mac address of Wi-Fi station         :       wifi mac sta\n");
-        otCliOutputFormat("get mac address of Wi-Fi soft-AP         :       wifi mac ap\n");
-        otCliOutputFormat("get stored wifi configurations           :       wifi config\n");
-        otCliOutputFormat("clear stored wifi configurations         :       wifi config clear\n");
+        printf("mac <role>                               :       get mac address of wifi netif, <role> can be 'sta' or "
+               "'ap'\n");
+        printf("config                                   :       get stored wifi configurations\n");
+        printf("config clear                             :       clear stored wifi configurations\n");
+        printf("---example---\n");
+        printf("join a wifi:\n");
+        printf("ssid: threadcertAP\n");
+        printf("psk: threadcertAP                        :       wifi connect -s threadcertAP -p threadcertAP\n");
+        printf("join a wifi:\n");
+        printf("ssid: threadAP\n");
+        printf("does not have a psk                      :       wifi connect -s threadAP\n");
+        printf("get wifi state                           :       wifi state\n");
+        printf("wifi disconnect once                     :       wifi disconnect\n");
+        printf("get mac address of Wi-Fi station         :       wifi mac sta\n");
+        printf("get mac address of Wi-Fi soft-AP         :       wifi mac ap\n");
+        printf("get stored wifi configurations           :       wifi config\n");
+        printf("clear stored wifi configurations         :       wifi config clear\n");
     } else if (strcmp(aArgs[0], "connect") == 0) {
         if (s_wifi_state != OT_WIFI_DISCONNECTED) {
             if (s_wifi_state == OT_WIFI_CONNECTED) {
-                otCliOutputFormat("wifi has already connected!\n");
+                printf("wifi has already connected!\n");
             } else if (s_wifi_state == OT_WIFI_RECONNECTING) {
-                otCliOutputFormat("Command invalid because WiFi is reconnecting!\n");
+                printf("Command invalid because WiFi is reconnecting!\n");
             } else {
-                otCliOutputFormat("Invalid wifi state\n");
+                printf("Invalid wifi state\n");
             }
-            return OT_ERROR_NONE;
+            return 0;
         }
 
         for (int i = 1; i < aArgsLength; i++) {
@@ -280,63 +279,61 @@ otError esp_ot_process_wifi_cmd(void *aContext, uint8_t aArgsLength, char *aArgs
                 i++;
                 if (i < aArgsLength && strlen(aArgs[i]) < SSIDMAXLEN) {
                     strcpy(ssid, aArgs[i]);
-                    otCliOutputFormat("ssid: %s\n", ssid);
+                    printf("ssid: %s\n", ssid);
                 } else {
-                    otCliOutputFormat("Wrong format of ssid\n");
-                    return OT_ERROR_INVALID_ARGS;
+                    printf("Wrong format of ssid\n");
+                    return 1;
                 }
             } else if (strcmp(aArgs[i], "-p") == 0) {
                 i++;
                 if (i < aArgsLength && strlen(aArgs[i]) < PASSWORDMAXLEN) {
                     strcpy(psk, aArgs[i]);
-                    otCliOutputFormat("psk: %s\n", psk);
+                    printf("psk: %s\n", psk);
                 } else {
-                    otCliOutputFormat("Wrong format of password\n");
-                    return OT_ERROR_INVALID_ARGS;
+                    printf("Wrong format of password\n");
+                    return 1;
                 }
             }
         }
         if (strcmp(ssid, "") == 0) {
-            otCliOutputFormat("None ssid\n");
-            return OT_ERROR_INVALID_ARGS;
+            printf("None ssid\n");
+            return 1;
         }
-        esp_openthread_task_switching_lock_release();
         esp_err_t error = esp_ot_wifi_connect(ssid, psk);
-        esp_openthread_task_switching_lock_acquire(portMAX_DELAY);
         if (error == ESP_OK) {
 #if CONFIG_OPENTHREAD_BORDER_ROUTER
             if (!s_border_router_initialized) {
                 esp_openthread_set_backbone_netif(get_example_netif());
+                esp_openthread_lock_acquire(portMAX_DELAY);
                 if (esp_openthread_border_router_init() != ESP_OK) {
                     ESP_LOGE(OT_EXT_CLI_TAG, "Fail to initialize border router");
                 }
+                esp_openthread_lock_release();
                 s_border_router_initialized = true;
             }
 #endif
-            otCliOutputFormat("wifi sta is connected successfully\n");
+            printf("wifi sta is connected successfully\n");
         } else {
             ESP_LOGW(OT_EXT_CLI_TAG, "Connection time out, please check your ssid & password, then retry");
-            otCliOutputFormat("wifi sta connection is failed\n");
+            printf("wifi sta connection is failed\n");
         }
     } else if (strcmp(aArgs[0], "state") == 0) {
-        otCliOutputFormat("%s\n", wifi_state_string[s_wifi_state]);
+        printf("%s\n", wifi_state_string[s_wifi_state]);
     } else if (strcmp(aArgs[0], "disconnect") == 0) {
         if (s_wifi_state) {
-            esp_openthread_task_switching_lock_release();
             esp_err_t error = esp_ot_wifi_disconnect();
-            esp_openthread_task_switching_lock_acquire(portMAX_DELAY);
             if (error == ESP_OK) {
-                otCliOutputFormat("disconnect wifi\n");
+                printf("disconnect wifi\n");
             } else {
                 ESP_LOGE(OT_EXT_CLI_TAG, "Fail to disconnect wifi");
             }
         } else {
-            otCliOutputFormat("wifi is not ready, please connect wifi first\n");
+            printf("wifi is not ready, please connect wifi first\n");
         }
     } else if (strcmp(aArgs[0], "mac") == 0) {
         uint8_t mac[6];
         if (aArgsLength != 2) {
-            return OT_ERROR_INVALID_ARGS;
+            return 1;
         }
         esp_err_t error = ESP_OK;
         wifi_interface_t interface = WIFI_IF_NAN;
@@ -345,8 +342,8 @@ otError esp_ot_process_wifi_cmd(void *aContext, uint8_t aArgsLength, char *aArgs
         } else if (strcmp(aArgs[1], "ap") == 0) {
             interface = WIFI_IF_AP;
         } else {
-            otCliOutputFormat("invalid arguments: %s\n", aArgs[1]);
-            return OT_ERROR_INVALID_ARGS;
+            printf("invalid arguments: %s\n", aArgs[1]);
+            return 1;
         }
         // Read the active Wi-Fi interface, including the remote radio on ESP32-P4.
         // Remote Wi-Fi queries may block while waiting for an RPC response.
@@ -355,13 +352,13 @@ otError esp_ot_process_wifi_cmd(void *aContext, uint8_t aArgsLength, char *aArgs
         esp_openthread_task_switching_lock_acquire(portMAX_DELAY);
         if (error == ESP_OK) {
             for (int i = 0; i < 5; i++) {
-                otCliOutputFormat("%02x:", mac[i]);
+                printf("%02x:", mac[i]);
             }
-            otCliOutputFormat("%02x\n", mac[5]);
+            printf("%02x\n", mac[5]);
         } else {
-            otCliOutputFormat("Fail to get the mac address\n");
+            printf("Fail to get the mac address\n");
             if (error == ESP_ERR_WIFI_NOT_INIT) {
-                otCliOutputFormat("Wi-Fi is not initialized; run wifi connect first\n");
+                printf("Wi-Fi is not initialized; run wifi connect first\n");
             }
         }
     } else if (strcmp(aArgs[0], "config") == 0) {
@@ -371,14 +368,15 @@ otError esp_ot_process_wifi_cmd(void *aContext, uint8_t aArgsLength, char *aArgs
             if (strcmp(aArgs[1], "clear") == 0) {
                 esp_ot_wifi_config_clear();
             } else {
-                otCliOutputFormat("invalid arguments: %s\n", aArgs[1]);
-                return OT_ERROR_INVALID_ARGS;
+                printf("invalid arguments: %s\n", aArgs[1]);
+                return 1;
             }
         }
     } else {
-        otCliOutputFormat("invalid commands\n");
+        printf("invalid commands\n");
+        return 1;
     }
-    return OT_ERROR_NONE;
+    return 0;
 }
 
 esp_err_t esp_ot_wifi_config_init(void)

@@ -13,7 +13,8 @@
 #include "esp_log.h"
 #include "esp_ot_cli_extension.h"
 #include "string.h"
-#include "openthread/cli.h"
+#include <stdio.h>
+#include <stdlib.h>
 
 #include "esp_heap_task_info.h"
 #include "freertos/FreeRTOS.h"
@@ -69,73 +70,57 @@ static void heap_trace_task_handler(void)
     heap_caps_get_per_task_info(&heap_info);
 
     for (int i = 0; i < *heap_info.num_totals; i++) {
-        otCliOutputFormat("Task: %s -> CAP_8BIT: %u CAP_32BIT: %u\n",
-                          heap_info.totals[i].task ? pcTaskGetName(heap_info.totals[i].task) : "Pre-Scheduler allocs",
-                          (unsigned int)heap_info.totals[i].size[0],  // Heap size with CAP_8BIT capabilities
-                          (unsigned int)heap_info.totals[i].size[1]); // Heap size with CAP32_BIT capabilities
+        printf("Task: %s -> CAP_8BIT: %u CAP_32BIT: %u\n",
+               heap_info.totals[i].task ? pcTaskGetName(heap_info.totals[i].task) : "Pre-Scheduler allocs",
+               (unsigned int)heap_info.totals[i].size[0],  // Heap size with CAP_8BIT capabilities
+               (unsigned int)heap_info.totals[i].size[1]); // Heap size with CAP32_BIT capabilities
     }
 }
 #endif // CONFIG_HEAP_TASK_TRACKING
 
-otError esp_ot_process_heap_diag(void *aContext, uint8_t aArgsLength, char *aArgs[])
+int esp_ot_process_heap_diag(int argc, char **argv)
 {
-    (void)(aContext);
+    int aArgsLength = argc - 1;
+    char **aArgs = argv + 1;
+
     if (aArgsLength == 0) {
-        otCliOutputFormat("---heapdiag command parameter---\n");
-        otCliOutputFormat("print               : print current heap usage\n");
-        otCliOutputFormat("daemon on <period> : start the daemon task to print heap usage per <period> ms\n");
-        otCliOutputFormat("daemon off          : stop the daemon task for heap usage print\n");
+        printf("---heapdiag command parameter---\n");
+        printf("print               : print current heap usage\n");
+        printf("daemon on <period> : start the daemon task to print heap usage per <period> ms\n");
+        printf("daemon off          : stop the daemon task for heap usage print\n");
 #if CONFIG_HEAP_TRACING_STANDALONE
-        otCliOutputFormat("tracereset          : reset the heap trace baseline\n");
-        otCliOutputFormat("tracedump           : dump the last collected heap trace\n");
+        printf("tracereset          : reset the heap trace baseline\n");
+        printf("tracedump           : dump the last collected heap trace\n");
 #endif // CONFIG_HEAP_TRACING_STANDALONE
 #if CONFIG_HEAP_TASK_TRACKING
-        otCliOutputFormat("tracetask           : dump heap usage of each task\n");
+        printf("tracetask           : dump heap usage of each task\n");
 #endif // CONFIG_HEAP_TASK_TRACKING
     } else {
         if (strcmp(aArgs[0], "print") == 0) {
             print_heap_usage();
         } else if (strcmp(aArgs[0], "daemon") == 0) {
-            if (aArgsLength <= 1) {
-                return OT_ERROR_INVALID_ARGS;
-            } else {
-                if (strcmp(aArgs[1], "on") == 0) {
-                    if (aArgsLength <= 2) {
-                        return OT_ERROR_INVALID_ARGS;
-                    } else {
-                        int period = strtol(aArgs[2], NULL, 10);
-                        if (period <= 0) {
-                            return OT_ERROR_INVALID_ARGS;
-                        }
-                        s_heap_daemon_period_ms = period;
-                        if (!s_heap_daemon_task) {
-                            if (xTaskCreate(heap_daemon_task_worker, "heap_daemon", 2560, NULL, 6,
-                                            &s_heap_daemon_task) != pdTRUE) {
-                                ESP_LOGE(OT_EXT_CLI_TAG, "Failed to create heap daemon task");
-                                return OT_ERROR_FAILED;
-                            }
-                        }
-                    }
-                } else if (strcmp(aArgs[1], "off") == 0) {
-                    if (s_heap_daemon_task) {
-                        vTaskDelete(s_heap_daemon_task);
-                        s_heap_daemon_task = NULL;
-                    } else {
-                        return OT_ERROR_INVALID_STATE;
-                    }
+            ESP_RETURN_ON_FALSE(aArgsLength > 1, 1, OT_EXT_CLI_TAG, "Invalid arguments.");
+            if (strcmp(aArgs[1], "on") == 0) {
+                ESP_RETURN_ON_FALSE(aArgsLength > 2, 1, OT_EXT_CLI_TAG, "Invalid arguments.");
+                int period = strtol(aArgs[2], NULL, 10);
+                ESP_RETURN_ON_FALSE(period > 0, 1, OT_EXT_CLI_TAG, "Invalid period.");
+                s_heap_daemon_period_ms = period;
+                if (!s_heap_daemon_task) {
+                    ESP_RETURN_ON_FALSE(xTaskCreate(heap_daemon_task_worker, "heap_daemon", 2560, NULL, 6,
+                                                    &s_heap_daemon_task) == pdTRUE,
+                                        1, OT_EXT_CLI_TAG, "Failed to create heap daemon task");
                 }
+            } else if (strcmp(aArgs[1], "off") == 0) {
+                ESP_RETURN_ON_FALSE(s_heap_daemon_task != NULL, 1, OT_EXT_CLI_TAG, "Heap daemon task is not running.");
+                vTaskDelete(s_heap_daemon_task);
+                s_heap_daemon_task = NULL;
             }
         }
 #if CONFIG_HEAP_TRACING_STANDALONE
         else if (strcmp(aArgs[0], "tracereset") == 0) {
-            if (heap_trace_stop() != ESP_OK) {
-                ESP_LOGE(OT_EXT_CLI_TAG, "Failed to stop heap trace");
-                return OT_ERROR_FAILED;
-            }
-            if (heap_trace_start(HEAP_TRACE_LEAKS) == 0) {
-                ESP_LOGE(OT_EXT_CLI_TAG, "Failed to start heap trace");
-                return OT_ERROR_FAILED;
-            }
+            ESP_RETURN_ON_FALSE(heap_trace_stop() == ESP_OK, 1, OT_EXT_CLI_TAG, "Failed to stop heap trace");
+            ESP_RETURN_ON_FALSE(heap_trace_start(HEAP_TRACE_LEAKS) != 0, 1, OT_EXT_CLI_TAG,
+                                "Failed to start heap trace");
         } else if (strcmp(aArgs[0], "tracedump") == 0) {
             heap_trace_dump();
         }
@@ -146,10 +131,10 @@ otError esp_ot_process_heap_diag(void *aContext, uint8_t aArgsLength, char *aArg
         }
 #endif // CONFIG_HEAP_TASK_TRACKING
         else {
-            return OT_ERROR_INVALID_ARGS;
+            return 1;
         }
     }
-    return OT_ERROR_NONE;
+    return 0;
 }
 
 #if CONFIG_HEAP_TRACING_STANDALONE

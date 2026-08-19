@@ -195,13 +195,16 @@ void launch_openthread_border_router(const esp_openthread_config_t *config,
 #else
     OT_UNUSED_VARIABLE(update_config);
 #endif
+#if CONFIG_OPENTHREAD_CLI_ESP_EXTENSION
+    ESP_ERROR_CHECK(esp_cli_custom_command_init_without_openthread());
+#endif
 
     ESP_ERROR_CHECK(esp_openthread_start(config));
 #if CONFIG_AUTO_UPDATE_RCP
     esp_ot_update_rcp_if_different();
 #endif
 #if CONFIG_OPENTHREAD_CLI_ESP_EXTENSION
-    esp_cli_custom_command_init();
+    ESP_ERROR_CHECK(esp_cli_custom_command_init_with_openthread());
 #endif
     ot_register_external_commands();
 #if CONFIG_OPENTHREAD_BR_AUTO_START

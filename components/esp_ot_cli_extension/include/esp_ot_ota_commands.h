@@ -6,14 +6,11 @@
 
 #pragma once
 
-#include <stdint.h>
-#include <openthread/error.h>
-
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-otError esp_openthread_process_ota_command(void *aContext, uint8_t aArgsLength, char *aArgs[]);
+int esp_openthread_process_ota_command(int argc, char **argv);
 
 void esp_set_ota_server_cert(const char *cert);
 

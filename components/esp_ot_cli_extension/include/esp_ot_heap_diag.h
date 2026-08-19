@@ -6,9 +6,7 @@
 
 #pragma once
 
-#include "stdint.h"
 #include <esp_err.h>
-#include <openthread/error.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -17,7 +15,7 @@ extern "C" {
  * @brief User command "heapdiag" process.
  *
  */
-otError esp_ot_process_heap_diag(void *aContext, uint8_t aArgsLength, char *aArgs[]);
+int esp_ot_process_heap_diag(int argc, char **argv);
 
 /**
  * @brief Initialize heap diag. This function will initialize heap trace standalone and start heap trace

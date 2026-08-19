@@ -1,11 +1,16 @@
 # Openthread Extension Commands
 
 The ESP OpenThread examples provide a series of extension commands in addition to the standard [OpenThread CLI](https://github.com/openthread/openthread/blob/main/src/cli/README.md).
+Most extension commands are registered as native ESP Console commands via `esp_console_cmd_register`.
+Only `otrcp` remains on the OpenThread user command path because it directly depends on OpenThread core APIs.
 
 ## Enabling the extension commands
 
 To enable OpenThread extension commands, the following Kconfig option needs to be enabled:
 `OpenThread Extension CLI` -> `Enable Espressif's extended features`.
+
+When enabled, extension commands can be entered directly from the console prompt.
+If `otrcp` is enabled, it is still routed through OpenThread user command registration.
 
 ## Commands
 
@@ -17,6 +22,7 @@ To enable OpenThread extension commands, the following Kconfig option needs to b
 * [mcast](#mcast)
 * [nvsdiag](#nvsdiag)
 * [ota](#ota)
+* [otrcp](#otrcp)
 * [tcpsockclient](#tcpsockclient)
 * [tcpsockserver](#tcpsockserver)
 * [udpsockclient](#udpsockclient)
@@ -251,6 +257,14 @@ After downloading the device will restart and update itself with the new firmwar
 ```
 
 This command will enforce a RCP update regardless of the RCP version.
+
+### otrcp
+
+Used for RCP management operations bound to OpenThread core state.
+
+```bash
+> otrcp
+```
 
 ### tcpsockserver
 

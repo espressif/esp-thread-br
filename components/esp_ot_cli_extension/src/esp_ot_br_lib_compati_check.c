@@ -17,8 +17,10 @@
         }                                                                         \
     } while (0)
 
-otError esp_openthread_process_br_lib_compatibility_check(void *aContext, uint8_t aArgsLength, char *aArgs[])
+int esp_openthread_process_br_lib_compatibility_check(int argc, char **argv)
 {
+    (void)argc;
+    (void)argv;
     bool test_result = true;
     LOAD_AND_TEST_NETIF_MEMBER(ip_addr, test_result);
     LOAD_AND_TEST_NETIF_MEMBER(netmask, test_result);
@@ -50,5 +52,5 @@ otError esp_openthread_process_br_lib_compatibility_check(void *aContext, uint8_
     } else {
         ESP_LOGE("OT_TEST", "The br library compatibility checking failed.");
     }
-    return OT_ERROR_NONE;
+    return 0;
 }

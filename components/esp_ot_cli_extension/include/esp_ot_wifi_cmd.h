@@ -8,8 +8,6 @@
 
 #include "esp_netif.h"
 
-#include <openthread/error.h>
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -24,7 +22,7 @@ typedef enum {
  * @brief User command "wifi" process.
  *
  */
-otError esp_ot_process_wifi_cmd(void *aContext, uint8_t aArgsLength, char *aArgs[]);
+int esp_ot_process_wifi_cmd(int argc, char **argv);
 
 /**
  * @brief This function sets or clears the border router initialization flag.

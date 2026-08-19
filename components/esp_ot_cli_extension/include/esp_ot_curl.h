@@ -6,9 +6,6 @@
 
 #pragma once
 
-#include <stdint.h>
-#include <openthread/error.h>
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -17,7 +14,7 @@ extern "C" {
  * @brief User command "curl" process.
  *
  */
-otError esp_openthread_process_curl(void *aContext, uint8_t aArgsLength, char *aArgs[]);
+int esp_openthread_process_curl(int argc, char **argv);
 
 #ifdef __cplusplus
 }

@@ -11,13 +11,16 @@
 
 #include "esp_log.h"
 #include "esp_ot_cli_extension.h"
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <sys/unistd.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
 #include "freertos/task.h"
 #include "lwip/err.h"
 #include "lwip/sockets.h"
-#include "openthread/cli.h"
 
 static EventGroupHandle_t tcp_client_event_group;
 static EventGroupHandle_t tcp_server_event_group;
@@ -160,39 +163,40 @@ static void tcp_socket_client_task(void *pvParameters)
     vTaskDelete(NULL);
 }
 
-otError esp_ot_process_tcp_client(void *aContext, uint8_t aArgsLength, char *aArgs[])
+int esp_ot_process_tcp_client(int argc, char **argv)
 {
     static TaskHandle_t tcp_client_handle = NULL;
     static TCP_CLIENT tcp_client_member = {0, -1, -1, "", ""};
+    int aArgsLength = argc - 1;
+    char **aArgs = argv + 1;
 
     if (aArgsLength == 0) {
-        otCliOutputFormat("---tcpsockclient parameter---\n");
-        otCliOutputFormat("status                     :     get TCP client status\n");
-        otCliOutputFormat("open                       :     open TCP client function\n");
-        otCliOutputFormat("connect <ipaddr> <port>    :     create a TCP client and connect the server\n");
-        otCliOutputFormat("send <message>             :     send a message to the TCP server\n");
-        otCliOutputFormat("close                      :     close TCP client \n");
-        otCliOutputFormat("---example---\n");
-        otCliOutputFormat("get TCP client status      :     tcpsockclient status\n");
-        otCliOutputFormat("open TCP client function   :     tcpsockclient open\n");
-        otCliOutputFormat("create a TCP client        :     tcpsockclient connect fd81:984a:b59d:2::c0a8:0166 12345\n");
-        otCliOutputFormat("send a message             :     tcpsockclient send hello\n");
-        otCliOutputFormat("close TCP client           :     tcpsockclient close\n");
+        printf("---tcpsockclient parameter---\n");
+        printf("status                     :     get TCP client status\n");
+        printf("open                       :     open TCP client function\n");
+        printf("connect <ipaddr> <port>    :     create a TCP client and connect the server\n");
+        printf("send <message>             :     send a message to the TCP server\n");
+        printf("close                      :     close TCP client \n");
+        printf("---example---\n");
+        printf("get TCP client status      :     tcpsockclient status\n");
+        printf("open TCP client function   :     tcpsockclient open\n");
+        printf("create a TCP client        :     tcpsockclient connect fd81:984a:b59d:2::c0a8:0166 12345\n");
+        printf("send a message             :     tcpsockclient send hello\n");
+        printf("close TCP client           :     tcpsockclient close\n");
     } else if (strcmp(aArgs[0], "status") == 0) {
         if (tcp_client_handle == NULL) {
-            otCliOutputFormat("TCP client is not open\n");
-            return OT_ERROR_NONE;
+            printf("TCP client is not open\n");
+            return 0;
         }
         if (tcp_client_member.exist == 0) {
-            otCliOutputFormat("None TCP client!\n");
-            return OT_ERROR_NONE;
+            printf("None TCP client!\n");
+            return 0;
         }
-        otCliOutputFormat("connected\tremote ipaddr: %s\n", tcp_client_member.remote_ipaddr);
+        printf("connected\tremote ipaddr: %s\n", tcp_client_member.remote_ipaddr);
     } else if (strcmp(aArgs[0], "open") == 0) {
         if (tcp_client_handle == NULL) {
             tcp_client_event_group = xEventGroupCreate();
-            ESP_RETURN_ON_FALSE(tcp_client_event_group != NULL, OT_ERROR_FAILED, OT_EXT_CLI_TAG,
-                                "Fail to open tcp client");
+            ESP_RETURN_ON_FALSE(tcp_client_event_group != NULL, 1, OT_EXT_CLI_TAG, "Fail to open tcp client");
             if (pdPASS !=
                 xTaskCreate(tcp_socket_client_task, "tcp_socket_client", 4096, &tcp_client_member, 4,
                             &tcp_client_handle)) {
@@ -200,53 +204,48 @@ otError esp_ot_process_tcp_client(void *aContext, uint8_t aArgsLength, char *aAr
                 vEventGroupDelete(tcp_client_event_group);
                 tcp_client_event_group = NULL;
                 ESP_LOGE(OT_EXT_CLI_TAG, "Fail to open tcp client");
-                return OT_ERROR_FAILED;
+                return 1;
             }
         } else {
-            otCliOutputFormat("Already!\n");
+            printf("Already!\n");
         }
     } else if (strcmp(aArgs[0], "connect") == 0) {
         if (tcp_client_handle == NULL) {
-            otCliOutputFormat("TCP client is not open\n");
-            return OT_ERROR_NONE;
+            printf("TCP client is not open\n");
+            return 0;
         }
         if (tcp_client_member.exist == 1) {
-            otCliOutputFormat("TCP client exists.\n");
-            return OT_ERROR_NONE;
+            printf("TCP client exists.\n");
+            return 0;
         }
-        if (aArgsLength != 3) {
-            ESP_LOGE(OT_EXT_CLI_TAG, "Invalid arguments.");
-            return OT_ERROR_INVALID_ARGS;
-        }
+        ESP_RETURN_ON_FALSE(aArgsLength == 3, 1, OT_EXT_CLI_TAG, "Invalid arguments.");
         strncpy(tcp_client_member.remote_ipaddr, aArgs[1], sizeof(tcp_client_member.remote_ipaddr));
         tcp_client_member.remote_port = atoi(aArgs[2]);
         xEventGroupSetBits(tcp_client_event_group, TCP_CLIENT_ADD_BIT);
     } else if (strcmp(aArgs[0], "send") == 0) {
         if (tcp_client_handle == NULL) {
-            otCliOutputFormat("TCP client is not open\n");
-            return OT_ERROR_NONE;
+            printf("TCP client is not open\n");
+            return 0;
         }
         if (tcp_client_member.exist == 0) {
-            otCliOutputFormat("None TCP client!\n");
-            return OT_ERROR_NONE;
+            printf("None TCP client!\n");
+            return 0;
         }
-        if (aArgsLength != 2) {
-            ESP_LOGE(OT_EXT_CLI_TAG, "Invalid arguments.");
-            return OT_ERROR_INVALID_ARGS;
-        }
+        ESP_RETURN_ON_FALSE(aArgsLength == 2, 1, OT_EXT_CLI_TAG, "Invalid arguments.");
         strncpy(tcp_client_member.message, aArgs[1], sizeof(tcp_client_member.message));
         xEventGroupSetBits(tcp_client_event_group, TCP_CLIENT_SEND_BIT);
     } else if (strcmp(aArgs[0], "close") == 0) {
         if (tcp_client_handle == NULL) {
-            otCliOutputFormat("TCP client is not open\n");
-            return OT_ERROR_NONE;
+            printf("TCP client is not open\n");
+            return 0;
         }
         xEventGroupSetBits(tcp_client_event_group, TCP_CLIENT_CLOSE_BIT);
         tcp_client_handle = NULL;
     } else {
-        otCliOutputFormat("invalid commands\n");
+        printf("invalid commands\n");
+        return 1;
     }
-    return OT_ERROR_NONE;
+    return 0;
 }
 
 static void tcp_server_task(void *pvParameters)
@@ -413,43 +412,44 @@ static void tcp_socket_server_task(void *pvParameters)
     vTaskDelete(NULL);
 }
 
-otError esp_ot_process_tcp_server(void *aContext, uint8_t aArgsLength, char *aArgs[])
+int esp_ot_process_tcp_server(int argc, char **argv)
 {
     static TaskHandle_t tcp_server_handle = NULL;
     static TCP_SERVER tcp_server_member = {0, -1, -1, -1, "", "", ""};
+    int aArgsLength = argc - 1;
+    char **aArgs = argv + 1;
 
     if (aArgsLength == 0) {
-        otCliOutputFormat("---tcpsockserver parameter---\n");
-        otCliOutputFormat("status                     :     get TCP server status\n");
-        otCliOutputFormat("open                       :     open TCP server function\n");
-        otCliOutputFormat("bind <ipaddr> <port>       :     create a TCP server with binding the ipaddr and port\n");
-        otCliOutputFormat("send <message>             :     send a message to the TCP client\n");
-        otCliOutputFormat("close                      :     close TCP server\n");
-        otCliOutputFormat("---example---\n");
-        otCliOutputFormat("get TCP server status      :     tcpsockserver status\n");
-        otCliOutputFormat("open TCP server function   :     tcpsockserver open\n");
-        otCliOutputFormat("create a TCP server        :     tcpsockserver bind :: 12345\n");
-        otCliOutputFormat("send a message             :     tcpsockserver send hello\n");
-        otCliOutputFormat("close TCP server           :     tcpsockserver close\n");
+        printf("---tcpsockserver parameter---\n");
+        printf("status                     :     get TCP server status\n");
+        printf("open                       :     open TCP server function\n");
+        printf("bind <ipaddr> <port>       :     create a TCP server with binding the ipaddr and port\n");
+        printf("send <message>             :     send a message to the TCP client\n");
+        printf("close                      :     close TCP server\n");
+        printf("---example---\n");
+        printf("get TCP server status      :     tcpsockserver status\n");
+        printf("open TCP server function   :     tcpsockserver open\n");
+        printf("create a TCP server        :     tcpsockserver bind :: 12345\n");
+        printf("send a message             :     tcpsockserver send hello\n");
+        printf("close TCP server           :     tcpsockserver close\n");
     } else if (strcmp(aArgs[0], "status") == 0) {
         if (tcp_server_handle == NULL) {
-            otCliOutputFormat("TCP server is not open.\n");
-            return OT_ERROR_NONE;
+            printf("TCP server is not open.\n");
+            return 0;
         }
         if (tcp_server_member.exist == 0) {
-            otCliOutputFormat("None TCP server!\n");
-            return OT_ERROR_NONE;
+            printf("None TCP server!\n");
+            return 0;
         }
         if (tcp_server_member.connect_sock != -1) {
-            otCliOutputFormat("connected\tremote ipaddr: %s\n", tcp_server_member.remote_ipaddr);
+            printf("connected\tremote ipaddr: %s\n", tcp_server_member.remote_ipaddr);
         } else {
-            otCliOutputFormat("disconnected\n");
+            printf("disconnected\n");
         }
     } else if (strcmp(aArgs[0], "open") == 0) {
         if (tcp_server_handle == NULL) {
             tcp_server_event_group = xEventGroupCreate();
-            ESP_RETURN_ON_FALSE(tcp_server_event_group != NULL, OT_ERROR_FAILED, OT_EXT_CLI_TAG,
-                                "Fail to open tcp server");
+            ESP_RETURN_ON_FALSE(tcp_server_event_group != NULL, 1, OT_EXT_CLI_TAG, "Fail to open tcp server");
             if (pdPASS !=
                 xTaskCreate(tcp_socket_server_task, "tcp_socket_server", 4096, &tcp_server_member, 4,
                             &tcp_server_handle)) {
@@ -457,51 +457,46 @@ otError esp_ot_process_tcp_server(void *aContext, uint8_t aArgsLength, char *aAr
                 vEventGroupDelete(tcp_server_event_group);
                 tcp_server_event_group = NULL;
                 ESP_LOGE(OT_EXT_CLI_TAG, "Fail to open tcp server");
-                return OT_ERROR_FAILED;
+                return 1;
             }
         } else {
-            otCliOutputFormat("Already!\n");
+            printf("Already!\n");
         }
     } else if (strcmp(aArgs[0], "bind") == 0) {
         if (tcp_server_handle == NULL) {
-            otCliOutputFormat("TCP server is not open.\n");
-            return OT_ERROR_NONE;
+            printf("TCP server is not open.\n");
+            return 0;
         }
         if (tcp_server_member.exist == 1) {
-            otCliOutputFormat("TCP server exists.\n");
-            return OT_ERROR_NONE;
+            printf("TCP server exists.\n");
+            return 0;
         }
-        if (aArgsLength != 3) {
-            ESP_LOGE(OT_EXT_CLI_TAG, "Invalid arguments.");
-            return OT_ERROR_INVALID_ARGS;
-        }
+        ESP_RETURN_ON_FALSE(aArgsLength == 3, 1, OT_EXT_CLI_TAG, "Invalid arguments.");
         strncpy(tcp_server_member.local_ipaddr, aArgs[1], sizeof(tcp_server_member.local_ipaddr));
         tcp_server_member.local_port = atoi(aArgs[2]);
         xEventGroupSetBits(tcp_server_event_group, TCP_SERVER_ADD_BIT);
     } else if (strcmp(aArgs[0], "send") == 0) {
         if (tcp_server_handle == NULL) {
-            otCliOutputFormat("TCP server is not open.\n");
-            return OT_ERROR_NONE;
+            printf("TCP server is not open.\n");
+            return 0;
         }
         if (tcp_server_member.exist == 0) {
-            otCliOutputFormat("None TCP server.\n");
-            return OT_ERROR_NONE;
+            printf("None TCP server.\n");
+            return 0;
         }
-        if (aArgsLength != 2) {
-            ESP_LOGE(OT_EXT_CLI_TAG, "Invalid arguments.");
-            return OT_ERROR_INVALID_ARGS;
-        }
+        ESP_RETURN_ON_FALSE(aArgsLength == 2, 1, OT_EXT_CLI_TAG, "Invalid arguments.");
         strncpy(tcp_server_member.message, aArgs[1], sizeof(tcp_server_member.message));
         xEventGroupSetBits(tcp_server_event_group, TCP_SERVER_SEND_BIT);
     } else if (strcmp(aArgs[0], "close") == 0) {
         if (tcp_server_handle == NULL) {
-            otCliOutputFormat("TCP server is not open.\n");
-            return OT_ERROR_NONE;
+            printf("TCP server is not open.\n");
+            return 0;
         }
         xEventGroupSetBits(tcp_server_event_group, TCP_SERVER_CLOSE_BIT);
         tcp_server_handle = NULL;
     } else {
-        otCliOutputFormat("invalid commands\n");
+        printf("invalid commands\n");
+        return 1;
     }
-    return OT_ERROR_NONE;
+    return 0;
 }

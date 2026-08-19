@@ -8,17 +8,16 @@
 #include "esp_event.h"
 #include "esp_netif.h"
 #include "esp_netif_types.h"
-#include "esp_openthread_lock.h"
 #include "esp_openthread_netif_glue.h"
 #include "esp_ot_cli_extension.h"
 #include "esp_ot_wifi_cmd.h"
 #include "stdlib.h"
 #include "string.h"
+#include <stdio.h>
 #include "freertos/portmacro.h"
 #include "lwip/inet.h"
 #include "lwip/mld6.h"
 #include "lwip/netif.h"
-#include "openthread/cli.h"
 
 #if CONFIG_OPENTHREAD_CLI_WIFI
 ESP_EVENT_DECLARE_BASE(WIFI_ADDRESS_EVENT);
@@ -29,22 +28,22 @@ static void print_ip_address(void)
     struct netif *netif;
     NETIF_FOREACH(netif)
     {
-        otCliOutputFormat("netif: %c%c\n", netif->name[0], netif->name[1]);
+        printf("netif: %c%c\n", netif->name[0], netif->name[1]);
         if (netif_is_up(netif) && netif_is_link_up(netif)) {
             for (int i = 0; i < LWIP_IPV6_NUM_ADDRESSES; i++) {
                 if (netif->ip6_addr_state[i]) {
-                    otCliOutputFormat("%c%c inet6: %s %d\n", netif->name[0], netif->name[1],
-                                      inet6_ntoa(*ip_2_ip6(&netif->ip6_addr[i])), netif->ip6_addr_state[i]);
+                    printf("%c%c inet6: %s %d\n", netif->name[0], netif->name[1],
+                           inet6_ntoa(*ip_2_ip6(&netif->ip6_addr[i])), netif->ip6_addr_state[i]);
                 }
             }
             struct mld_group *group = netif_mld6_data(netif);
             while (group != NULL) {
-                otCliOutputFormat("%c%c inet6: %s\n", netif->name[0], netif->name[1], inet6_ntoa(group->group_address));
+                printf("%c%c inet6: %s\n", netif->name[0], netif->name[1], inet6_ntoa(group->group_address));
                 group = group->next;
             }
-            otCliOutputFormat("\n");
+            printf("\n");
         } else {
-            otCliOutputFormat("down\n\n");
+            printf("down\n\n");
         }
     }
 }
@@ -52,7 +51,7 @@ static void print_ip_address(void)
 bool is_netif_exist(const char *if_name)
 {
     if (strlen(if_name) != 2) {
-        otCliOutputFormat("no such netif: %s\n", if_name);
+        printf("no such netif: %s\n", if_name);
         return false;
     }
     struct netif *netif;
@@ -64,7 +63,7 @@ bool is_netif_exist(const char *if_name)
             }
         }
     }
-    otCliOutputFormat("no such netif: %s\n", if_name);
+    printf("no such netif: %s\n", if_name);
     return false;
 }
 
@@ -115,23 +114,26 @@ void esp_lwip_add_del_ip(ip_event_add_ip6_t *add_addr, const char *if_name, bool
         }
 #endif
     } else {
-        otCliOutputFormat("Not support this interface: %s\n", if_name);
+        printf("Not support this interface: %s\n", if_name);
     }
 }
 
-otError esp_ot_process_ip(void *aContext, uint8_t aArgsLength, char *aArgs[])
+int esp_ot_process_ip(int argc, char **argv)
 {
+    int aArgsLength = argc - 1;
+    char **aArgs = argv + 1;
+
     if (aArgsLength == 0) {
-        otCliOutputFormat("---ip parameter---\n");
-        otCliOutputFormat("print                    :     print all ip on each interface of lwip\n");
-        otCliOutputFormat("add <ifname> <ifaddr>    :     add an address onto an interface of lwip\n");
-        otCliOutputFormat("del <ifname> <ifaddr>    :     delete an address from an interface of lwip\n");
+        printf("---ip parameter---\n");
+        printf("print                    :     print all ip on each interface of lwip\n");
+        printf("add <ifname> <ifaddr>    :     add an address onto an interface of lwip\n");
+        printf("del <ifname> <ifaddr>    :     delete an address from an interface of lwip\n");
     } else {
         if (strcmp(aArgs[0], "print") == 0) {
             print_ip_address();
         } else if (strcmp(aArgs[0], "add") == 0) {
             if (aArgsLength != 3) {
-                return OT_ERROR_INVALID_ARGS;
+                return 1;
             }
             char dest_addr[128];
             strncpy(dest_addr, aArgs[2], strlen(aArgs[2]) + 1);
@@ -140,17 +142,18 @@ otError esp_ot_process_ip(void *aContext, uint8_t aArgsLength, char *aArgs[])
             esp_lwip_add_del_ip(&add_addr, aArgs[1], true);
         } else if (strcmp(aArgs[0], "del") == 0) {
             if (aArgsLength != 3) {
-                return OT_ERROR_INVALID_ARGS;
+                return 1;
             }
             char dest_addr[128];
-            strncpy(dest_addr, aArgs[2], strlen(aArgs[2]));
+            strncpy(dest_addr, aArgs[2], sizeof(dest_addr) - 1);
+            dest_addr[sizeof(dest_addr) - 1] = '\0';
             ip_event_add_ip6_t add_addr;
             inet6_aton(dest_addr, &add_addr.addr);
             esp_lwip_add_del_ip(&add_addr, aArgs[1], false);
         } else {
-            otCliOutputFormat("Invalid args\n");
-            return OT_ERROR_INVALID_ARGS;
+            printf("Invalid args\n");
+            return 1;
         }
     }
-    return OT_ERROR_NONE;
+    return 0;
 }

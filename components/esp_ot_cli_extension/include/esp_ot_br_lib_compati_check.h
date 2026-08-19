@@ -7,7 +7,5 @@
 #include "esp_log.h"
 #include "esp_ot_cli_extension.h"
 #include <stdint.h>
-#include <openthread/error.h>
-#include "openthread/cli.h"
 
-otError esp_openthread_process_br_lib_compatibility_check(void *aContext, uint8_t aArgsLength, char *aArgs[]);
+int esp_openthread_process_br_lib_compatibility_check(int argc, char **argv);

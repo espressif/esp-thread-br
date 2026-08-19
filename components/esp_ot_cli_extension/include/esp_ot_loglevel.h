@@ -6,9 +6,6 @@
 
 #pragma once
 
-#include "stdint.h"
-#include <openthread/error.h>
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -16,7 +13,7 @@ extern "C" {
  * @brief User command "loglevel" process.
  *
  */
-otError esp_ot_process_logset(void *aContext, uint8_t aArgsLength, char *aArgs[]);
+int esp_ot_process_logset(int argc, char **argv);
 
 #ifdef __cplusplus
 }

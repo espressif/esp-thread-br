@@ -6,9 +6,6 @@
 
 #pragma once
 
-#include <stdint.h>
-#include <openthread/error.h>
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -27,13 +24,13 @@ extern "C" {
  * @brief User command "tcpsockserver" process.
  *
  */
-otError esp_ot_process_tcp_server(void *aContext, uint8_t aArgsLength, char *aArgs[]);
+int esp_ot_process_tcp_server(int argc, char **argv);
 
 /**
  * @brief User command "tcpsockclient" process.
  *
  */
-otError esp_ot_process_tcp_client(void *aContext, uint8_t aArgsLength, char *aArgs[]);
+int esp_ot_process_tcp_client(int argc, char **argv);
 
 typedef struct tcp_server {
     int exist;

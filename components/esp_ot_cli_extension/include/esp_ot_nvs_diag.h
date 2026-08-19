@@ -4,7 +4,4 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-#include <stdint.h>
-#include "openthread/error.h"
-
-otError esp_ot_process_nvs_diag(void *aContext, uint8_t aArgsLength, char *aArgs[]);
+int esp_ot_process_nvs_diag(int argc, char **argv);

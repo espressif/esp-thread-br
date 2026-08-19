@@ -12,9 +12,11 @@
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_netif_net_stack.h"
-#include "esp_openthread_lock.h"
 #include "esp_openthread_netif_glue.h"
 #include "esp_ot_cli_extension.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <sys/unistd.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
@@ -22,7 +24,6 @@
 #include "lwip/err.h"
 #include "lwip/mld6.h"
 #include "lwip/sockets.h"
-#include "openthread/cli.h"
 
 static EventGroupHandle_t udp_server_event_group;
 static EventGroupHandle_t udp_client_event_group;
@@ -160,46 +161,47 @@ static void udp_socket_server_task(void *pvParameters)
     vTaskDelete(NULL);
 }
 
-otError esp_ot_process_udp_server(void *aContext, uint8_t aArgsLength, char *aArgs[])
+int esp_ot_process_udp_server(int argc, char **argv)
 {
     static TaskHandle_t udp_server_handle = NULL;
     static UDP_SERVER udp_server_member = {0, -1, -1, "", {""}, {-1, "", ""}};
+    int aArgsLength = argc - 1;
+    char **aArgs = argv + 1;
 
     if (aArgsLength == 0) {
-        otCliOutputFormat("---udpsockserver parameter---\n");
-        otCliOutputFormat("status                                   :     get UDP server status\n");
-        otCliOutputFormat("open                                     :     open UDP server function\n");
-        otCliOutputFormat("bind <port>                              :     create a UDP server with binding the port\n");
-        otCliOutputFormat("send <ipaddr> <port> <message>           :     send a message to the UDP client\n");
-        otCliOutputFormat("send <ipaddr> <port> <message> <if>      :     send a message to the UDP client via <if>\n");
-        otCliOutputFormat("close                                    :     close UDP server\n");
-        otCliOutputFormat("---example---\n");
-        otCliOutputFormat("get UDP server status                    :     udpsockserver status\n");
-        otCliOutputFormat("open UDP server function                 :     udpsockserver open\n");
-        otCliOutputFormat("create a UDP server                      :     udpsockserver bind 12345\n");
-        otCliOutputFormat("send a message                           :     udpsockserver send "
-                          "FDDE:AD00:BEEF:CAFE:FD14:30B6:CDA:8A95 51876 hello\n");
-        otCliOutputFormat("send a message via Wi-Fi interface       :     udpsockserver send "
-                          "FDDE:AD00:BEEF:CAFE:FD14:30B6:CDA:8A95 51876 hello st\n");
-        otCliOutputFormat("send a message via OpenThread interface  :     udpsockserver send "
-                          "FDDE:AD00:BEEF:CAFE:FD14:30B6:CDA:8A95 51876 hello ot\n");
-        otCliOutputFormat("close UDP server                         :     udpsockserver close\n");
+        printf("---udpsockserver parameter---\n");
+        printf("status                                   :     get UDP server status\n");
+        printf("open                                     :     open UDP server function\n");
+        printf("bind <port>                              :     create a UDP server with binding the port\n");
+        printf("send <ipaddr> <port> <message>           :     send a message to the UDP client\n");
+        printf("send <ipaddr> <port> <message> <if>      :     send a message to the UDP client via <if>\n");
+        printf("close                                    :     close UDP server\n");
+        printf("---example---\n");
+        printf("get UDP server status                    :     udpsockserver status\n");
+        printf("open UDP server function                 :     udpsockserver open\n");
+        printf("create a UDP server                      :     udpsockserver bind 12345\n");
+        printf("send a message                           :     udpsockserver send "
+               "FDDE:AD00:BEEF:CAFE:FD14:30B6:CDA:8A95 51876 hello\n");
+        printf("send a message via Wi-Fi interface       :     udpsockserver send "
+               "FDDE:AD00:BEEF:CAFE:FD14:30B6:CDA:8A95 51876 hello st\n");
+        printf("send a message via OpenThread interface  :     udpsockserver send "
+               "FDDE:AD00:BEEF:CAFE:FD14:30B6:CDA:8A95 51876 hello ot\n");
+        printf("close UDP server                         :     udpsockserver close\n");
     } else if (strcmp(aArgs[0], "status") == 0) {
         if (udp_server_handle == NULL) {
-            otCliOutputFormat("UDP server is not open\n");
-            return OT_ERROR_NONE;
+            printf("UDP server is not open\n");
+            return 0;
         }
         if (udp_server_member.exist == 0) {
-            otCliOutputFormat("UDP server is not binded!\n");
-            return OT_ERROR_NONE;
+            printf("UDP server is not binded!\n");
+            return 0;
         }
-        otCliOutputFormat("open\tlocal ipaddr: %s\tlocal port: %d\n", udp_server_member.local_ipaddr,
-                          udp_server_member.local_port);
+        printf("open\tlocal ipaddr: %s\tlocal port: %d\n", udp_server_member.local_ipaddr,
+               udp_server_member.local_port);
     } else if (strcmp(aArgs[0], "open") == 0) {
         if (udp_server_handle == NULL) {
             udp_server_event_group = xEventGroupCreate();
-            ESP_RETURN_ON_FALSE(udp_server_event_group != NULL, OT_ERROR_FAILED, OT_EXT_CLI_TAG,
-                                "Fail to open udp server");
+            ESP_RETURN_ON_FALSE(udp_server_event_group != NULL, 1, OT_EXT_CLI_TAG, "Fail to open udp server");
             if (pdPASS !=
                 xTaskCreate(udp_socket_server_task, "udp_socket_server", 4096, &udp_server_member, 4,
                             &udp_server_handle)) {
@@ -207,60 +209,55 @@ otError esp_ot_process_udp_server(void *aContext, uint8_t aArgsLength, char *aAr
                 vEventGroupDelete(udp_server_event_group);
                 udp_server_event_group = NULL;
                 ESP_LOGE(OT_EXT_CLI_TAG, "Fail to open udp server");
-                return OT_ERROR_FAILED;
+                return 1;
             }
         } else {
-            otCliOutputFormat("Already!\n");
+            printf("Already!\n");
         }
     } else if (strcmp(aArgs[0], "bind") == 0) {
         if (udp_server_handle == NULL) {
-            otCliOutputFormat("UDP server is not open.\n");
-            return OT_ERROR_NONE;
+            printf("UDP server is not open.\n");
+            return 0;
         }
         if (udp_server_member.exist == 1) {
-            otCliOutputFormat("UDP server exists.\n");
-            return OT_ERROR_NONE;
+            printf("UDP server exists.\n");
+            return 0;
         }
-        if (aArgsLength != 2) {
-            ESP_LOGE(OT_EXT_CLI_TAG, "Invalid arguments.");
-            return OT_ERROR_INVALID_ARGS;
-        }
+        ESP_RETURN_ON_FALSE(aArgsLength == 2, 1, OT_EXT_CLI_TAG, "Invalid arguments.");
         strncpy(udp_server_member.local_ipaddr, "::", sizeof(udp_server_member.local_ipaddr));
         udp_server_member.local_port = atoi(aArgs[1]);
         xEventGroupSetBits(udp_server_event_group, UDP_SERVER_BIND_BIT);
     } else if (strcmp(aArgs[0], "send") == 0) {
         if (udp_server_handle == NULL) {
-            otCliOutputFormat("UDP server is not open.\n");
-            return OT_ERROR_NONE;
+            printf("UDP server is not open.\n");
+            return 0;
         }
         if (udp_server_member.exist == 0) {
-            otCliOutputFormat("UDP server is not binded!\n");
-            return OT_ERROR_NONE;
+            printf("UDP server is not binded!\n");
+            return 0;
         }
-        if (aArgsLength != 4 && aArgsLength != 5) {
-            ESP_LOGE(OT_EXT_CLI_TAG, "Invalid arguments.");
-            return OT_ERROR_INVALID_ARGS;
-        }
+        ESP_RETURN_ON_FALSE(aArgsLength == 4 || aArgsLength == 5, 1, OT_EXT_CLI_TAG, "Invalid arguments.");
         strncpy(udp_server_member.messagesend.ipaddr, aArgs[1], sizeof(udp_server_member.messagesend.ipaddr));
         udp_server_member.messagesend.port = atoi(aArgs[2]);
         strncpy(udp_server_member.messagesend.message, aArgs[3], sizeof(udp_server_member.messagesend.message));
         strcpy(udp_server_member.ifr.ifr_name, "");
         if (aArgsLength == 5 && socket_get_netif_impl_name(aArgs[4], &(udp_server_member.ifr)) != ESP_OK) {
-            otCliOutputFormat("invalid commands\n");
-            return OT_ERROR_INVALID_ARGS;
+            printf("invalid commands\n");
+            return 1;
         }
         xEventGroupSetBits(udp_server_event_group, UDP_SERVER_SEND_BIT);
     } else if (strcmp(aArgs[0], "close") == 0) {
         if (udp_server_handle == NULL) {
-            otCliOutputFormat("UDP server is not open.\n");
-            return OT_ERROR_NONE;
+            printf("UDP server is not open.\n");
+            return 0;
         }
         xEventGroupSetBits(udp_server_event_group, UDP_SERVER_CLOSE_BIT);
         udp_server_handle = NULL;
     } else {
-        otCliOutputFormat("invalid commands\n");
+        printf("invalid commands\n");
+        return 1;
     }
-    return OT_ERROR_NONE;
+    return 0;
 }
 
 static void udp_client_receive_task(void *pvParameters)
@@ -388,53 +385,51 @@ exit:
     vTaskDelete(NULL);
 }
 
-otError esp_ot_process_udp_client(void *aContext, uint8_t aArgsLength, char *aArgs[])
+int esp_ot_process_udp_client(int argc, char **argv)
 {
     static TaskHandle_t udp_client_handle = NULL;
     static UDP_CLIENT udp_client_member = {0, -1, -1, "::", {""}, {-1, "", ""}};
+    int aArgsLength = argc - 1;
+    char **aArgs = argv + 1;
 
     if (aArgsLength == 0) {
-        otCliOutputFormat("---udpsockclient parameter---\n");
-        otCliOutputFormat("status                                   :     get UDP client status\n");
-        otCliOutputFormat("open <port>                              :     open UDP client function, create a UDP "
-                          "client and bind a local port(optional)\n");
-        otCliOutputFormat("send <ipaddr> <port> <message>           :     send a message to the UDP server\n");
-        otCliOutputFormat("send <ipaddr> <port> <message> <if>      :     send a message to the UDP server via <if>\n");
-        otCliOutputFormat("close                                    :     close UDP client\n");
-        otCliOutputFormat("---example---\n");
-        otCliOutputFormat("get UDP client status                    :     udpsockclient status\n");
-        otCliOutputFormat("create a UDP client without binding      :     udpsockclient open\n");
-        otCliOutputFormat("create a UDP client with binding         :     udpsockclient open 12345\n");
-        otCliOutputFormat("send a message                           :     udpsockclient send "
-                          "FDDE:AD00:BEEF:CAFE:FD14:30B6:CDA:8A95 51876 hello\n");
-        otCliOutputFormat("send a message via Wi-Fi interface       :     udpsockclient send "
-                          "FDDE:AD00:BEEF:CAFE:FD14:30B6:CDA:8A95 51876 hello st\n");
-        otCliOutputFormat("send a message via OpenThread interface  :     udpsockclient send "
-                          "FDDE:AD00:BEEF:CAFE:FD14:30B6:CDA:8A95 51876 hello ot\n");
-        otCliOutputFormat("close UDP client                         :     udpsockclient close\n");
+        printf("---udpsockclient parameter---\n");
+        printf("status                                   :     get UDP client status\n");
+        printf("open <port>                              :     open UDP client function, create a UDP client and bind "
+               "a local port(optional)\n");
+        printf("send <ipaddr> <port> <message>           :     send a message to the UDP server\n");
+        printf("send <ipaddr> <port> <message> <if>      :     send a message to the UDP server via <if>\n");
+        printf("close                                    :     close UDP client\n");
+        printf("---example---\n");
+        printf("get UDP client status                    :     udpsockclient status\n");
+        printf("create a UDP client without binding      :     udpsockclient open\n");
+        printf("create a UDP client with binding         :     udpsockclient open 12345\n");
+        printf("send a message                           :     udpsockclient send "
+               "FDDE:AD00:BEEF:CAFE:FD14:30B6:CDA:8A95 51876 hello\n");
+        printf("send a message via Wi-Fi interface       :     udpsockclient send "
+               "FDDE:AD00:BEEF:CAFE:FD14:30B6:CDA:8A95 51876 hello st\n");
+        printf("send a message via OpenThread interface  :     udpsockclient send "
+               "FDDE:AD00:BEEF:CAFE:FD14:30B6:CDA:8A95 51876 hello ot\n");
+        printf("close UDP client                         :     udpsockclient close\n");
     } else if (strcmp(aArgs[0], "status") == 0) {
         if (udp_client_handle == NULL) {
-            otCliOutputFormat("UDP client is not open\n");
-            return OT_ERROR_NONE;
+            printf("UDP client is not open\n");
+            return 0;
         }
         if (udp_client_member.local_port != -1) {
-            otCliOutputFormat("open\tlocal port: %d\n", udp_client_member.local_port);
+            printf("open\tlocal port: %d\n", udp_client_member.local_port);
         } else {
-            otCliOutputFormat("open\tnot binded manually\n");
+            printf("open\tnot binded manually\n");
         }
 
     } else if (strcmp(aArgs[0], "open") == 0) {
-        if (aArgsLength != 1 && aArgsLength != 2) {
-            ESP_LOGE(OT_EXT_CLI_TAG, "Invalid arguments.");
-            return OT_ERROR_INVALID_ARGS;
-        }
+        ESP_RETURN_ON_FALSE(aArgsLength == 1 || aArgsLength == 2, 1, OT_EXT_CLI_TAG, "Invalid arguments.");
         if (udp_client_handle == NULL) {
             if (aArgsLength == 2) {
                 udp_client_member.local_port = atoi(aArgs[1]);
             }
             udp_client_event_group = xEventGroupCreate();
-            ESP_RETURN_ON_FALSE(udp_client_event_group != NULL, OT_ERROR_FAILED, OT_EXT_CLI_TAG,
-                                "Fail to open udp client");
+            ESP_RETURN_ON_FALSE(udp_client_event_group != NULL, 1, OT_EXT_CLI_TAG, "Fail to open udp client");
             if (pdPASS !=
                 xTaskCreate(udp_socket_client_task, "udp_socket_client", 4096, &udp_client_member, 4,
                             &udp_client_handle)) {
@@ -443,59 +438,54 @@ otError esp_ot_process_udp_client(void *aContext, uint8_t aArgsLength, char *aAr
                 vEventGroupDelete(udp_client_event_group);
                 udp_client_event_group = NULL;
                 ESP_LOGE(OT_EXT_CLI_TAG, "Fail to open udp client");
-                return OT_ERROR_FAILED;
+                return 1;
             }
         } else {
-            otCliOutputFormat("Already!\n");
+            printf("Already!\n");
         }
 
     } else if (strcmp(aArgs[0], "bind") == 0) {
         if (udp_client_handle == NULL) {
-            otCliOutputFormat("UDP client is not open.\n");
-            return OT_ERROR_NONE;
+            printf("UDP client is not open.\n");
+            return 0;
         }
         if (udp_client_member.exist == 1) {
-            otCliOutputFormat("UDP client exists.\n");
-            return OT_ERROR_NONE;
+            printf("UDP client exists.\n");
+            return 0;
         }
-        if (aArgsLength != 2) {
-            ESP_LOGE(OT_EXT_CLI_TAG, "Invalid arguments.");
-            return OT_ERROR_INVALID_ARGS;
-        }
+        ESP_RETURN_ON_FALSE(aArgsLength == 2, 1, OT_EXT_CLI_TAG, "Invalid arguments.");
 
     } else if (strcmp(aArgs[0], "send") == 0) {
         if (udp_client_handle == NULL) {
-            otCliOutputFormat("UDP client is not open.\n");
-            return OT_ERROR_NONE;
+            printf("UDP client is not open.\n");
+            return 0;
         }
         if (udp_client_member.exist == 0) {
-            otCliOutputFormat("UDP client is not binded!\n");
-            return OT_ERROR_NONE;
+            printf("UDP client is not binded!\n");
+            return 0;
         }
-        if (aArgsLength != 4 && aArgsLength != 5) {
-            ESP_LOGE(OT_EXT_CLI_TAG, "Invalid arguments.");
-            return OT_ERROR_INVALID_ARGS;
-        }
+        ESP_RETURN_ON_FALSE(aArgsLength == 4 || aArgsLength == 5, 1, OT_EXT_CLI_TAG, "Invalid arguments.");
         strncpy(udp_client_member.messagesend.ipaddr, aArgs[1], sizeof(udp_client_member.messagesend.ipaddr));
         udp_client_member.messagesend.port = atoi(aArgs[2]);
         strncpy(udp_client_member.messagesend.message, aArgs[3], sizeof(udp_client_member.messagesend.message));
         strcpy(udp_client_member.ifr.ifr_name, "");
         if (aArgsLength == 5 && socket_get_netif_impl_name(aArgs[4], &(udp_client_member.ifr)) != ESP_OK) {
-            otCliOutputFormat("invalid commands\n");
-            return OT_ERROR_INVALID_ARGS;
+            printf("invalid commands\n");
+            return 1;
         }
         xEventGroupSetBits(udp_client_event_group, UDP_CLIENT_SEND_BIT);
     } else if (strcmp(aArgs[0], "close") == 0) {
         if (udp_client_handle == NULL) {
-            otCliOutputFormat("UDP client is not open.\n");
-            return OT_ERROR_NONE;
+            printf("UDP client is not open.\n");
+            return 0;
         }
         xEventGroupSetBits(udp_client_event_group, UDP_CLIENT_CLOSE_BIT);
         udp_client_handle = NULL;
     } else {
-        otCliOutputFormat("invalid commands\n");
+        printf("invalid commands\n");
+        return 1;
     }
-    return OT_ERROR_NONE;
+    return 0;
 }
 esp_err_t join_ip6_mcast(void *ctx)
 {
@@ -511,29 +501,28 @@ esp_err_t leave_ip6_mcast(void *ctx)
     return mld6_leavegroup_netif(netif, group) == ERR_OK ? ESP_OK : ESP_FAIL;
 }
 
-otError esp_ot_process_mcast_group(void *aContext, uint8_t aArgsLength, char *aArgs[])
+int esp_ot_process_mcast_group(int argc, char **argv)
 {
-    if (aArgsLength != 2 || (strncmp(aArgs[0], "join", 4) != 0 && strncmp(aArgs[0], "leave", 5) != 0)) {
-        ESP_LOGE(OT_EXT_CLI_TAG, "Invalid arguments: mcast [join|leave] group_address");
-        return OT_ERROR_INVALID_ARGS;
-    }
-    otError ret = OT_ERROR_NONE;
-    esp_openthread_task_switching_lock_release();
+    int aArgsLength = argc - 1;
+    char **aArgs = argv + 1;
+
+    ESP_RETURN_ON_FALSE(aArgsLength == 2 && (strncmp(aArgs[0], "join", 4) == 0 || strncmp(aArgs[0], "leave", 5) == 0),
+                        1, OT_EXT_CLI_TAG, "Invalid arguments: mcast [join|leave] group_address");
+    int ret = 0;
 
     ip6_addr_t group;
     inet6_aton(aArgs[1], &group);
     if (strncmp(aArgs[0], "join", 4) == 0) {
         if (esp_netif_tcpip_exec(join_ip6_mcast, &group) != ESP_OK) {
             ESP_LOGE(OT_EXT_CLI_TAG, "Failed to join group");
-            ret = OT_ERROR_FAILED;
+            ret = 1;
         }
     } else {
         if (esp_netif_tcpip_exec(leave_ip6_mcast, &group) != ESP_OK) {
             ESP_LOGE(OT_EXT_CLI_TAG, "Failed to leave group");
-            ret = OT_ERROR_FAILED;
+            ret = 1;
         }
     }
-    esp_openthread_task_switching_lock_acquire(portMAX_DELAY);
     return ret;
 }
 

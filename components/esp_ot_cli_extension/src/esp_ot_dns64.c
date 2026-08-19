@@ -14,9 +14,9 @@
 #include "esp_openthread_dns64.h"
 #include "esp_openthread_netif_glue.h"
 #include "esp_ot_cli_extension.h"
+#include <stdio.h>
+#include <string.h>
 #include "lwip/dns.h"
-#include "openthread/cli.h"
-#include "openthread/netdata.h"
 
 #define DNS_SERVER_ALTERNATIVE_INDEX 1
 
@@ -49,30 +49,27 @@ static esp_netif_dns_type_t parse_dns_type(const char *type)
     return ESP_NETIF_DNS_MAX;
 }
 
-otError esp_openthread_process_dns64_server(void *aContext, uint8_t aArgsLength, char *aArgs[])
+int esp_openthread_process_dns64_server(int argc, char **argv)
 {
-    (void)(aContext);
+    int aArgsLength = argc - 1;
+    char **aArgs = argv + 1;
+
     if (aArgsLength == 0) {
-        otCliOutputFormat("---dns64server command parameter---\n");
-        otCliOutputFormat("dns64server <dns_server_addr> [dns_type]\n");
-        otCliOutputFormat("<dns_server_addr> should be an IPv4 address\n");
-        otCliOutputFormat(
-            "[dns_type] can be 'main', 'backup', or 'fallback'.If not specified, it defaults to 'backup'\n");
+        printf("---dns64server command parameter---\n");
+        printf("dns64server <dns_server_addr> [dns_type]\n");
+        printf("<dns_server_addr> should be an IPv4 address\n");
+        printf("[dns_type] can be 'main', 'backup', or 'fallback'.If not specified, it defaults to 'backup'\n");
     } else {
-        ESP_RETURN_ON_FALSE(aArgsLength == 2 || aArgsLength == 1, OT_ERROR_INVALID_ARGS, OT_EXT_CLI_TAG,
-                            "Invalid parameters");
+        ESP_RETURN_ON_FALSE(aArgsLength == 1 || aArgsLength == 2, 1, OT_EXT_CLI_TAG, "Invalid parameters");
         ip4_addr_t server_addr;
-        ESP_RETURN_ON_FALSE(ip4addr_aton(aArgs[0], &server_addr) == 1, OT_ERROR_INVALID_ARGS, OT_EXT_CLI_TAG,
-                            "Invalid DNS server");
+        ESP_RETURN_ON_FALSE(ip4addr_aton(aArgs[0], &server_addr) == 1, 1, OT_EXT_CLI_TAG, "Invalid DNS server");
         esp_netif_dns_type_t dns_type = ESP_NETIF_DNS_BACKUP;
         if (aArgsLength == 2) {
             dns_type = parse_dns_type(aArgs[1]);
-            ESP_RETURN_ON_FALSE(dns_type != ESP_NETIF_DNS_MAX, OT_ERROR_INVALID_ARGS, OT_EXT_CLI_TAG,
-                                "Invalid DNS type");
+            ESP_RETURN_ON_FALSE(dns_type != ESP_NETIF_DNS_MAX, 1, OT_EXT_CLI_TAG, "Invalid DNS type");
         }
-        ESP_RETURN_ON_FALSE(set_dns64(dns_type, &server_addr) == ESP_OK, OT_ERROR_INVALID_ARGS, OT_EXT_CLI_TAG,
-                            "Failed to set DNS server");
+        ESP_RETURN_ON_FALSE(set_dns64(dns_type, &server_addr) == ESP_OK, 1, OT_EXT_CLI_TAG, "Failed to set DNS server");
     }
 
-    return OT_ERROR_NONE;
+    return 0;
 }

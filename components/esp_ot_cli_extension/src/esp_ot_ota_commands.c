@@ -6,20 +6,21 @@
 
 #include "esp_ot_ota_commands.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "esp_br_http_ota.h"
 #include "esp_check.h"
-#include "esp_openthread_border_router.h"
 #include "esp_ot_cli_extension.h"
+#include <stdio.h>
+#include "freertos/FreeRTOS.h"
 #include "freertos/idf_additions.h"
-#include "openthread/cli.h"
 
 static const char *s_server_cert = NULL;
 
 static void print_help(void)
 {
-    otCliOutputFormat("rcp download ${server_url}\n");
+    printf("ota download <server_url>\n");
 }
 
 static void ota_image_download_task(void *ctx)
@@ -35,7 +36,7 @@ static void ota_image_download_task(void *ctx)
     err = esp_br_http_ota(&config);
     free(url);
     if (err != ESP_OK) {
-        otCliOutputFormat("Failed to download image");
+        printf("Failed to download image\n");
     } else {
         // OTA succeed, restart.
         esp_restart();
@@ -43,24 +44,34 @@ static void ota_image_download_task(void *ctx)
     vTaskDelete(NULL);
 }
 
-otError esp_openthread_process_ota_command(void *aContext, uint8_t aArgsLength, char *aArgs[])
+int esp_openthread_process_ota_command(int argc, char **argv)
 {
+    int ret = 1;
+    int aArgsLength = argc - 1;
+    char **aArgs = argv + 1;
+    char *url = NULL;
+
     if (aArgsLength == 0) {
         print_help();
     } else if (strcmp(aArgs[0], "download") == 0) {
         if (aArgsLength != 2) {
             print_help();
-        } else {
-            char *url = strdup(aArgs[1]);
-            if (!url) {
-                return OT_ERROR_NO_BUFS;
-            }
-            xTaskCreate(ota_image_download_task, "ota_image_download", 3072, url, 5, NULL);
+            return 1;
         }
+        url = strdup(aArgs[1]);
+        ESP_RETURN_ON_FALSE(url != NULL, 1, OT_EXT_CLI_TAG, "Failed to duplicate URL");
+        ESP_GOTO_ON_FALSE(xTaskCreate(ota_image_download_task, "ota_image_download", 3072, url, 5, NULL) == pdPASS, 1,
+                          fail, OT_EXT_CLI_TAG, "Failed to create OTA task");
+        return 0;
     } else {
         print_help();
+        return 1;
     }
-    return OT_ERROR_NONE;
+    return 0;
+
+fail:
+    free(url);
+    return ret;
 }
 
 void esp_set_ota_server_cert(const char *cert)

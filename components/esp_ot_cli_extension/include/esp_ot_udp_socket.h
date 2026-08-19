@@ -6,8 +6,6 @@
 
 #pragma once
 
-#include <stdint.h>
-#include <openthread/error.h>
 #include "lwip/sockets.h"
 
 #ifdef __cplusplus
@@ -24,19 +22,19 @@ extern "C" {
  * @brief User command "mcast" process.
  *
  */
-otError esp_ot_process_mcast_group(void *aContext, uint8_t aArgsLength, char *aArgs[]);
+int esp_ot_process_mcast_group(int argc, char **argv);
 
 /**
  * @brief User command "udpsockserver" process.
  *
  */
-otError esp_ot_process_udp_server(void *aContext, uint8_t aArgsLength, char *aArgs[]);
+int esp_ot_process_udp_server(int argc, char **argv);
 
 /**
  * @brief User command "udpsockclient" process.
  *
  */
-otError esp_ot_process_udp_client(void *aContext, uint8_t aArgsLength, char *aArgs[]);
+int esp_ot_process_udp_client(int argc, char **argv);
 
 typedef struct send_meaasge {
     int port;

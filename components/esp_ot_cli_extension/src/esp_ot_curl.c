@@ -5,13 +5,15 @@
  */
 
 #include "esp_ot_curl.h"
+#include "esp_check.h"
 #include "esp_crt_bundle.h"
 #include "esp_http_client.h"
 #include "esp_log.h"
-#include "esp_openthread.h"
 #include "esp_ot_cli_extension.h"
 #include "http_parser.h"
-#include "openthread/cli.h"
+#include <errno.h>
+#include <stdio.h>
+#include <string.h>
 
 static char s_arg_buf[128];
 
@@ -105,7 +107,7 @@ static void curl_task(void *pvParameters)
             return;
         }
         data_buf[len] = 0;
-        printf(data_buf);
+        printf("%s", data_buf);
     } while (!esp_http_client_is_complete_data_received(http_client));
 
     printf("\n");
@@ -114,17 +116,19 @@ static void curl_task(void *pvParameters)
     return;
 }
 
-otError esp_openthread_process_curl(void *aContext, uint8_t aArgsLength, char *aArgs[])
+int esp_openthread_process_curl(int argc, char **argv)
 {
+    int aArgsLength = argc - 1;
+    char **aArgs = argv + 1;
+
     if (aArgsLength == 0) {
-        otCliOutputFormat("%s", "curl HTTP_URL\n");
-        return OT_ERROR_INVALID_ARGS;
-    } else {
-        strncpy(s_arg_buf, aArgs[0], sizeof(s_arg_buf) - 1);
-        s_arg_buf[sizeof(s_arg_buf) - 1] = '\0';
-        if (pdPASS != xTaskCreate(curl_task, "curl", 8192, s_arg_buf, 4, NULL)) {
-            return OT_ERROR_FAILED;
-        }
-        return OT_ERROR_NONE;
+        printf("curl HTTP_URL\n");
+        return 1;
     }
+
+    strncpy(s_arg_buf, aArgs[0], sizeof(s_arg_buf) - 1);
+    s_arg_buf[sizeof(s_arg_buf) - 1] = '\0';
+    ESP_RETURN_ON_FALSE(pdPASS == xTaskCreate(curl_task, "curl", 8192, s_arg_buf, 4, NULL), 1, OT_EXT_CLI_TAG,
+                        "Failed to create curl task");
+    return 0;
 }
