@@ -5,6 +5,10 @@
  */
 
 #pragma once
+
+#include <stdint.h>
+#include <openthread/error.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -25,6 +29,9 @@ typedef enum {
  *
  */
 void esp_cli_custom_command_init(void);
+
+/** @brief User command "extcomm" process. */
+otError esp_ot_process_extcomm(void *aContext, uint8_t aArgsLength, char *aArgs[]);
 
 #define OT_EXT_CLI_TAG "ot_ext_cli"
 

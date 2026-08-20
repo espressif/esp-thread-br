@@ -2,7 +2,9 @@
 dependencies:
   espressif/mdns: "^1.0.0"
   espressif/esp_ot_cli_extension:
-    version: "~2.0.0"
+    version: "~2.1.0"
+    override_path: ../../../components/esp_ot_cli_extension
+  espressif/coap: "^4.3.4"
   espressif/esp_rcp_update:
     version: "~1.7.0"
   esp_br_http_ota:

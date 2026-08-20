@@ -17,6 +17,11 @@
 #include "esp_netif.h"
 #include "esp_openthread.h"
 #include "esp_openthread_border_router.h"
+#if CONFIG_OPENTHREAD_BR_EXTERNAL_COMMISSIONER
+#include "esp_openthread_ext_comm.h"
+#include "esp_openthread_ext_comm_discovery.h"
+#include "lwip/sockets.h"
+#endif
 #include "esp_openthread_lock.h"
 #include "esp_openthread_netif_glue.h"
 #include "esp_openthread_types.h"
@@ -57,6 +62,80 @@
 #endif
 
 #define TAG "esp_ot_br"
+
+#if CONFIG_OPENTHREAD_BR_EXTERNAL_COMMISSIONER
+static void ext_comm_print_peer_addresses(const ext_comm_addr_t *addresses)
+{
+    char address_string[INET6_ADDRSTRLEN];
+
+    for (const ext_comm_addr_t *address = addresses; address; address = address->next) {
+        const void *address_data;
+        int family;
+
+        if (address->address.type == ESP_IPADDR_TYPE_V4) {
+            family = AF_INET;
+            address_data = &address->address.u_addr.ip4.addr;
+        } else if (address->address.type == ESP_IPADDR_TYPE_V6) {
+            family = AF_INET6;
+            address_data = address->address.u_addr.ip6.addr;
+        } else {
+            continue;
+        }
+        if (inet_ntop(family, address_data, address_string, sizeof(address_string))) {
+            otCliOutputFormat("MeshCoP address: %s\r\n", address_string);
+        }
+    }
+}
+
+static void ext_comm_peer_event_handler(void *handler_arg, esp_event_base_t event_base, int32_t event_id,
+                                        void *event_data)
+{
+    const esp_openthread_ext_comm_event_data_t *data = event_data;
+
+    (void)handler_arg;
+    (void)event_base;
+
+    switch (event_id) {
+    case ESP_OPENTHREAD_EXT_COMM_EVENT_MESHCOP_DISCOVERED:
+        otCliOutputFormat("MeshCoP discovered: %s\r\n", data->instance_name);
+        break;
+    case ESP_OPENTHREAD_EXT_COMM_EVENT_MESHCOP_ACTIVE:
+        otCliOutputFormat("MeshCoP active: %s, ePSKc port %u\r\n", data->instance_name, (unsigned)data->epskc_port);
+        ext_comm_print_peer_addresses(data->addresses);
+        break;
+    case ESP_OPENTHREAD_EXT_COMM_EVENT_MESHCOP_INACTIVE:
+        otCliOutputFormat("MeshCoP inactive: %s\r\n", data->instance_name);
+        break;
+    case ESP_OPENTHREAD_EXT_COMM_EVENT_MESHCOP_REMOVED:
+        otCliOutputFormat("MeshCoP removed: %s\r\n", data->instance_name);
+        break;
+    default:
+        break;
+    }
+}
+
+static void ext_comm_session_event_handler(void *handler_arg, esp_event_base_t event_base, int32_t event_id,
+                                           void *event_data)
+{
+    (void)handler_arg;
+    (void)event_base;
+    (void)event_data;
+
+    switch (event_id) {
+    case ESP_OPENTHREAD_EXT_COMM_SESSION_EVENT_CONNECTED:
+        otCliOutputFormat("ePSKc DTLS connected\r\n");
+        break;
+    case ESP_OPENTHREAD_EXT_COMM_SESSION_EVENT_CONNECT_FAILED:
+        otCliOutputFormat("ePSKc DTLS failed\r\n");
+        break;
+    case ESP_OPENTHREAD_EXT_COMM_SESSION_EVENT_CLOSED:
+        otCliOutputFormat("ePSKc DTLS closed\r\n");
+        break;
+    default:
+        break;
+    }
+}
+#endif
 
 #if CONFIG_EXAMPLE_CONNECT_WIFI && CONFIG_OPENTHREAD_BR_AUTO_START
 /**
@@ -202,6 +281,14 @@ void launch_openthread_border_router(const esp_openthread_config_t *config,
 #endif
 #if CONFIG_OPENTHREAD_CLI_ESP_EXTENSION
     esp_cli_custom_command_init();
+#endif
+#if CONFIG_OPENTHREAD_BR_EXTERNAL_COMMISSIONER
+    ESP_ERROR_CHECK(esp_openthread_ext_comm_init());
+    ESP_ERROR_CHECK(
+        esp_event_handler_register(ESP_OPENTHREAD_EXT_COMM_EVENT, ESP_EVENT_ANY_ID, ext_comm_peer_event_handler, NULL));
+    ESP_ERROR_CHECK(esp_event_handler_register(ESP_OPENTHREAD_EXT_COMM_SESSION_EVENT, ESP_EVENT_ANY_ID,
+                                               ext_comm_session_event_handler, NULL));
+    ESP_ERROR_CHECK(esp_openthread_ext_comm_discovery_init());
 #endif
     ot_register_external_commands();
 #if CONFIG_OPENTHREAD_BR_AUTO_START

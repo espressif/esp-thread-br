@@ -283,6 +283,47 @@ I(579858) OPENTHREAD:[N] Mle-----------: Role disabled -> detached
 Done
 ```
 
+## ePSKc external Commissioner dataset retrieval
+
+After another border router has started its Border Agent ephemeral key, connect
+to its infrastructure IPv4 or IPv6 address from this router with:
+
+```
+> extcomm seclink connect <tap> <peer-infrastructure-ip> <epskc-port>
+```
+
+`<tap>` must be the Border Agent's official nine-digit Thread Administration
+One-Time Passcode: eight random digits followed by its Verhoeff check digit.
+
+Check the DTLS session state with:
+
+```
+> extcomm seclink status
+```
+
+When the DTLS session reports connected, retrieve its active Operational Dataset with a confirmable CoAP `POST /c/ag`:
+
+```
+> extcomm get active_dataset
+```
+
+The command waits up to two seconds, then prints the returned Dataset TLVs as hexadecimal, using the same encoding as
+`dataset active -x` on the peer.
+
+The DTLS/CoAP implementation is in
+`$ESP_OPENTHREAD_PATH/components/openthread_br/ext_comm`. A screen-based
+application can call `esp_openthread_ext_comm_connect()` and
+`esp_openthread_ext_comm_get_active_dataset()` directly, then consume
+connection events through `ESP_OPENTHREAD_EXT_COMM_SESSION_EVENT`; it does not
+need to depend on the CLI extension.
+
+The Border Router example's discovery integration is in
+`examples/common/thread_border_router`. When it initialises, it browses
+`_meshcop._udp` and `_meshcop-e._udp`, and publishes MeshCoP discovery state
+events on the `ESP_OPENTHREAD_EXT_COMM_EVENT` ESP-IDF event base. The CLI event
+handler prints these events, including the ePSKc port when the service becomes
+active.
+
 ## Troubleshooting
 
 If you are using the 4MB variant of the Thread Border Router board (h/w V1.2), you may try the following steps:

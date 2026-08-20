@@ -60,6 +60,11 @@ void app_main(void)
     // * border router
     size_t max_eventfd = 3;
 
+#if CONFIG_OPENTHREAD_BR_EXTERNAL_COMMISSIONER
+    // * external Commissioner command queue
+    max_eventfd++;
+#endif
+
 #if CONFIG_OPENTHREAD_RADIO_SPINEL_SPI
     // * SpiSpinelInterface (The Spi Spinel Interface needs an eventfd.)
     max_eventfd++;

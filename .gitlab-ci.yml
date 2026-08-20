@@ -123,9 +123,10 @@ variables:
 
 build_examples:
     stage: build
-    image: espressif/idf:latest
+    image: $ESP_ENV_IMAGE
     script:
         - *submodule_update
+        - *setup_idf
         - *build_basic_thread_border_router
     tags:
         - build

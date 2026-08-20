@@ -25,6 +25,9 @@
 
 static const otCliCommand kCommands[] = {
     {"curl", esp_openthread_process_curl},
+#if CONFIG_OPENTHREAD_BR_EXTERNAL_COMMISSIONER
+    {"extcomm", esp_ot_process_extcomm},
+#endif // CONFIG_OPENTHREAD_BR_EXTERNAL_COMMISSIONER
 #if CONFIG_OPENTHREAD_DNS64_CLIENT
     {"dns64server", esp_openthread_process_dns64_server},
 #endif // CONFIG_OPENTHREAD_DNS64_CLIENT

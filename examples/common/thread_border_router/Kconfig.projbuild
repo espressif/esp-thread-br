@@ -98,6 +98,17 @@ menu "ESP Thread Border Router Example"
         help
             If enabled, a web server will be provided to configure and query Thread network via a Web GUI.
 
+    menu "External Commissioner"
+        config OPENTHREAD_BR_EXTERNAL_COMMISSIONER
+            bool "Enable external Commissioner client"
+            default n
+            depends on OPENTHREAD_BORDER_ROUTER && COAP_CLIENT_SUPPORT
+            help
+                Enable the DTLS ePSKc client and mDNS discovery used by a Thread
+                Border Router to connect to an external Border Agent and retrieve its
+                active Operational Dataset.
+    endmenu
+
     config OPENTHREAD_BR_SOFTAP_SETUP
         bool 'Enable SoftAP Wi-Fi configuration mode'
         default n

@@ -6,6 +6,10 @@ set(srcs    "src/esp_ot_cli_extension.c"
             "src/esp_ot_tcp_socket.c"
             "src/esp_ot_udp_socket.c")
 
+if(CONFIG_OPENTHREAD_BR_EXTERNAL_COMMISSIONER)
+    list(APPEND srcs "src/esp_ot_ext_comm.c")
+endif()
+
 if(CONFIG_OPENTHREAD_CLI_WIFI)
     list(APPEND srcs   "src/esp_ot_wifi_cmd.c")
 endif()
@@ -34,7 +38,15 @@ set(include "include")
 
 idf_component_register(SRCS "${srcs}"
                     INCLUDE_DIRS "${include}"
-                    PRIV_REQUIRES lwip openthread esp_netif esp_wifi http_parser esp_http_client esp_coex heap mbedtls nvs_flash esp_eth)
+                    PRIV_REQUIRES lwip openthread esp_event esp_netif esp_wifi http_parser esp_http_client esp_coex heap mbedtls nvs_flash esp_eth)
+
+if(CONFIG_OPENTHREAD_BR_EXTERNAL_COMMISSIONER)
+    idf_component_optional_requires(PRIVATE openthread_br)
+    idf_component_get_property(coap_lib espressif__coap COMPONENT_LIB)
+    if(TARGET openthread_br)
+        target_link_libraries(openthread_br INTERFACE ${coap_lib})
+    endif()
+endif()
 
 if(CONFIG_OPENTHREAD_CLI_OTA)
     idf_component_optional_requires(PRIVATE esp_br_http_ota)
