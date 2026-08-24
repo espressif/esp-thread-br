@@ -1257,6 +1257,7 @@ static esp_err_t NOT_FOUND_handler(httpd_req_t *req)
 {
     esp_err_t ret = ESP_OK;
     cJSON *response = resource_status("404", "404 Not Found");
+    ESP_GOTO_ON_ERROR(httpd_resp_set_status(req, HTTPD_404), exit, WEB_TAG, "Failed to set 404 status");
     ESP_GOTO_ON_ERROR(httpd_send_packet(req, response), exit, WEB_TAG, "Failed to response %s", req->uri);
 
 exit:
