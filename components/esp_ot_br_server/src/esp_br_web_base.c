@@ -636,98 +636,88 @@ static cJSON *ChildTableEntry2Json(const otNetworkDiagChildEntry aChildEntry)
     return childEntry;
 }
 
-cJSON *diagnosticTlv_set_convert2_json(const thread_diagnosticTlv_set_t *set)
+cJSON *diagnosticTlv_node_convert2_json(const thread_diagnosticTlv_set_t *node)
 {
-    ESP_RETURN_ON_FALSE(set, NULL, BASE_TAG, "Invalid Diagnostic Set");
-    cJSON *root = cJSON_CreateArray();
-    cJSON *child = NULL;
+    if (!node || !node->diagTlv_next) {
+        return NULL;
+    }
+    cJSON *child = cJSON_CreateObject();
+    ESP_RETURN_ON_FALSE(child, NULL, BASE_TAG, "Failed to create diagnostic node JSON");
     cJSON *addr_list = NULL;
     cJSON *table_list = NULL;
     char output[512];
-    thread_diagnosticTlv_list_t *list = NULL;
-    thread_diagnosticTlv_set_t *head = set->next; /* Skip the invalid header node */
-    while (head) {
-        child = cJSON_CreateObject();
-        list = head->diagTlv_next;
-        while (list && list->diagTlv) {
-            switch (list->diagTlv->mType) {
-            case OT_NETWORK_DIAGNOSTIC_TLV_EXT_ADDRESS:
-                hex_to_string(list->diagTlv->mData.mExtAddress.m8, output, OT_EXT_ADDRESS_SIZE);
-                cJSON_AddItemToObject(child, "ExtAddress", cJSON_CreateString(output));
-                break;
-            case OT_NETWORK_DIAGNOSTIC_TLV_SHORT_ADDRESS:
-                cJSON_AddItemToObject(child, "Rloc16", cJSON_CreateNumber(list->diagTlv->mData.mAddr16));
-                break;
-            case OT_NETWORK_DIAGNOSTIC_TLV_MODE:
-                cJSON_AddItemToObject(child, "Mode", Mode2Json((list->diagTlv->mData.mMode)));
-                break;
-            case OT_NETWORK_DIAGNOSTIC_TLV_TIMEOUT:
-                cJSON_AddItemToObject(child, "Timeout", cJSON_CreateNumber(list->diagTlv->mData.mTimeout));
-                break;
-            case OT_NETWORK_DIAGNOSTIC_TLV_CONNECTIVITY:
-                cJSON_AddItemToObject(child, "Connectivity", Connectivity2Json((list->diagTlv->mData.mConnectivity)));
-                break;
-            case OT_NETWORK_DIAGNOSTIC_TLV_ROUTE:
-                cJSON_AddItemToObject(child, "Route", Route2Json((list->diagTlv->mData.mRoute)));
-                break;
-            case OT_NETWORK_DIAGNOSTIC_TLV_LEADER_DATA:
-                cJSON_AddItemToObject(child, "LeaderData", LeaderData2Json((list->diagTlv->mData.mLeaderData)));
-                break;
-            case OT_NETWORK_DIAGNOSTIC_TLV_NETWORK_DATA:
-                hex_to_string(list->diagTlv->mData.mNetworkData.m8, output, list->diagTlv->mData.mNetworkData.mCount);
-                cJSON_AddItemToObject(child, "NetworkData", cJSON_CreateString(output));
-                break;
-            case OT_NETWORK_DIAGNOSTIC_TLV_IP6_ADDR_LIST: {
-                addr_list = cJSON_CreateArray();
-                if (list->diagTlv->mData.mIp6AddrList.mCount <= 0 || list->diagTlv->mData.mIp6AddrList.mCount >= 15) {
-                    cJSON_Delete(addr_list);
-                    addr_list = NULL;
-                    break;
-                }
-                for (uint16_t i = 0; i < list->diagTlv->mData.mIp6AddrList.mCount; ++i) {
-                    cJSON_AddItemToArray(addr_list, IpAddr2Json((list->diagTlv->mData.mIp6AddrList.mList[i])));
-                }
-                cJSON_AddItemToObject(child, "IP6AddressList", addr_list);
-
-            } break;
-            case OT_NETWORK_DIAGNOSTIC_TLV_MAC_COUNTERS:
-                cJSON_AddItemToObject(child, "MACCounters", MacCounters2Json((list->diagTlv->mData.mMacCounters)));
-                break;
-            case OT_NETWORK_DIAGNOSTIC_TLV_BATTERY_LEVEL:
-                cJSON_AddItemToObject(child, "BatteryLevel", cJSON_CreateNumber(list->diagTlv->mData.mBatteryLevel));
-                break;
-            case OT_NETWORK_DIAGNOSTIC_TLV_SUPPLY_VOLTAGE:
-                cJSON_AddItemToObject(child, "SupplyVoltage", cJSON_CreateNumber(list->diagTlv->mData.mSupplyVoltage));
-                break;
-            case OT_NETWORK_DIAGNOSTIC_TLV_CHILD_TABLE: {
-                table_list = cJSON_CreateArray();
-                for (uint16_t i = 0; i < list->diagTlv->mData.mChildTable.mCount; ++i) {
-                    cJSON_AddItemToArray(table_list,
-                                         ChildTableEntry2Json((list->diagTlv->mData.mChildTable.mTable[i])));
-                }
-                cJSON_AddItemToObject(child, "ChildTable", table_list);
-
-            } break;
-            case OT_NETWORK_DIAGNOSTIC_TLV_CHANNEL_PAGES:
-                hex_to_string(list->diagTlv->mData.mChannelPages.m8, output, list->diagTlv->mData.mChannelPages.mCount);
-                cJSON_AddItemToObject(child, "ChannelPages", cJSON_CreateString(output));
-                break;
-            case OT_NETWORK_DIAGNOSTIC_TLV_MAX_CHILD_TIMEOUT:
-                cJSON_AddItemToObject(child, "MaxChildTimeout",
-                                      cJSON_CreateNumber(list->diagTlv->mData.mMaxChildTimeout));
-                break;
-            default:
+    thread_diagnosticTlv_list_t *list = node->diagTlv_next;
+    while (list && list->diagTlv) {
+        switch (list->diagTlv->mType) {
+        case OT_NETWORK_DIAGNOSTIC_TLV_EXT_ADDRESS:
+            hex_to_string(list->diagTlv->mData.mExtAddress.m8, output, OT_EXT_ADDRESS_SIZE);
+            cJSON_AddItemToObject(child, "ExtAddress", cJSON_CreateString(output));
+            break;
+        case OT_NETWORK_DIAGNOSTIC_TLV_SHORT_ADDRESS:
+            cJSON_AddItemToObject(child, "Rloc16", cJSON_CreateNumber(list->diagTlv->mData.mAddr16));
+            break;
+        case OT_NETWORK_DIAGNOSTIC_TLV_MODE:
+            cJSON_AddItemToObject(child, "Mode", Mode2Json((list->diagTlv->mData.mMode)));
+            break;
+        case OT_NETWORK_DIAGNOSTIC_TLV_TIMEOUT:
+            cJSON_AddItemToObject(child, "Timeout", cJSON_CreateNumber(list->diagTlv->mData.mTimeout));
+            break;
+        case OT_NETWORK_DIAGNOSTIC_TLV_CONNECTIVITY:
+            cJSON_AddItemToObject(child, "Connectivity", Connectivity2Json((list->diagTlv->mData.mConnectivity)));
+            break;
+        case OT_NETWORK_DIAGNOSTIC_TLV_ROUTE:
+            cJSON_AddItemToObject(child, "Route", Route2Json((list->diagTlv->mData.mRoute)));
+            break;
+        case OT_NETWORK_DIAGNOSTIC_TLV_LEADER_DATA:
+            cJSON_AddItemToObject(child, "LeaderData", LeaderData2Json((list->diagTlv->mData.mLeaderData)));
+            break;
+        case OT_NETWORK_DIAGNOSTIC_TLV_NETWORK_DATA:
+            hex_to_string(list->diagTlv->mData.mNetworkData.m8, output, list->diagTlv->mData.mNetworkData.mCount);
+            cJSON_AddItemToObject(child, "NetworkData", cJSON_CreateString(output));
+            break;
+        case OT_NETWORK_DIAGNOSTIC_TLV_IP6_ADDR_LIST: {
+            addr_list = cJSON_CreateArray();
+            if (list->diagTlv->mData.mIp6AddrList.mCount <= 0 || list->diagTlv->mData.mIp6AddrList.mCount >= 15) {
+                cJSON_Delete(addr_list);
+                addr_list = NULL;
                 break;
             }
-            list = list->next;
+            for (uint16_t i = 0; i < list->diagTlv->mData.mIp6AddrList.mCount; ++i) {
+                cJSON_AddItemToArray(addr_list, IpAddr2Json((list->diagTlv->mData.mIp6AddrList.mList[i])));
+            }
+            cJSON_AddItemToObject(child, "IP6AddressList", addr_list);
+
+        } break;
+        case OT_NETWORK_DIAGNOSTIC_TLV_MAC_COUNTERS:
+            cJSON_AddItemToObject(child, "MACCounters", MacCounters2Json((list->diagTlv->mData.mMacCounters)));
+            break;
+        case OT_NETWORK_DIAGNOSTIC_TLV_BATTERY_LEVEL:
+            cJSON_AddItemToObject(child, "BatteryLevel", cJSON_CreateNumber(list->diagTlv->mData.mBatteryLevel));
+            break;
+        case OT_NETWORK_DIAGNOSTIC_TLV_SUPPLY_VOLTAGE:
+            cJSON_AddItemToObject(child, "SupplyVoltage", cJSON_CreateNumber(list->diagTlv->mData.mSupplyVoltage));
+            break;
+        case OT_NETWORK_DIAGNOSTIC_TLV_CHILD_TABLE: {
+            table_list = cJSON_CreateArray();
+            for (uint16_t i = 0; i < list->diagTlv->mData.mChildTable.mCount; ++i) {
+                cJSON_AddItemToArray(table_list, ChildTableEntry2Json((list->diagTlv->mData.mChildTable.mTable[i])));
+            }
+            cJSON_AddItemToObject(child, "ChildTable", table_list);
+
+        } break;
+        case OT_NETWORK_DIAGNOSTIC_TLV_CHANNEL_PAGES:
+            hex_to_string(list->diagTlv->mData.mChannelPages.m8, output, list->diagTlv->mData.mChannelPages.mCount);
+            cJSON_AddItemToObject(child, "ChannelPages", cJSON_CreateString(output));
+            break;
+        case OT_NETWORK_DIAGNOSTIC_TLV_MAX_CHILD_TIMEOUT:
+            cJSON_AddItemToObject(child, "MaxChildTimeout", cJSON_CreateNumber(list->diagTlv->mData.mMaxChildTimeout));
+            break;
+        default:
+            break;
         }
-        // avoid to add empty child.
-        if (head->diagTlv_next && child) {
-            cJSON_AddItemToArray(root, child);
-        }
-        head = head->next;
+        list = list->next;
     }
-    return root;
+    return child;
 }
 
 void thread_node_information_reset(thread_node_information_t *node)

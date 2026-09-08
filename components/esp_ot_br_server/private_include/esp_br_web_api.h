@@ -95,11 +95,11 @@ cJSON *handle_ot_resource_node_information_request(void);
 otError handle_ot_resource_node_delete_information_request(void);
 
 /**
- * @brief Provide a entry to collect the Thread network topology message.
+ * @brief Collect the Thread network diagnostic TLVs.
  *
- * @return The cJSON object of diagnostics
+ * @return The diagnostic TLV set. The caller frees it with destroy_thread_diagnosticTlv_set().
  */
-cJSON *handle_ot_resource_network_diagnostics_request(void);
+thread_diagnosticTlv_set_t *handle_ot_resource_network_diagnostics_collect(void);
 
 /**
  * @brief Provide an entry to get current Thread node rloc
