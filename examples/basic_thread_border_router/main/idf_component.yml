@@ -1,6 +1,9 @@
 ## IDF Component Manager Manifest File
 dependencies:
-  espressif/mdns: "^1.0.0"
+  espressif/mdns: # Use forked mdns that supports DNS-SD related interfaces before they merge into master
+    git: https://github.com/Siflorite/esp-protocols.git
+    path: components/mdns
+    version: test/mdns_addr_resolver
   espressif/esp_ot_cli_extension:
     version: "~2.0.0"
   espressif/esp_rcp_update:
