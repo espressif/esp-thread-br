@@ -42,23 +42,21 @@ typedef struct rcp_flash_arg_t rcp_flash_arg_t;
 
 static esp_rcp_update_handle s_handle;
 
-static esp_loader_error_t connect_to_target(target_chip_t target_chip, uint32_t higher_baudrate)
+static esp_loader_error_t connect_to_target(esp_loader_t *loader, target_chip_t target_chip, uint32_t higher_baudrate)
 {
     esp_loader_connect_args_t connect_config = ESP_LOADER_CONNECT_DEFAULT();
 
-    esp_loader_error_t err = esp_loader_connect(&connect_config);
+    esp_loader_error_t err = esp_loader_connect(loader, &connect_config);
     if (err != ESP_LOADER_SUCCESS) {
         return err;
     }
-    if (esp_loader_get_target() != target_chip) {
+    if (esp_loader_get_target(loader) != target_chip) {
         return ESP_LOADER_ERROR_UNSUPPORTED_CHIP;
     }
 
     if (higher_baudrate) {
-        ESP_RETURN_ON_ERROR(esp_loader_change_transmission_rate(higher_baudrate), TAG,
-                            "Failed to change bootloader baudrate");
-        ESP_RETURN_ON_ERROR(loader_port_change_transmission_rate(higher_baudrate), TAG,
-                            "Failed to change local port baudrate");
+        ESP_RETURN_ON_ERROR(esp_loader_change_transmission_rate(loader, higher_baudrate), TAG,
+                            "Failed to change baudrate");
     }
     return ESP_LOADER_SUCCESS;
 }
@@ -113,13 +111,18 @@ esp_err_t esp_rcp_load_version_in_storage(char *version_str, size_t size)
     return ESP_OK;
 }
 
-static esp_loader_error_t flash_binary(FILE *firmware, size_t size, size_t address)
+static esp_loader_error_t flash_binary(esp_loader_t *loader, FILE *firmware, size_t size, size_t address)
 {
     esp_loader_error_t err;
     static uint8_t payload[1024];
+    esp_loader_flash_cfg_t flash_cfg = {
+        .offset = address,
+        .image_size = size,
+        .block_size = sizeof(payload),
+    };
 
     ESP_LOGI(TAG, "Erasing flash (this may take a while)...");
-    err = esp_loader_flash_start(address, size, sizeof(payload));
+    err = esp_loader_flash_start(loader, &flash_cfg);
     ESP_RETURN_ON_FALSE(err == ESP_LOADER_SUCCESS, err, TAG, "Failed to erase flash, error: %d", err);
     ESP_LOGI(TAG, "Start programming");
 
@@ -133,7 +136,7 @@ static esp_loader_error_t flash_binary(FILE *firmware, size_t size, size_t addre
         ESP_RETURN_ON_FALSE(bytes_read == to_read, ESP_LOADER_ERROR_FAIL, TAG, "read failed, read: %d target: %d",
                             bytes_read, to_read);
 
-        err = esp_loader_flash_write(payload, to_read);
+        err = esp_loader_flash_write(loader, &flash_cfg, payload, to_read);
         ESP_RETURN_ON_FALSE(err == ESP_LOADER_SUCCESS, err, TAG, "Packet could not be written! Error %d", err);
 
         size -= to_read;
@@ -147,8 +150,8 @@ static esp_loader_error_t flash_binary(FILE *firmware, size_t size, size_t addre
 
     ESP_LOGI(TAG, "Finished programming");
 
-    err = esp_loader_flash_verify();
-    ESP_RETURN_ON_FALSE(err == ESP_LOADER_SUCCESS, err, TAG, "MD5 does not match. err: %d", err);
+    err = esp_loader_flash_finish(loader, &flash_cfg);
+    ESP_RETURN_ON_FALSE(err == ESP_LOADER_SUCCESS, err, TAG, "Failed to verify flash. err: %d", err);
     ESP_LOGI(TAG, "Flash verified");
 
     return ESP_LOADER_SUCCESS;
@@ -233,27 +236,38 @@ esp_err_t esp_rcp_update(void)
     ESP_RETURN_ON_FALSE(s_handle.update_config.rcp_type != RCP_TYPE_INVALID, ESP_ERR_INVALID_STATE, TAG,
                         "RCP update not initialized");
 
-    loader_esp32_config_t loader_config = {
+    esp32_port_t port = {
+        .port.ops = &esp32_uart_ops,
         .baud_rate = s_handle.update_config.uart_baudrate,
         .uart_port = s_handle.update_config.uart_port,
         .uart_rx_pin = s_handle.update_config.uart_rx_pin,
         .uart_tx_pin = s_handle.update_config.uart_tx_pin,
-        .reset_trigger_pin = s_handle.update_config.reset_pin,
-        .gpio0_trigger_pin = s_handle.update_config.boot_pin,
+        .reset_pin = s_handle.update_config.reset_pin,
+        .boot_pin = s_handle.update_config.boot_pin,
     };
-    ESP_RETURN_ON_ERROR(loader_port_esp32_init(&loader_config), TAG, "Failed to initialize UART port");
-    ESP_RETURN_ON_ERROR(connect_to_target(s_handle.update_config.target_chip, s_handle.update_config.update_baudrate),
-                        TAG, "Failed to connect to RCP");
+    esp_loader_t loader;
+    ESP_RETURN_ON_ERROR(esp_loader_init_serial(&loader, &port.port), TAG, "Failed to initialize UART port");
+    if (connect_to_target(&loader, s_handle.update_config.target_chip, s_handle.update_config.update_baudrate) !=
+        ESP_LOADER_SUCCESS) {
+        ESP_LOGE(TAG, "Failed to connect to RCP");
+        esp_loader_deinit(&loader);
+        return ESP_FAIL;
+    }
 
     char fullpath[RCP_FILENAME_MAX_SIZE];
     int update_seq = esp_rcp_get_update_seq();
     sprintf(fullpath, "%s_%d/" ESP_RCP_IMAGE_FILENAME, s_handle.update_config.firmware_dir, update_seq);
     FILE *fp = fopen(fullpath, "r");
-    ESP_RETURN_ON_FALSE(fp != NULL, ESP_ERR_NOT_FOUND, TAG, "Cannot find rcp image");
+    if (fp == NULL) {
+        ESP_LOGE(TAG, "Cannot find rcp image");
+        esp_loader_deinit(&loader);
+        return ESP_ERR_NOT_FOUND;
+    }
     esp_rcp_subfile_info_t subfile;
     if (seek_to_subfile(fp, FILETAG_RCP_FLASH_ARGS, &subfile) != ESP_OK) {
         ESP_LOGE(TAG, "Failed to find flash args subfile");
         fclose(fp);
+        esp_loader_deinit(&loader);
         return ESP_FAIL;
     }
     int num_flash_binaries = subfile.size / sizeof(rcp_flash_arg_t);
@@ -267,7 +281,7 @@ esp_err_t esp_rcp_update(void)
             ESP_LOGE(TAG, "Failed to seek to subfile with tag %lu", flash_args.tag);
             abort();
         }
-        while (flash_binary(fp, subfile.size, flash_args.offset) != ESP_LOADER_SUCCESS) {
+        while (flash_binary(&loader, fp, subfile.size, flash_args.offset) != ESP_LOADER_SUCCESS) {
             ESP_LOGW(TAG, "Failed to flash %s, retrying...", fullpath);
             num_retry++;
             if (num_retry > RCP_UPDATE_MAX_RETRY) {
@@ -279,8 +293,8 @@ esp_err_t esp_rcp_update(void)
         fseek(fp, current, SEEK_SET);
     }
     fclose(fp);
-    esp_loader_reset_target();
-    loader_port_esp32_deinit();
+    esp_loader_reset_target(&loader);
+    esp_loader_deinit(&loader);
 
 #if CONFIG_OPENTHREAD_RADIO_SPINEL_SPI
     ESP_RETURN_ON_ERROR(esp_rcp_boot_pin_mux(), TAG, "Failed to multiplex boot pin");
