@@ -20,6 +20,7 @@
 #include "esp_netif_ip_addr.h"
 #include "esp_netif_net_stack.h"
 #include "esp_netif_types.h"
+#include "esp_openthread.h"
 #include "esp_openthread_lock.h"
 #include "esp_ot_cli_extension.h"
 #include "esp_wifi.h"
@@ -304,6 +305,12 @@ otError esp_ot_process_wifi_cmd(void *aContext, uint8_t aArgsLength, char *aArgs
         esp_err_t error = esp_ot_wifi_connect(ssid, psk);
         esp_openthread_task_switching_lock_acquire(portMAX_DELAY);
         if (error == ESP_OK) {
+#if CONFIG_OPENTHREAD_RADIO_TREL && !CONFIG_OPENTHREAD_BORDER_ROUTER
+            if (esp_openthread_trel_set_netif(get_example_netif()) != ESP_OK) {
+                ESP_LOGE(OT_EXT_CLI_TAG, "Failed to set Wi-Fi STA as TREL netif");
+                return OT_ERROR_FAILED;
+            }
+#endif
 #if CONFIG_OPENTHREAD_BORDER_ROUTER
             if (!s_border_router_initialized) {
                 esp_openthread_set_backbone_netif(get_example_netif());
