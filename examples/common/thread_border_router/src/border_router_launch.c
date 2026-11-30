@@ -153,13 +153,17 @@ static void ot_br_init(void *ctx)
 #endif
 
     otOperationalDatasetTlvs dataset;
+    otOperationalDatasetTlvs *dataset_ptr = &dataset;
     otError error = otDatasetGetActiveTlvs(esp_openthread_get_instance(), &dataset);
     if (error != OT_ERROR_NONE) {
-        // No existing dataset, create a random one
+#if CONFIG_OPENTHREAD_AUTO_START_DATASET_FIELDS || CONFIG_OPENTHREAD_AUTO_START_DATASET_TLVS
+        // Individual Kconfig fields, or one hexadecimal TLV string.
+        dataset_ptr = NULL;
+#else
+        // RANDOM mode, and IDF versions that do not have this dataset-mode choice.
         otOperationalDataset new_dataset;
         error = otDatasetCreateNewNetwork(esp_openthread_get_instance(), &new_dataset);
         assert(error == OT_ERROR_NONE);
-
         // Set network name to ESP-BR-<MAC address>
         uint8_t mac[6];
         if (esp_read_mac(mac, ESP_MAC_BASE) == ESP_OK) {
@@ -170,8 +174,9 @@ static void ot_br_init(void *ctx)
         }
         otDatasetConvertToTlvs(&new_dataset, &dataset);
         ESP_LOGI(TAG, "Created new random Thread dataset");
+#endif
     }
-    ESP_ERROR_CHECK(esp_openthread_auto_start(&dataset));
+    ESP_ERROR_CHECK(esp_openthread_auto_start(dataset_ptr));
     esp_openthread_lock_release();
 
     vTaskDelete(NULL);
