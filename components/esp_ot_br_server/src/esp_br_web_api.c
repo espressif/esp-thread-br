@@ -1105,7 +1105,7 @@ exit:
     return ret;
 }
 
-cJSON *handle_ot_resource_network_diagnostics_request()
+thread_diagnosticTlv_set_t *handle_ot_resource_network_diagnostics_collect(void)
 {
     /* Stop accepting any late callbacks from a previous collection */
     xSemaphoreTake(s_diagnostic_semaphore, portMAX_DELAY);
@@ -1167,17 +1167,14 @@ cJSON *handle_ot_resource_network_diagnostics_request()
         }
     }
 
-    /* Stop accepting new responses and serialize the result.
-       Free the diagnostic set immediately after conversion so the
-       JSON string serialization in the HTTP handler has more heap. */
+    /* Stop accepting new responses and return the set to the caller. */
     xSemaphoreTake(s_diagnostic_semaphore, portMAX_DELAY);
     s_diag_collecting = false;
-    cJSON *result = diagnosticTlv_set_convert2_json(s_diagnosticTlv_set);
-    destroy_thread_diagnosticTlv_set(s_diagnosticTlv_set);
+    thread_diagnosticTlv_set_t *set = s_diagnosticTlv_set;
     s_diagnosticTlv_set = NULL;
     xSemaphoreGive(s_diagnostic_semaphore);
 
-    return result;
+    return set;
 }
 
 /*----------------------------------------------------------------------
