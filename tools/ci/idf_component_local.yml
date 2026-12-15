@@ -1,6 +1,6 @@
 ## IDF Component Manager Manifest File
 dependencies:
-  espressif/mdns: "^1.0.0"
+  espressif/mdns: "^1.16.0"
   espressif/esp_ot_cli_extension:
     path: ${ESP_THREAD_BR_PATH}/components/esp_ot_cli_extension
   espressif/esp_rcp_update:
@@ -19,5 +19,3 @@ dependencies:
   ## Required IDF version
   idf:
     version: ">=4.1.0"
-
-
