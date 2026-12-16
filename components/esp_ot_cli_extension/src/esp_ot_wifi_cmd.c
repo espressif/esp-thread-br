@@ -89,6 +89,14 @@ static nvs_handle_t s_wifi_config_nvs_handle = 0;
 #define PASSWORDMAXLEN 64
 ESP_EVENT_DEFINE_BASE(WIFI_ADDRESS_EVENT);
 
+#if CONFIG_OPENTHREAD_RADIO_TREL && !CONFIG_OPENTHREAD_BORDER_ROUTER
+__attribute__((weak, noinline)) esp_err_t esp_openthread_set_trel_netif(esp_netif_t *netif)
+{
+    (void)netif;
+    return ESP_OK;
+}
+#endif
+
 static void handle_wifi_addr_init(void)
 {
     ESP_ERROR_CHECK(esp_event_handler_register(WIFI_ADDRESS_EVENT, WIFI_ADDRESS_EVENT_ADD_IP6,
@@ -454,11 +462,3 @@ esp_ot_wifi_state_t esp_ot_wifi_state_get(void)
 {
     return s_wifi_state;
 }
-
-#if CONFIG_OPENTHREAD_RADIO_TREL && !CONFIG_OPENTHREAD_BORDER_ROUTER
-__attribute__((weak)) esp_err_t esp_openthread_set_trel_netif(esp_netif_t *netif)
-{
-    (void)netif;
-    return ESP_OK;
-}
-#endif
