@@ -273,7 +273,7 @@ static cJSON *thread_rest_discovery(void)
 {
     cJSON *json = cJSON_CreateObject();
     cJSON *api = cJSON_AddObjectToObject(json, "api");
-    cJSON_AddStringToObject(api, "version", ESP_OT_REST_API_VERSION);
+    cJSON_AddStringToObject(api, "version", ESP_OT_REST_API_OTBR_COMPAT_VERSION);
     cJSON_AddStringToObject(api, "base", "/api/");
     cJSON *links = cJSON_AddArrayToObject(json, "links");
     static const char *const paths[] = {"/.well-known/thread/br-rest", "/api/node", "/api/actions", "/api/devices",

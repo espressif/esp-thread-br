@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: ESP Thread Border Router REST API
-  version: 2.0.0
+  version: 2.0.1
   description: Thread REST endpoints compatible with the ot-br-posix REST API 0.6.0 contract. Enable CONFIG_OPENTHREAD_BR_START_WEB
     to serve these endpoints on port 80. Structured JSON uses lower camel case. Request bodies are limited to 16
     KiB; each volatile collection holds up to 200 items.
@@ -1756,6 +1756,11 @@ paths:
   /.well-known/thread/br-rest:
     get:
       summary: Read /.well-known/thread/br-rest
+      description: >-
+        Discovery path defined by ot-br-posix. `api.version` is the ot-br-posix
+        REST API version this implementation is compatible with, not
+        `info.version`; the latter is reported by
+        `/.well-known/thread/esp-br-rest`.
       responses:
         '200':
           description: Success

@@ -33,7 +33,19 @@ void esp_br_web_api_init(void);
  * `tools/ci/check_rest_api_version_sync.py` enforces that this value and openapi.yaml's `info.version`
  * stay in sync.
  */
-#define ESP_OT_REST_API_VERSION "2.0.0"
+#define ESP_OT_REST_API_VERSION "2.0.1"
+
+/**
+ * @brief ot-br-posix REST API version that the Thread REST surface of this component is compatible with.
+ *
+ * `/.well-known/thread/br-rest` is the discovery path defined by ot-br-posix, and clients compare the version
+ * it reports with ot-br-posix REST API versions to detect behavior (for example, pending datasets are registered
+ * with the leader from 0.6.0). That path therefore reports this value. `ESP_OT_REST_API_VERSION` is versioned
+ * independently and is reported by `/.well-known/thread/esp-br-rest`.
+ *
+ * Bump this value only when the Thread REST surface is aligned with a newer ot-br-posix REST API version.
+ */
+#define ESP_OT_REST_API_OTBR_COMPAT_VERSION "0.6.0"
 
 /** Internal Thread REST contract between the HTTP and OpenThread layers. */
 typedef struct {
