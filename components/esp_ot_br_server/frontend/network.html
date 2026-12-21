@@ -59,7 +59,7 @@
                 <div class="form-group">
                     <label class="form-label">Network Key * (32 hex chars)</label>
                     <div class="input-toggle-wrap">
-                        <input class="form-input" name="networkKey" type="password" value="00112233445566778899aabbccddeeff" required>
+                        <input class="form-input" name="networkKey" type="password" placeholder="random by default" required>
                         <button type="button" class="toggle-vis" onclick="toggleVis(this)" title="Show/Hide">&#x1F441;</button>
                     </div>
                 </div>
@@ -67,7 +67,7 @@
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">PAN ID * (0x prefix)</label>
-                    <input class="form-input" name="panId" type="text" value="0x1234" required>
+                    <input class="form-input" name="panId" type="text" placeholder="random by default" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Channel * (11-26)</label>
@@ -80,11 +80,11 @@
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label">Extended PAN ID (16 hex chars)</label>
-                            <input class="form-input" name="extPanId" type="text" value="1111111122222222">
+                            <input class="form-input" name="extPanId" type="text" placeholder="random by default">
                         </div>
                         <div class="form-group">
                             <label class="form-label">Passphrase</label>
-                            <input class="form-input" name="passphrase" type="text" value="j01Nme">
+                            <input class="form-input" name="passphrase" type="text" placeholder="empty = random PSKc">
                             <div class="form-hint">Commissioning credential used to derive PSKc. 6-255 characters, leave empty for a random PSKc.</div>
                         </div>
                     </div>
@@ -116,7 +116,7 @@
             <div class="form-group" id="joinKeyGroup">
                 <label class="form-label">Network Key (32 hex chars)</label>
                 <div class="input-toggle-wrap">
-                    <input class="form-input" name="networkKey" type="password" value="00112233445566778899aabbccddeeff">
+                    <input class="form-input" name="networkKey" type="password" placeholder="Enter the 32 hex char network key">
                     <button type="button" class="toggle-vis" onclick="toggleVis(this)" title="Show/Hide">&#x1F441;</button>
                 </div>
             </div>
@@ -134,6 +134,30 @@
 
 <script src="/static/api.js"></script>
 <script>
+/* Fill the "Form New Network" security parameters with random values, so a
+ * network formed with the defaults never uses a publicly known key, PAN ID,
+ * extended PAN ID or passphrase. The passphrase is left empty on purpose:
+ * the device then generates a random PSKc. */
+function randomHex(nBytes) {
+    var a = new Uint8Array(nBytes);
+    crypto.getRandomValues(a);
+    return Array.prototype.map.call(a, function(b) {
+        return ('0' + b.toString(16)).slice(-2);
+    }).join('');
+}
+
+function fillRandomNetworkDefaults() {
+    var form = document.getElementById('formNet');
+    var panId;
+    do { /* 0xFFFF is the broadcast PAN ID and must not be used */
+        panId = parseInt(randomHex(2), 16);
+    } while (panId === 0xFFFF);
+    form.networkKey.value = randomHex(16);
+    form.extPanId.value = randomHex(8);
+    form.panId.value = '0x' + ('000' + panId.toString(16)).slice(-4);
+}
+document.addEventListener('DOMContentLoaded', fillRandomNetworkDefaults);
+
 function toggleVis(btn) {
     var inp = btn.previousElementSibling;
     var show = inp.type === 'password';
