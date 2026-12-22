@@ -744,8 +744,8 @@ otError handle_openthread_join_network_request(const cJSON *request, cJSON *log)
         ERROR_EXIT(otIp6SetEnabled(ins, true), exit, API_TAG, "Failed to set ifconfig up");
 
         s_join_state = OT_ERROR_GENERIC;
-        ERROR_EXIT(otJoinerStart(ins, param.pskd, NULL, "openthread-esp32s3", CONFIG_IDF_TARGET, "a17d2505a0-091f68ed7",
-                                 NULL, &join_network_handler, NULL),
+        ERROR_EXIT(otJoinerStart(ins, param.pskd, NULL, otThreadGetVendorName(ins), otThreadGetVendorModel(ins),
+                                 otThreadGetVendorSwVersion(ins), NULL, &join_network_handler, NULL),
                    exit, API_TAG, "Failed to start joiner");
 
         /* Release lock while waiting for joiner callback to avoid blocking other requests */
