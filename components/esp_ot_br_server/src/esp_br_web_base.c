@@ -364,21 +364,28 @@ esp_err_t network_join_param_json_convert2_struct(const cJSON *root, cJSON *log,
         return ESP_ERR_INVALID_ARG;
     }
 
-    temp = cJSON_GetObjectItem(root, "networkKey");
-    if (temp && temp->valuestring && strlen(temp->valuestring) == OT_NETWORK_KEY_SIZE * 2) {
-        string_to_hex(temp->valuestring, param->networkKey.m8, OT_NETWORK_KEY_SIZE);
+    if (strcmp((char *)param->credentialType, CREDENTIAL_TYPE_NETWORK_KEY) == 0) {
+        temp = cJSON_GetObjectItem(root, "networkKey");
+        if (temp && temp->valuestring && strlen(temp->valuestring) == OT_NETWORK_KEY_SIZE * 2) {
+            string_to_hex(temp->valuestring, param->networkKey.m8, OT_NETWORK_KEY_SIZE);
+        } else {
+            ESP_LOGW(BASE_TAG, "Error: Invalid Network Key");
+            cJSON_SetValuestring(log, "Error: Invalid Network Key");
+            return ESP_ERR_INVALID_ARG;
+        }
+    } else if (strcmp((char *)param->credentialType, CREDENTIAL_TYPE_PSKD) == 0) {
+        temp = cJSON_GetObjectItem(root, "pskd");
+        if (temp && temp->valuestring && strlen(temp->valuestring) > 0 &&
+            strlen(temp->valuestring) + 1 < NETWORK_PSKD_MAX_SIZE) {
+            memcpy(param->pskd, temp->valuestring, strlen(temp->valuestring) + 1);
+        } else {
+            ESP_LOGW(BASE_TAG, "Error: Invalid PSKd");
+            cJSON_SetValuestring(log, "Error: Invalid PSKd");
+            return ESP_ERR_INVALID_ARG;
+        }
     } else {
-        ESP_LOGW(BASE_TAG, "Error: Invalid Network Key");
-        cJSON_SetValuestring(log, "Error: Invalid Network Key");
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    temp = cJSON_GetObjectItem(root, "pskd");
-    if (temp && temp->valuestring && strlen(temp->valuestring) + 1 < NETWORK_PSKD_MAX_SIZE) {
-        memcpy(param->pskd, temp->valuestring, strlen(temp->valuestring) + 1);
-    } else {
-        ESP_LOGW(BASE_TAG, "Error: Invalid PSKd");
-        cJSON_SetValuestring(log, "Error: Invalid PSKd");
+        ESP_LOGW(BASE_TAG, "Error: Invalid Credential Type");
+        cJSON_SetValuestring(log, "Error: Invalid Credential Type");
         return ESP_ERR_INVALID_ARG;
     }
 
