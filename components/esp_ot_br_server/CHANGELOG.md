@@ -5,6 +5,15 @@ Version history of the esp-thread-br REST API, as reported by `ESP_OT_REST_API_V
 [Semantic Versioning](https://semver.org/): MAJOR for incompatible API changes, MINOR for
 backward-compatible additions, PATCH for backward-compatible fixes.
 
+## [2.0.1]
+
+### Fixed
+- `/.well-known/thread/br-rest` reports the ot-br-posix REST API version this
+  implementation is compatible with (`0.6.0`) instead of the esp-thread-br REST
+  API version. Clients of that ot-br-posix discovery path compare the version
+  with ot-br-posix releases; `/.well-known/thread/esp-br-rest` keeps reporting
+  the esp-thread-br REST API version.
+
 ## [2.0.0]
 
 ### Changed

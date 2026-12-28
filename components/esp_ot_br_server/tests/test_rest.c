@@ -1,7 +1,8 @@
 /* SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
  * SPDX-License-Identifier: Apache-2.0 */
 #include "host_platform.h"
-#define ESP_OT_REST_API_VERSION "2.0.0"
+#define ESP_OT_REST_API_VERSION "2.0.1"
+#define ESP_OT_REST_API_OTBR_COMPAT_VERSION "0.6.0"
 #include "rest_api.inc"
 #include "rest_web.inc"
 
@@ -70,7 +71,7 @@ static void test_node(void)
     release(&req, json);
     req = request(HTTP_GET, "/.well-known/thread/br-rest", NULL, NULL, NULL);
     json = run_request(&req, 200);
-    assert(!strcmp(rest_string(rest_get(json, "api"), "version"), ESP_OT_REST_API_VERSION));
+    assert(!strcmp(rest_string(rest_get(json, "api"), "version"), ESP_OT_REST_API_OTBR_COMPAT_VERSION));
     release(&req, json);
 }
 static void test_routing(void)
